@@ -204,6 +204,26 @@
 						"value": "3d-spektrum"
 					},
 					{
+						"label": "3D Şehir (sözler caddede, duvarda, çatıda)",
+						"value": "3d-sehir"
+					},
+					{
+						"label": "3D Liman (sözler rıhtımda, konteynerde, gemide)",
+						"value": "3d-liman"
+					},
+					{
+						"label": "3D Stadyum (sözler sahada, tabelada, tribünde)",
+						"value": "3d-stadyum"
+					},
+					{
+						"label": "3D Otoyol (sözler tabelada, tırda, asfaltta)",
+						"value": "3d-otoyol"
+					},
+					{
+						"label": "3D Metro (sözler peronda, trende, panoda)",
+						"value": "3d-metro"
+					},
+					{
 						"label": "Albüm kapağı (bulanık)",
 						"value": "kapak"
 					},

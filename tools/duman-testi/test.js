@@ -108,7 +108,7 @@ const ok = (c, msg) => { if (!c) throw new Error(msg); };
     const o = await open({tema: {value: 'ozel'}, ozelzemin: {value: '0.05 0.2 0.18'}, ozelyazi: {value: '1 0.95 0.8'}, ozelvurgu: {value: '1 0.4 0.7'}, ozelfont: {value: 'serif'}});
     ok(await lyricsUp(o), 'sözler gelmedi');
     await o.p.evaluate(() => { let t = 0; setInterval(() => { t += .05; window.__L.Audio(Array.from({length: 128}, (_, i) => Math.abs(Math.sin(t * 5 + i)) * (i % 64 < 6 ? 1 : .3))); }, 50); });
-    for (const v of ['3d-parcacik', '3d-zemin', '3d-tunel', '3d-su', '3d-bulut', '3d-spektrum', 'kapak', 'isin', 'cizgi', 'halka', 'sekil', 'izgara', 'serit', 'yok']){ await set(o, {arkaplan: {value: v}, spektrum: {value: ['tel', 'izler', 'cetvel', 'yarimton', 'halka'][SPI++ % 5]}}); await wait(o, 700); }
+    for (const v of ['3d-parcacik', '3d-zemin', '3d-tunel', '3d-su', '3d-bulut', '3d-spektrum', '3d-sehir', '3d-liman', '3d-stadyum', '3d-otoyol', '3d-metro', 'kapak', 'isin', 'cizgi', 'halka', 'sekil', 'izgara', 'serit', 'yok']){ await set(o, {arkaplan: {value: v}, spektrum: {value: ['tel', 'izler', 'cetvel', 'yarimton', 'halka'][SPI++ % 5]}}); await wait(o, 700); }
     ok(await o.p.evaluate(() => getComputedStyle(document.body).backgroundColor) === 'rgb(13, 51, 46)', 'özel tema zemini uygulanmadı');
     // ekran filtreleri, satır sonu efektleri ve geçişler: kare içi hatalar tanı kaydına düşer
     await set(o, {tani: {value: true}, arkaplan: {value: 'isin'}});
@@ -123,6 +123,17 @@ const ok = (c, msg) => { if (!c) throw new Error(msg); };
     await o.p.evaluate(() => window.__L.MediaProperties({title: '', artist: ''})); // saat ekranı
     for (const v of ['dijital', 'analog', 'dev', 'flip']){ await set(o, {saatturu: {value: v}}); await wait(o, 600); ok(await inked(o) > 20, v + ' saat çizilmedi'); }
     return o;
+  });
+  await test('şehir sahnesinde sözler şehrin yüzeylerinde durur (2D tuval boş kalır), sahneden çıkınca 2D yazı geri gelir', async () => {
+    const o = await open({arkaplan: {value: '3d-sehir'}, stil: {value: 'sade'}, tani: {value: true}, parcacik: {value: false}, hava: {value: false}, spektrum: {value: 'kapali'}});
+    ok(await lyricsUp(o), 'sözler gelmedi'); await wait(o, 3500);
+    const hb = () => o.p.evaluate(() => JSON.parse(localStorage.getItem('kkhb') || '{}'));
+    ok((await hb()).st === 'sehir', 'satır stili sehir değil: ' + (await hb()).st);
+    ok(await inked(o) < 20, 'şehir sahnesinde 2D tuvale yazı çizildi');
+    await set(o, {arkaplan: {value: 'yok'}}); await wait(o, 3500);
+    ok((await hb()).st !== 'sehir', 'sahneden çıkınca satır stili değişmedi'); ok(await inked(o) > 20, 'sahneden çıkınca 2D yazı gelmedi');
+    const fe = await o.p.evaluate(() => JSON.parse(localStorage.getItem('kkdiag') || '[]').filter(d => d.k === 'err').map(d => d.m));
+    ok(!fe.length, 'kare hatası: ' + fe[0]); return o;
   });
   await browser.close();
   console.log(failed ? failed + ' test kaldı.' : 'Bütün testler geçti.');
