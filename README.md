@@ -9,6 +9,9 @@
   [WhisperX](https://github.com/m-bain/whisperX) her kelimenin söylendiği anı bulur. Zamanlı sözü olmayan şarkılar da senkronlanır.
 - **Sözü hiç olmayan şarkılarda** sözler sesten çıkarılır (Whisper'ın duyduğu metin).
 - Sonuçlar diske kaydedilir: bir şarkı ikinci kez çalınınca senkron anında gelir.
+- **3D mekân sahneleri** (⚙ → Arka plan → 3D Şehir / Liman / Stadyum / Otoyol / Metro): sözler tek renkli bir mekânın yüzeylerinde durur —
+  asfalt, duvar afişi, çatı, reklam panosu, konteyner, gemi bordası, skor tabelası, tribün pankartı, tır dorsesi, metro vagonu, sefer panosu…
+  Yüzey sırası her şarkıda karışıktır; kamera satır başlamadan o yüzeyin karşısında olacak şekilde uçar. Mekânın rengi temadan gelir.
 - İzleme paneli: işlenen şarkı, aşamalar, ekran kartı belleği, son sonuçlar (`/panel`).
 
 [English summary below](#english)

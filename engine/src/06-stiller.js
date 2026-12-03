@@ -141,6 +141,8 @@ const STYLES = {
   pano:    {tier: 1, tier2: 0, dom: true}, // havaalanı tabelası: harfler takla atarak başka harflerden geçip oturur
   yildiz:  {tier: 1, tier2: 2, dom: true, bg: 'parcacik'}, // harfler yıldız gibi derinde parlar, söylenince sarmal çizerek yerine akar
   arazi:   {tier: 1, tier2: 0, dom: true, bg: 'zemin', noIcon: true}, // kelimeler zeminde yatık, sırası gelen kalkar; kamera kelimeden kelimeye ileri uçar
+  // mekân sahneleri (arka plan 'sehir', 'liman', 'stadyum', 'otoyol', 'metro'): satır mekânın bir yüzeyine yazılır; 2D tuvalde ve yazı katmanında çizilmez (bkz. 14-sehir.js)
+  sehir:   {tier: 1, dom: true, city: true, bg: 'sehir', auto: false, noIcon: true},
   rap:     {tier: 2, single: true, auto: false} // hızlı satır: kelimeler tek tek sert kesmeyle çakılır (otomatik algılanır)
 };
 if (!HAS_G3) for (const k in STYLES) if (STYLES[k].dom) STYLES[k].auto = false;
@@ -163,6 +165,7 @@ const CHORUS_STYLES = ['dev', 'tekrar', 'serit', 'halka', 'donus', 'glitch', 'ke
 let prevStyle = '', USE = {}, useKey = '', CHS = {}; // USE: şarkı boyunca stil kullanım sayıları, CHS: nakarat satırı → stil
 function chooseStyle(li, lw, isChorus){
   if (useKey !== M.key){ useKey = M.key; USE = {}; CHS = {}; } // yeni şarkıda sayaç sıfırlanır
+  if (sehirOn()) return 'sehir'; // mekân sahnesi açıkken bütün satırlar mekânın yüzeylerinde
   // rap modu: satırda kelimeler saniyede ~4'ten sık geliyorsa okunur kalsın diye tek tek sert kesme
   if (S.rap && mode !== 'idle' && lw.length >= 4){ const iv = (lw[lw.length - 1].t - lw[0].t) / (lw.length - 1); if (iv > 0 && iv < .24) return 'rap'; }
   const lk = isChorus && mode !== 'idle' ? lineKey(lw) : '';

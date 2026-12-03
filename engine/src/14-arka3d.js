@@ -3,6 +3,8 @@
 // Saat ekranı opak olduğu için orada 3D hiç çizilmez. Sahneler tamamen shader'da (kare başına birkaç çizim çağrısı):
 // parcacik (kollarıyla dönen galaksi), zemin (müzikle kabaran tel kafes arazi), tunel (içinden geçilen ızgara tünel),
 // su (dalgalanan deniz yüzeyi), bulut (kubbede süzülen bulutlar), spektrum (ses manzarası: müziğin geçmişi sıra sıra tepeler).
+// Mekân sahneleri (sehir, liman, stadyum, otoyol, metro: 14-sehir.js) bunlardan ayrıdır: ışıklı ağ örgüsü, kendi kamerası,
+// sözler mekânın yüzeylerinde; yalnız ayardan seçilince gelir ve ilk seçildiğinde kurulur.
 // Renkler zemine karıştırılır ki yazı okunur kalsın; bas, enerji ve vuruşa tepki verir. Kamera, sözlerin kamerasının
 // yönelimini kısılmış ve yumuşatılmış olarak izler: yazı dönerken arka plan da onunla döner.
 const B3 = {tried: false, ok: false, want: false, shown: false, kind: '', key: null, prevKind: '', off: 0, bgCol: '#000000'};
@@ -35,7 +37,7 @@ function bg3Init(){
   B3.q = new T3.Quaternion(); B3.qt = new T3.Quaternion(); B3.q0 = new T3.Quaternion(); B3.m = new T3.Matrix4();
   B3.qp = new T3.Quaternion(); B3.ax = new T3.Vector3(1, 0, 0);
   B3.v = [new T3.Vector3(), new T3.Vector3(), new T3.Vector3()];
-  B3.objs = {parcacik: b3Galaxy(T3), zemin: b3Terrain(T3), tunel: b3Tunnel(T3), su: b3Water(T3), bulut: b3Clouds(T3), spektrum: b3Spectrum(T3)};
+  B3.objs = {parcacik: b3Galaxy(T3), zemin: b3Terrain(T3), tunel: b3Tunnel(T3), su: b3Water(T3), bulut: b3Clouds(T3), spektrum: b3Spectrum(T3)}; Object.assign(B3.objs, sehShells(T3));
   for (const k in B3.objs) B3.scene.add(B3.objs[k]);
   // shader'lar açılışta derlenir (sahne ilk göründüğü karede derlenince takılma oluyordu)
   try { B3.r.compile(B3.scene, B3.cam); } catch(_){}
@@ -238,7 +240,7 @@ function bg3Kind(){
 function bg3Update(T, dt){
   const k = bg3Kind();
   if (k === 'spektrum') b3SpStep(dt);
-  if (k !== B3.kind){ for (const n in B3.objs) B3.objs[n].visible = n === k; B3.kind = k; }
+  if (k !== B3.kind){ for (const n in B3.objs) B3.objs[n].visible = n === k; if (SEH.W[k] || SEH.W[B3.kind]) sehKind(SEH.W[k] ? k : null); B3.kind = k; }
   // renkler: zemin aynen (2D tuvalin altında görünen zemin bu), çizgiler zemine doğru kısık
   const P = pre(), kc = 1 - Math.exp(-dt * 3);
   B3.tBg.set(B3.bgCol); B3.tFg.set(mixHex(P.bg, P.fg, .55)); B3.tAc.set(mixHex(P.bg, P.ac, .8));
@@ -248,6 +250,7 @@ function bg3Update(T, dt){
   U.uT.value = T; U.uOff.value = B3.off; U.uE.value += (e - U.uE.value) * kc;
   U.uBass.value += (bass - U.uBass.value) * Math.min(1, dt * (bass > U.uBass.value ? 14 : 4));
   U.uBeat.value = L.beat; U.uPx.value = cv.height / 1080;
+  if (SEH.W[k]){ sehUpdate(T, dt, P); return; } // mekân sahneleri kendi kamerasını kullanır
   // kamera: sözlerin kamerasının yönelimi (dünya y aşağı → three y yukarı: x, −y, −z), %55'i alınır, yumuşak izlenir
   const f = CAM.f || [0, 0, 1], rt = CAM.r || [1, 0, 0], up = CAM.up || [0, -1, 0], v = B3.v;
   if (finite3(f) && finite3(rt) && finite3(up)){
@@ -349,7 +352,7 @@ function fxUpdate(T, dt){
   if (cb && cb.chorus && B3.chB !== cb && T >= cb.t0 && T - cb.t0 < .3){ B3.chB = cb; const pb = blocks[cb.li - 1]; if (!pb || !pb.chorus) fxWave(); }
   // hareket bulanıklığı: sözlerin kamerasının bakış yönündeki değişim (ekran eksenlerine izdüşüm), kısa enstantane
   const f = CAM.f, dir = B3.blur.uniforms.get('dir').value;
-  if (finite3(f) && B3.pf && dt > 0 && !snapCam){
+  if (finite3(f) && B3.pf && dt > 0 && !snapCam && !(B3.want && SEH.W[B3.kind])){ // mekân sahnelerinde sözlerin kamerası görünmez: bulanıklık yok
     const d = vsub(f, B3.pf), s = Math.min(1, 1 / 50 / dt) * 1.4 * a;
     dir.set(vdot(d, CAM.r) * s * cv.height / cv.width, vdot(d, CAM.up) * s);
     const l = dir.length(); if (l < .002) dir.set(0, 0); else if (l > .04) dir.multiplyScalar(.04 / l);
