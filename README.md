@@ -72,6 +72,7 @@ web/             tarayıcı oynatıcısı: Wallpaper Engine API'lerini taklit ed
 server/          kinetic_server.py: oynatıcıyı sunar, YouTube/dosya, kelime senkronu, izleme paneli
 tools/           three.bundle.js ve fonts.js'i yeniden üretmek için (npm run paket / npm run fontlar)
 tools/duman-testi/  duvar kâğıdının otomatik testi (başsız tarayıcıda sahte şarkı): npm install && npx playwright install chromium && npm test
+mobil/           Android uygulaması (aynı motor; YouTube Music araması, gizli çalar, radyo) — bkz. mobil/README.md
 data/            (oluşur) indirilen sesler, senkron sonuçları, sunucu kaydı
 ```
 

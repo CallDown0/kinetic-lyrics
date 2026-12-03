@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- üç söz satırı: ortadaki o an söylenen kelime -->
+    <path android:fillColor="#ECE9E2" android:pathData="M33,36h26a4,4 0 0 1 0,8h-26a4,4 0 0 1 0,-8z"/>
+    <path android:fillColor="#E8553A" android:pathData="M33,50h42a4,4 0 0 1 0,8h-42a4,4 0 0 1 0,-8z"/>
+    <path android:fillColor="#ECE9E2" android:fillAlpha="0.55" android:pathData="M33,64h18a4,4 0 0 1 0,8h-18a4,4 0 0 1 0,-8z"/>
+</vector>
