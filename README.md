@@ -12,6 +12,10 @@
 - **3D mekân sahneleri** (⚙ → Arka plan → 3D Şehir / Liman / Stadyum / Otoyol / Metro): sözler tek renkli bir mekânın yüzeylerinde durur —
   asfalt, duvar afişi, çatı, reklam panosu, konteyner, gemi bordası, skor tabelası, tribün pankartı, tır dorsesi, metro vagonu, sefer panosu…
   Yüzey sırası her şarkıda karışıktır; kamera satır başlamadan o yüzeyin karşısında olacak şekilde uçar. Mekânın rengi temadan gelir.
+  **Karışık düzen** (ayar: *Mekân sahnelerinde ana sahneyle karışık*, varsayılan açık): şarkı bölümlere ayrılır; bir bölümün satırları
+  mekânın yüzeylerinde, sonrakinin satırları ana sahnede (kinetik yazı) oynar. Arada sis kapanır, kamera bir yüzeyden sonrakine
+  sisin içinden süzülür, renkler kademeli boyanır. Sis yalnız kelimelerin arasında kapanıp açılır; satırlar arasında geçişe yetecek
+  boşluk yoksa ya da sözler zamansızsa bütün satırlar mekânda kalır.
 - İzleme paneli: işlenen şarkı, aşamalar, ekran kartı belleği, son sonuçlar (`/panel`).
 
 [English summary below](#english)
