@@ -63,4 +63,5 @@ if (window.wallpaperRegisterMediaThumbnailListener) window.wallpaperRegisterMedi
 if (window.wallpaperRegisterMediaPlaybackListener) window.wallpaperRegisterMediaPlaybackListener(onPlayback);
 if (window.wallpaperRegisterMediaTimelineListener) window.wallpaperRegisterMediaTimelineListener(onTimeline);
 // mobil uygulama (stage.html): sözlerden ses spektrumu üretmek için kelimeleri ve şarkı zamanını okur
-if (APP) window.KK.motor = {get words(){ return words; }, curT};
+// karma: karışık düzende satırın mekânda (true) ya da ana sahnede (false) oynadığı; mekân sahnesi kapalıyken null
+if (APP) window.KK.motor = {get words(){ return words; }, curT, get karma(){ return sehirOn() ? sehMix() : null; }, get sis(){ return SEH.cur ? SEH.veil : 0; }};

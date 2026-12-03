@@ -24,7 +24,7 @@ const S = { theme:'oto', res:1, cat:'', move:.7, shake:.5, rot:.55, upper:true, 
   // ai: yerel yapay zeka servisi (kelime senkronu); Wallpaper Engine'de "yapayzeka" özelliğiyle gelir, varsayılanı orada kapalı
   // diag: tanı kayıtları (kkdiag, kkhb); "tani" özelliğiyle açılır
   // spec: ses spektrumu (kapali | tel | izler | cetvel | yarimton | halka), specSize: boyut çarpanı; record: şarkı kartındaki kapak plak gibi döner
-  ai:true, diag:false, spec:'tel', specSize:1, record:true, bloom:true, beatflash:true, clockKind:'dijital', weather:true, depth:true, distort:true, filter:'kapali' };
+  sehMix:true, ai:true, diag:false, spec:'tel', specSize:1, record:true, bloom:true, beatflash:true, clockKind:'dijital', weather:true, depth:true, distort:true, filter:'kapali' };
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (REDUCED) S.shake = 0;
 let UPL = 'tr'; // sözlerin dili (büyük/küçük harf kuralı); setMode sözlerden tahmin eder
@@ -838,13 +838,15 @@ const CHORUS_STYLES = ['dev', 'tekrar', 'serit', 'halka', 'donus', 'glitch', 'ke
 let prevStyle = '', USE = {}, useKey = '', CHS = {}; // USE: şarkı boyunca stil kullanım sayıları, CHS: nakarat satırı → stil
 function chooseStyle(li, lw, isChorus){
   if (useKey !== M.key){ useKey = M.key; USE = {}; CHS = {}; } // yeni şarkıda sayaç sıfırlanır
-  if (sehirOn()) return 'sehir'; // mekân sahnesi açıkken bütün satırlar mekânın yüzeylerinde
+  const seh = sehirOn();
+  if (seh && sehIsPlace(li)) return 'sehir'; // mekân sahnesi açıkken satır mekânın yüzeyinde (karışık düzende yalnız mekân bölümlerinin satırları)
   // rap modu: satırda kelimeler saniyede ~4'ten sık geliyorsa okunur kalsın diye tek tek sert kesme
   if (S.rap && mode !== 'idle' && lw.length >= 4){ const iv = (lw[lw.length - 1].t - lw[0].t) / (lw.length - 1); if (iv > 0 && iv < .24) return 'rap'; }
   const lk = isChorus && mode !== 'idle' ? lineKey(lw) : '';
   if (lk && CHS[lk] && !(CHS[lk] === 'dev' && lw.length > 7)) return CHS[lk];
   // kategori seçiliyse yalnız onun stilleri; art arda aynı stil gelmez
   let pool = (catPool() || STYLE_KEYS).filter(k => STYLES[k].auto !== false);
+  if (seh) pool = pool.filter(k => !STYLES[k].dom); // mekân açıkken ana sahne satırları 2D tuvalde: 3D yazı katmanı mekânın kamerasıyla çakışır
   if (!pool.length) pool = ['poster'];
   if (lk){ const f = pool.filter(k => CHORUS_STYLES.includes(k)); if (f.length) pool = f; }
   let cands = pool.filter(k => k !== prevStyle);
@@ -3311,7 +3313,9 @@ function render(T, dt){
     if (POSTER > 0 && back > 1){ if (!STYLES[b.style].whole && !STYLES[b.style].dom) drawPosterBlock(b, T, TH.perLine ? pal(b.li) : Pd, e); continue; }
     // önceki satır son kelimesi bitene dek tam görünür; yeni satır başlayınca 1 sn içinde söner (kamera yoldayken ikisi de görünür)
     // dikey ekranda önceki satır tamamen sönmez, soluk kalarak üst boşluğu doldurur
-    const ba = Math.max(POSTER, back === 0 ? 1 : Math.max(VH > VW * 1.1 ? .22 : 0, 1 - clamp((T - cb.t0) / 1, 0, 1)));
+    let ba = Math.max(POSTER, back === 0 ? 1 : Math.max(VH > VW * 1.1 ? .22 : 0, 1 - clamp((T - cb.t0) / 1, 0, 1)));
+    // karışık düzen: mekâna dönülürken ana sahnenin son satırı sis açılırken söner (mekânın yazısıyla üst üste binmez)
+    if (SEH.cur && !STYLES[b.style].city){ const nl = lineWords[b.li + 1]; if (nl && nl[0] && sehIsPlace(b.li + 1)) ba *= 1 - clamp((T - (nl[0].t - 1.8)) / 1.1, 0, 1); }
     if (ba < .01) continue;
     const Pb = back === 0 ? Pd : (TH.perLine ? pal(b.li) : P);
     // dönüş stili: blok 3D kart gibi dikey eksende dönerek gelir
@@ -3755,7 +3759,7 @@ function dnMetro(T3, W){
    Her şey şarkı saatinden (T) hesaplanır: sarma, duraklatma ve uykudan dönüş kendiliğinden doğru olur.
    Diğer 3D sahnelerden farkı: kendi kamerasını kullanır (sözlerin kamerasını izlemez) ve ışıkla gölgelendirilir.
    Mekânlar ilk seçildiklerinde kurulur (açılışta yalnız boş kabukları vardır). */
-const SEH = {W: {}, cur: null, plan: null, wref: null, fkey: '', ct: 0, snap: false, port: false};
+const SEH = {W: {}, cur: null, plan: null, wref: null, fkey: '', ct: 0, snap: false, port: false, veil: 0, mixRef: null, mixKey: '', mixA: []};
 const SEH_KINDS = ['sehir', 'liman', 'stadyum', 'otoyol', 'metro'];
 
 function sehirOn(){ return mode === 'lyrics' && SEH_KINDS.includes(S.bg3) && !!(window.TT && window.KKFONTS) && bg3Init() && !B3.lost; }
@@ -3850,27 +3854,67 @@ function sehBuild(W){
   W.built = true;
 }
 
+// karışık düzen (S.sehMix): şarkı bölümlere ayrılır; bir bölümün satırları mekânın yüzeylerinde, sonrakinin satırları ana sahnede
+// (2D kinetik yazı) oynar. Ana sahne bölümünde mekân kaybolmaz: sis yoğunlaşır, kamera bir yüzeyden sonrakine sisin içinden
+// yavaşça süzülür, kinetik yazı o sisin önünde akar; bölüm biterken sis açılır ve kamera yeni yüzeyin karşısına iner.
+// Bölüm sınırı iki satır arasında geçişe vakit olan yere konur; nakarat ana sahneye çekilir (gösterişli stiller orada).
+// Sonuç şarkının anahtarından tohumlanır: aynı şarkıda hep aynı bölümler.
+function sehMix(){
+  const key = (M.key || '') + '|' + S.bg3 + '|' + (S.sehMix ? 1 : 0);
+  if (SEH.mixRef === words && SEH.mixKey === key) return SEH.mixA;
+  const ls = [], A = [], R = rngFrom(strHash((M.key || '') + 'karma') ^ 0x71C3);
+  lineWords.forEach((lw, li) => { if (lw && lw.length) ls.push({li, t0: lw[0].t, t1: lw[lw.length - 1].t + .45}); });
+  let place = true, seg0 = ls.length ? ls[0].t0 : 0, target = 12 + R() * 8;
+  ls.forEach((l, k) => {
+    const pv = ls[k - 1];
+    if (pv && S.sehMix){
+      const gap = l.t0 - pv.t1, dur = pv.t1 - seg0, ch = place && isChorusLi(l.li) && !isChorusLi(pv.li);
+      if ((dur >= target && gap >= .5) || dur >= target * 1.8 || (dur >= target * .5 && (gap >= 2.5 || (ch && gap >= .4)))){
+        place = !place; seg0 = l.t0; target = place ? 12 + R() * 8 : 9 + R() * 7;
+      }
+    }
+    A[l.li] = place;
+  });
+  SEH.mixRef = words; SEH.mixKey = key; SEH.mixA = A; SEH.plan = null;
+  return A;
+}
+// satır mekânın yüzeyinde mi (değilse ana sahnede, kendi kinetik stiliyle)
+function sehIsPlace(li){ return sehMix()[li] !== false; }
+// sis perdesi (0…1): ana sahne bölümlerinde 1; bölüm başında ~1 sn'de kapanır, bitmeden ~2 sn önce açılmaya başlar
+function sehVeil(T){
+  const sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }; let v = 0;
+  for (const q of SEH.plan.veils){ if (T < q.a - .2) break; v = Math.max(v, Math.min(sm((T - (q.a - .15)) / 1.1), 1 - sm((T - (q.b - 1.9)) / 1.5))); }
+  return v;
+}
+
 // şarkının planı: her satırın yüzeyi (karışık sırada) ve kameranın durak ziyaretleri. Sözler ya da mekân değişince yeniden kurulur.
 function sehPlan(W){
   const ls = [], NS = W.surf.length, R = rngFrom(strHash((M.key || '') + W.k) ^ 0x5E41);
-  lineWords.forEach((lw, li) => { if (lw && lw.length) ls.push({li, lw, t0: lw[0].t, t1: lw[lw.length - 1].t + .45}); });
+  const mix = sehMix(), veils = []; let lastP = null, gapOpen = false;
+  lineWords.forEach((lw, li) => {
+    if (!lw || !lw.length) return;
+    if (mix[li] === false){ if (!gapOpen){ gapOpen = true; veils.push({a: lastP ? lastP.t1 : -1e9, b: 1e9}); } return; } // ana sahne satırı: yüzeye yazılmaz
+    const l = {li, lw, t0: lw[0].t, t1: lw[lw.length - 1].t + .45};
+    if (gapOpen){ gapOpen = false; veils[veils.length - 1].b = l.t0; l.after = true; } // ana sahne bölümünden dönülen satır
+    ls.push(l); lastP = l;
+  });
   let s = Math.floor(R() * NS), pvS = -1, st0 = ls.length ? ls[0].t0 : 0, cnt = 0; const vis = [];
   ls.forEach((l, k) => {
     const pv = ls[k - 1];
     if (!pv) l.fresh = true;
     else { // kameranın yola çıkacak vakti varsa başka bir yüzeye geçilir; satırlar sıkışıksa aynı yüzeyde kalınır
       const win = l.t0 - .3 - pv.t1;
-      if (win >= 1.8 || (win >= 1.2 && (cnt >= 3 || l.t0 - st0 >= 10))){
+      if (l.after || win >= 1.8 || (win >= 1.2 && (cnt >= 3 || l.t0 - st0 >= 10))){
         const c = []; for (let i = 0; i < NS; i++) if (i !== s && i !== pvS) c.push(i); // son iki yüzey yeniden gelmez
         pvS = s; s = c[Math.floor(R() * c.length)]; l.fresh = true; st0 = l.t0; cnt = 0;
       }
     }
     cnt++; l.s = s;
-    if (l.fresh) vis.push({s, arr: l.t0 - .35, dep: l.t1}); else vis[vis.length - 1].dep = l.t1;
+    if (l.fresh){ if (l.after && vis.length) vis[vis.length - 1].glide = true; vis.push({s, arr: l.t0 - .35, dep: l.t1}); } else vis[vis.length - 1].dep = l.t1;
   });
   for (const sf of W.surf){ sf.lines = []; sf.key = '?'; }
   for (const l of ls){ const sf = W.surf[l.s], pv = sf.lines[sf.lines.length - 1]; l.tSwap = l.fresh ? (pv ? Math.min(l.t0 - 2, pv.t1 + 2.5) : -1e9) : l.t0 - .25; sf.lines.push(l); }
-  SEH.plan = {vis, W}; SEH.wref = words;
+  SEH.plan = {vis, W, veils}; SEH.wref = words;
 }
 // durağın kamera duruşu: d (0…1) durakta geçen sürenin oranı; hareketli yüzeyde konumlar nesneyle birlikte kayar
 function sehPose(W, i, d, o){
@@ -3887,7 +3931,7 @@ function sehCam(W, T){
   if (i < 0) return sehPose(W, vis[0].s, 0, A);
   const v = vis[i], nx = vis[i + 1];
   if (T <= v.dep || !nx) return sehPose(W, v.s, clamp((T - v.arr) / Math.max(.5, v.dep - v.arr), 0, 1), A);
-  const t0 = Math.max(v.dep, nx.arr - 6); // uzun arada kamera durakta bekler, yola 6 sn kala çıkar
+  const t0 = v.glide ? v.dep : Math.max(v.dep, nx.arr - 6); // uzun arada kamera durakta bekler, yola 6 sn kala çıkar; ana sahne bölümünde bölüm boyunca süzülür
   sehPose(W, v.s, 1, A); if (T <= t0) return A;
   sehPose(W, nx.s, 0, B);
   let q = clamp((T - t0) / Math.max(.2, nx.arr - t0), 0, 1); q = q * q * q * (q * (6 * q - 15) + 10);
@@ -3959,6 +4003,7 @@ function sehUpdate(T, dt, P){
   const acc = contrast(P.ac, tn(.05, .5)) >= 2.5 ? P.ac : P.fg;
   const set = (m, hex) => { SEH.tc.setHex(parseInt(hex.slice(1), 16), T3.LinearSRGBColorSpace); m.color.lerp(SEH.tc, kc); };
   for (const q of W.mats){ let h = tn(q.kD, q.kL); if (q.mix) h = mixHex(h, q.mix[0] === 'ac' ? P.ac : P.fg, q.mix[1]); set(q.m, h); }
+  SEH.veil = sehVeil(T); SEH.fog.density = lerp(W.fogD, W.veilD || .022, Math.pow(SEH.veil, 1.5)); // ana sahne bölümünde sis perdesi
   SEH.fog.color.copy(B3.clr); set(SEH.hemi, '#FFFFFF'); SEH.tc.setHex(parseInt(tn(.12, .5).slice(1), 16), T3.LinearSRGBColorSpace); SEH.hemi.groundColor.lerp(SEH.tc, kc);
   // yüzeyler: gösterilecek satır (hareketli nesneler ve kamera duruşu buna bağlı olduğu için önce bu)
   for (const sf of W.surf){
@@ -4004,6 +4049,7 @@ function sehUpdate(T, dt, P){
       else if (an === 'kayan'){ a = sung ? 1 : sf.dim; m.position.x = o.x + off; const lx = -sf.lw / 2 - m.position.x; m.clipRect = [lx, -o.fs * .5, lx + sf.lw, o.fs * 1.3]; }
       else a = sung ? 1 : sf.dim;
       if (b0) a *= clamp((p * b0.H - (b0.mode === 'asagi' ? o.top : o.bot)) / 1.5, 0, 1);            // kumaşın açtığı kadarı görünür
+      a *= 1 - SEH.veil;                                                                            // ana sahne bölümünde yüzeyin yazısı sisle birlikte söner
       m.visible = a > .004; m.fillOpacity = a;
       const col = act ? acc : P.fg; if (m.curCol !== col){ m.curCol = col; m.color.setHex(parseInt(col.slice(1), 16), T3.LinearSRGBColorSpace); }
     }
@@ -4696,6 +4742,7 @@ window.wallpaperPropertyListener = {
     if (p.gecis) S.trans = p.gecis.value || 'oto';
     if (p.kelimekarma) S.wordMix = !!p.kelimekarma.value;
     if (p.dizilis) S.layout = p.dizilis.value || 'oto';
+    if (p.mekankarma){ S.sehMix = !!p.mekankarma.value; lay = true; } // mekân sahnelerinde satırların bir kısmı ana sahnede
     if (p.saat){ S.clock = !!p.saat.value; if (mode === 'idle') setMode('idle'); }
     if (p.fare) S.mouse = !!p.fare.value;
     if (p.cikis){ S.exit = p.cikis.value || 'oto'; lay = true; }
@@ -4784,6 +4831,7 @@ if (window.wallpaperRegisterMediaThumbnailListener) window.wallpaperRegisterMedi
 if (window.wallpaperRegisterMediaPlaybackListener) window.wallpaperRegisterMediaPlaybackListener(onPlayback);
 if (window.wallpaperRegisterMediaTimelineListener) window.wallpaperRegisterMediaTimelineListener(onTimeline);
 // mobil uygulama (stage.html): sözlerden ses spektrumu üretmek için kelimeleri ve şarkı zamanını okur
-if (APP) window.KK.motor = {get words(){ return words; }, curT};
+// karma: karışık düzende satırın mekânda (true) ya da ana sahnede (false) oynadığı; mekân sahnesi kapalıyken null
+if (APP) window.KK.motor = {get words(){ return words; }, curT, get karma(){ return sehirOn() ? sehMix() : null; }, get sis(){ return SEH.cur ? SEH.veil : 0; }};
 
 })();

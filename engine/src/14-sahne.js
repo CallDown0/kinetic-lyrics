@@ -77,7 +77,9 @@ function render(T, dt){
     if (POSTER > 0 && back > 1){ if (!STYLES[b.style].whole && !STYLES[b.style].dom) drawPosterBlock(b, T, TH.perLine ? pal(b.li) : Pd, e); continue; }
     // önceki satır son kelimesi bitene dek tam görünür; yeni satır başlayınca 1 sn içinde söner (kamera yoldayken ikisi de görünür)
     // dikey ekranda önceki satır tamamen sönmez, soluk kalarak üst boşluğu doldurur
-    const ba = Math.max(POSTER, back === 0 ? 1 : Math.max(VH > VW * 1.1 ? .22 : 0, 1 - clamp((T - cb.t0) / 1, 0, 1)));
+    let ba = Math.max(POSTER, back === 0 ? 1 : Math.max(VH > VW * 1.1 ? .22 : 0, 1 - clamp((T - cb.t0) / 1, 0, 1)));
+    // karışık düzen: mekâna dönülürken ana sahnenin son satırı sis açılırken söner (mekânın yazısıyla üst üste binmez)
+    if (SEH.cur && !STYLES[b.style].city){ const nl = lineWords[b.li + 1]; if (nl && nl[0] && sehIsPlace(b.li + 1)) ba *= 1 - clamp((T - (nl[0].t - 1.8)) / 1.1, 0, 1); }
     if (ba < .01) continue;
     const Pb = back === 0 ? Pd : (TH.perLine ? pal(b.li) : P);
     // dönüş stili: blok 3D kart gibi dikey eksende dönerek gelir
