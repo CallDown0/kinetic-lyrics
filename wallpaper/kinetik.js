@@ -2294,6 +2294,8 @@ function lineChange(pb, cb, T){
   if (BC.cut === cb.li) snapCam = true; // vuruşa kesme
   // düet/arka vokal: bölünmüş ekran (renk bloğundan önce gelir; nakarat sınırına denk gelse de konuşan değişimi gösterilir)
   if (splitWanted(pb, cb, T)){ SPL = {a: pb.li, b: cb.li, t0: SPL && SPL.endT == null ? SPL.t0 : T, endT: null}; SPLlast = T; return; }
+  // karışık düzen: mekân ↔ ana sahne geçişinde renk değişimini sis taşır (renk bloğu süpürmesi araya girmez)
+  if (!STYLES[pb.style].city !== !STYLES[cb.style].city){ if (SPL && SPL.endT == null) SPL.endT = T; return; }
   // nakarata giriş/çıkış: paletler değişir, değişim renk bloğuyla süpürülür
   if (S.wipe && pb.chorus !== cb.chorus){ snapshot(); WP = {t0: T, dur: .6, dir: cb.chorus ? 1 : -1}; if (SPL && SPL.endT == null) SPL.endT = T; return; }
   if (SPL && SPL.endT == null) SPL.endT = T;
@@ -3314,8 +3316,8 @@ function render(T, dt){
     // önceki satır son kelimesi bitene dek tam görünür; yeni satır başlayınca 1 sn içinde söner (kamera yoldayken ikisi de görünür)
     // dikey ekranda önceki satır tamamen sönmez, soluk kalarak üst boşluğu doldurur
     let ba = Math.max(POSTER, back === 0 ? 1 : Math.max(VH > VW * 1.1 ? .22 : 0, 1 - clamp((T - cb.t0) / 1, 0, 1)));
-    // karışık düzen: mekâna dönülürken ana sahnenin son satırı sis açılırken söner (mekânın yazısıyla üst üste binmez)
-    if (SEH.cur && !STYLES[b.style].city){ const nl = lineWords[b.li + 1]; if (nl && nl[0] && sehIsPlace(b.li + 1)) ba *= 1 - clamp((T - (nl[0].t - 1.8)) / 1.1, 0, 1); }
+    // karışık düzen: mekâna dönülürken ana sahnenin yazısı sis açıldıkça söner
+    if (SEH.cur && !STYLES[b.style].city) ba *= sehOut(T);
     if (ba < .01) continue;
     const Pb = back === 0 ? Pd : (TH.perLine ? pal(b.li) : P);
     // dönüş stili: blok 3D kart gibi dikey eksende dönerek gelir
@@ -3880,37 +3882,66 @@ function sehMix(){
 }
 // satır mekânın yüzeyinde mi (değilse ana sahnede, kendi kinetik stiliyle)
 function sehIsPlace(li){ return sehMix()[li] !== false; }
-// sis perdesi (0…1): ana sahne bölümlerinde 1; bölüm başında ~1 sn'de kapanır, bitmeden ~2 sn önce açılmaya başlar
+// Geçişler (plan.veils): her ana sahne bölümü için {r0, r1: sisin kapandığı aralık, f0, f1: açıldığı aralık}.
+// Kapanış bölümün ilk kelimesine, açılış dönülen mekân satırına yaslanır: arada boş ekran kalmaz. Aradaki boşluk uzunsa
+// mekân o süre görünür kalır (son satır yüzeyinde), sis ancak ana sahnenin ilk kelimesinden hemen önce bastırır.
+const sehSm = x => { x = clamp(x, 0, 1); return x * x * x * (x * (6 * x - 15) + 10); };
 function sehVeil(T){
-  const sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }; let v = 0;
-  for (const q of SEH.plan.veils){ if (T < q.a - .2) break; v = Math.max(v, Math.min(sm((T - (q.a - .15)) / 1.1), 1 - sm((T - (q.b - 1.9)) / 1.5))); }
+  let v = 0;
+  for (const q of SEH.plan.veils){ if (T < q.r0) break; v = Math.max(v, Math.min(sehSm((T - q.r0) / (q.r1 - q.r0)), 1 - sehSm((T - q.f0) / (q.f1 - q.f0)))); }
   return v;
+}
+// ana sahnenin yazısının görünürlüğü: mekâna dönülürken sis açıldıkça söner (mekânın yazısıyla üst üste binmez)
+function sehOut(T){
+  if (!SEH.cur || !SEH.plan) return 1;
+  for (const q of SEH.plan.veils) if (T >= q.f0 && T <= q.b + 1.2) return 1 - sehSm((T - q.f0) / ((q.f1 - q.f0) * .7));
+  return 1;
+}
+// geçişte renkler: sis kapanırken mekân, gelen ana sahne satırının renklerine; açılırken dönülen mekân satırının renklerine
+// kademeli boyanır (nakarat ters renkle geldiğinde zemin bir anda değişmez)
+function sehPal(T, P){
+  for (const q of SEH.plan.veils){
+    if (T < q.r0) break;
+    let o = null, k = 0;
+    if (T < q.m0 && q.liM >= 0){ o = pal(q.liM); k = sehSm((T - q.r0) / (q.r1 - q.r0)); }
+    else if (T >= q.f0 && T < q.b && q.liB >= 0){ o = pal(q.liB); k = sehSm((T - q.f0) / (q.f1 - q.f0)); }
+    if (o && k > 0) return {bg: mixHex(P.bg, o.bg, k), fg: mixHex(P.fg, o.fg, k), ac: mixHex(P.ac, o.ac, k)};
+  }
+  return P;
 }
 
 // şarkının planı: her satırın yüzeyi (karışık sırada) ve kameranın durak ziyaretleri. Sözler ya da mekân değişince yeniden kurulur.
 function sehPlan(W){
   const ls = [], NS = W.surf.length, R = rngFrom(strHash((M.key || '') + W.k) ^ 0x5E41);
-  const mix = sehMix(), veils = []; let lastP = null, gapOpen = false;
+  const mix = sehMix(), veils = []; let lastP = null, seg = null;
   lineWords.forEach((lw, li) => {
     if (!lw || !lw.length) return;
-    if (mix[li] === false){ if (!gapOpen){ gapOpen = true; veils.push({a: lastP ? lastP.t1 : -1e9, b: 1e9}); } return; } // ana sahne satırı: yüzeye yazılmaz
-    const l = {li, lw, t0: lw[0].t, t1: lw[lw.length - 1].t + .45};
-    if (gapOpen){ gapOpen = false; veils[veils.length - 1].b = l.t0; l.after = true; } // ana sahne bölümünden dönülen satır
+    const t0 = lw[0].t, t1 = lw[lw.length - 1].t + .45;
+    if (mix[li] === false){ // ana sahne satırı: yüzeye yazılmaz
+      if (!seg){ seg = {a: lastP ? lastP.t1 : -1e9, m0: t0, liM: li, e: t1, b: 1e9, liB: -1}; veils.push(seg); } else seg.e = t1;
+      return;
+    }
+    const l = {li, lw, t0, t1};
+    if (seg){ seg.b = t0; seg.liB = li; l.seg = seg; seg = null; } // ana sahne bölümünden dönülen satır
     ls.push(l); lastP = l;
   });
+  for (const q of veils){
+    q.r0 = Math.max(q.a - .15, q.m0 - 1.7); q.r1 = Math.max(q.r0 + .8, q.m0 - .1);
+    q.f1 = q.b - .35; q.f0 = Math.max(q.b - 2.4, q.e - .25); if (q.f1 - q.f0 < .7) q.f0 = q.f1 - .7;
+  }
   let s = Math.floor(R() * NS), pvS = -1, st0 = ls.length ? ls[0].t0 : 0, cnt = 0; const vis = [];
   ls.forEach((l, k) => {
     const pv = ls[k - 1];
     if (!pv) l.fresh = true;
     else { // kameranın yola çıkacak vakti varsa başka bir yüzeye geçilir; satırlar sıkışıksa aynı yüzeyde kalınır
       const win = l.t0 - .3 - pv.t1;
-      if (l.after || win >= 1.8 || (win >= 1.2 && (cnt >= 3 || l.t0 - st0 >= 10))){
+      if (l.seg || win >= 1.8 || (win >= 1.2 && (cnt >= 3 || l.t0 - st0 >= 10))){
         const c = []; for (let i = 0; i < NS; i++) if (i !== s && i !== pvS) c.push(i); // son iki yüzey yeniden gelmez
         pvS = s; s = c[Math.floor(R() * c.length)]; l.fresh = true; st0 = l.t0; cnt = 0;
       }
     }
     cnt++; l.s = s;
-    if (l.fresh){ if (l.after && vis.length) vis[vis.length - 1].glide = true; vis.push({s, arr: l.t0 - .35, dep: l.t1}); } else vis[vis.length - 1].dep = l.t1;
+    if (l.fresh){ if (l.seg && vis.length) vis[vis.length - 1].glide = l.seg; vis.push({s, arr: l.t0 - .35, dep: l.t1}); } else vis[vis.length - 1].dep = l.t1;
   });
   for (const sf of W.surf){ sf.lines = []; sf.key = '?'; }
   for (const l of ls){ const sf = W.surf[l.s], pv = sf.lines[sf.lines.length - 1]; l.tSwap = l.fresh ? (pv ? Math.min(l.t0 - 2, pv.t1 + 2.5) : -1e9) : l.t0 - .25; sf.lines.push(l); }
@@ -3931,10 +3962,18 @@ function sehCam(W, T){
   if (i < 0) return sehPose(W, vis[0].s, 0, A);
   const v = vis[i], nx = vis[i + 1];
   if (T <= v.dep || !nx) return sehPose(W, v.s, clamp((T - v.arr) / Math.max(.5, v.dep - v.arr), 0, 1), A);
-  const t0 = v.glide ? v.dep : Math.max(v.dep, nx.arr - 6); // uzun arada kamera durakta bekler, yola 6 sn kala çıkar; ana sahne bölümünde bölüm boyunca süzülür
+  // uzun arada kamera durakta bekler, yola 6 sn kala çıkar; ana sahne bölümünde sis kapanırken kalkar
+  const t0 = v.glide ? Math.max(v.dep - .2, v.glide.r0) : Math.max(v.dep, nx.arr - 6);
   sehPose(W, v.s, 1, A); if (T <= t0) return A;
   sehPose(W, nx.s, 0, B);
-  let q = clamp((T - t0) / Math.max(.2, nx.arr - t0), 0, 1); q = q * q * q * (q * (6 * q - 15) + 10);
+  let q;
+  if (v.glide){
+    // üç evre, hızı kesintisiz: kalkış (sis kapanırken belirgin bir hamle), sisin içinde ağır süzülüş, iniş (sis açılırken
+    // yolun yarısı: mekân kamera hareket hâlindeyken görünür). Her evre yükselip alçalan bir hız tümseği, süzülüş sabit hız.
+    const D = Math.max(.4, nx.arr - t0), x = clamp(T - t0, 0, D), p1 = Math.min(2.2, D * .35), p3 = Math.min(3, D * .45);
+    const R = u => u <= 0 ? 0 : u >= 1 ? 1 : u - Math.sin(u * 6.2832) / 6.2832;
+    q = .26 * R(x / p1) + .2 * (x / D) + .54 * R((x - (D - p3)) / p3);
+  } else { q = clamp((T - t0) / Math.max(.2, nx.arr - t0), 0, 1); q = q * q * q * (q * (6 * q - 15) + 10); }
   const cx = (A.p.x + B.p.x) / 2, cz = (A.p.z + B.p.z) / 2, top = Math.max(A.p.y, B.p.y);
   const cy = W.lift ? top + Math.min(40, .35 * Math.hypot(B.p.x - A.p.x, B.p.z - A.p.z)) * W.lift : (A.p.y + B.p.y) / 2; // kapalı mekânda (lift 0) düz çizgi
   const a = (1 - q) * (1 - q), b = 2 * q * (1 - q), c = q * q;
@@ -3993,6 +4032,7 @@ function sehKind(k){
 function sehUpdate(T, dt, P){
   const T3 = window.THREE, W = SEH.cur, ai = activeIndex(T); if (!W) return;
   if (SEH.wref !== words || !SEH.plan || SEH.plan.W !== W) sehPlan(W);
+  { const Pm = sehPal(T, P); if (Pm !== P){ P = Pm; B3.bgCol = P.bg; } } // geçişte renkler kademeli
   const asp = cv.width / Math.max(1, cv.height), port = asp < 1;
   const fk = fontStr(false) + (S.upper ? 'U' : 'u') + (port ? 'p' : 'l');
   if (fk !== SEH.fkey){ SEH.fkey = fk; sehFont(); for (const sf of W.surf){ sf.key = '?'; } }
