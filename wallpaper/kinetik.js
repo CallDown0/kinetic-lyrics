@@ -3761,7 +3761,7 @@ function dnMetro(T3, W){
    Her şey şarkı saatinden (T) hesaplanır: sarma, duraklatma ve uykudan dönüş kendiliğinden doğru olur.
    Diğer 3D sahnelerden farkı: kendi kamerasını kullanır (sözlerin kamerasını izlemez) ve ışıkla gölgelendirilir.
    Mekânlar ilk seçildiklerinde kurulur (açılışta yalnız boş kabukları vardır). */
-const SEH = {W: {}, cur: null, plan: null, wref: null, fkey: '', ct: 0, snap: false, port: false, veil: 0, mixRef: null, mixKey: '', mixA: []};
+const SEH = {W: {}, cur: null, plan: null, wref: null, fkey: '', ct: 0, snap: false, port: false, veil: 0, mixRef: null, mixKey: '', mixA: [], mixBase: null, mixV: []};
 const SEH_KINDS = ['sehir', 'liman', 'stadyum', 'otoyol', 'metro'];
 
 function sehirOn(){ return mode === 'lyrics' && SEH_KINDS.includes(S.bg3) && !!(window.TT && window.KKFONTS) && bg3Init() && !B3.lost; }
@@ -3862,23 +3862,65 @@ function sehBuild(W){
 // Bölüm sınırı iki satır arasında geçişe vakit olan yere konur; nakarat ana sahneye çekilir (gösterişli stiller orada).
 // Sonuç şarkının anahtarından tohumlanır: aynı şarkıda hep aynı bölümler.
 function sehMix(){
-  const key = (M.key || '') + '|' + S.bg3 + '|' + (S.sehMix ? 1 : 0);
+  // zamansız (tahmini akan, tıklamayla düzeltilen) sözlerde karışık düzen kapalı: satır zamanları kesin değilken geçiş kurulmaz
+  const est = !!(PL && PL.key === M.key), ls = [];
+  lineWords.forEach((lw, li) => { if (lw && lw.length) ls.push({li, t0: lw[0].t, tl: lw[lw.length - 1].t, t1: lw[lw.length - 1].t + .45}); });
+  const key = [M.key || '', S.bg3, S.sehMix ? 1 : 0, est ? 1 : 0, ls.length].join('|');
   if (SEH.mixRef === words && SEH.mixKey === key) return SEH.mixA;
-  const ls = [], A = [], R = rngFrom(strHash((M.key || '') + 'karma') ^ 0x71C3);
-  lineWords.forEach((lw, li) => { if (lw && lw.length) ls.push({li, t0: lw[0].t, t1: lw[lw.length - 1].t + .45}); });
-  let place = true, seg0 = ls.length ? ls[0].t0 : 0, target = 12 + R() * 8;
-  ls.forEach((l, k) => {
-    const pv = ls[k - 1];
-    if (pv && S.sehMix){
-      const gap = l.t0 - pv.t1, dur = pv.t1 - seg0, ch = place && isChorusLi(l.li) && !isChorusLi(pv.li);
-      if ((dur >= target && gap >= .5) || dur >= target * 1.8 || (dur >= target * .5 && (gap >= 2.5 || (ch && gap >= .4)))){
-        place = !place; seg0 = l.t0; target = place ? 12 + R() * 8 : 9 + R() * 7;
+  let A;
+  // aynı şarkıda kelime zamanları yenilenirse (kelime senkronu, kaydırma) bölümler yerinde kalır: şarkı ortasında satır taraf değiştirmez
+  if (SEH.mixKey === key && SEH.mixBase) A = SEH.mixBase.slice();
+  else {
+    A = []; const R = rngFrom(strHash((M.key || '') + 'karma') ^ 0x71C3);
+    let place = true, seg0 = ls.length ? ls[0].t0 : 0, target = 12 + R() * 8;
+    ls.forEach((l, k) => {
+      const pv = ls[k - 1];
+      if (pv && S.sehMix && !est){
+        // geçişe yetecek boşluk yoksa bölüm sürer (zorla geçilmez): ana sahneye .6 sn, mekâna 1 sn (sis açılır, kamera iner, eski yazı söner)
+        const gap = l.t0 - pv.t1, dur = pv.t1 - seg0, need = place ? .6 : 1, ch = place && isChorusLi(l.li) && !isChorusLi(pv.li);
+        if (gap >= need && (dur >= target || (dur >= target * .5 && (gap >= 2.5 || ch)))){ place = !place; seg0 = l.t0; target = place ? 12 + R() * 8 : 9 + R() * 7; }
       }
-    }
-    A[l.li] = place;
-  });
-  SEH.mixRef = words; SEH.mixKey = key; SEH.mixA = A; SEH.plan = null;
+      A[l.li] = place;
+    });
+    SEH.mixBase = A.slice();
+  }
+  // senkron koruması: geçiş pencereleri satır zamanlarından kurulur ve denetlenir; bir kelimenin söylendiği anı örtecek
+  // bölüm mekâna geri çevrilir (o satırlar yüzeyde oynar), kalan bölümler yeniden kurulur
+  let veils = [];
+  for (let pass = 0; pass < 16; pass++){
+    veils = sehWindows(ls, A); const bad = veils.find(q => !sehSegOk(q));
+    if (!bad) break;
+    for (const l of ls) if (l.li >= bad.liM && l.li <= bad.liE) A[l.li] = true;
+    diag('km', {li: bad.liM, e: bad.liE});
+  }
+  diag('kmp', {v: veils.map(q => [q.liM, q.liE, +q.r0.toFixed(2), +q.r1.toFixed(2), q.b < 1e8 ? +q.f0.toFixed(2) : -1, q.b < 1e8 ? +q.f1.toFixed(2) : -1])});
+  SEH.mixRef = words; SEH.mixKey = key; SEH.mixA = A; SEH.mixV = veils; SEH.plan = null;
   return A;
+}
+// ana sahne bölümleri ve geçiş pencereleri. a / aw: önceki mekân satırının bitişi / son kelimesi; m0: bölümün ilk kelimesi;
+// e / ew: bölümün bitişi / son kelimesi; b: dönülen mekân satırının ilk kelimesi (yoksa şarkı ana sahnede biter)
+function sehWindows(ls, A){
+  const out = []; let seg = null, lastP = null;
+  for (const l of ls){
+    if (A[l.li] === false){
+      if (!seg){ seg = {a: lastP ? lastP.t1 : -1e9, aw: lastP ? lastP.tl : -1e9, m0: l.t0, liM: l.li, b: 1e9, liB: -1}; out.push(seg); }
+      seg.e = l.t1; seg.ew = l.tl; seg.liE = l.li;
+    } else { if (seg){ seg.b = l.t0; seg.liB = l.li; seg = null; } lastP = l; }
+  }
+  for (const q of out){
+    q.r0 = Math.max(q.a - .15, q.m0 - 1.7); q.r1 = Math.max(q.r0 + .8, q.m0 - .1);   // sis kapanır: son mekân kelimesinden en az .3 sn sonra başlar
+    q.f1 = q.b - .35; q.f0 = Math.max(q.b - 2.4, q.ew + .35);                          // sis açılır: son kelime en az .35 sn tam görünür, mekân satırından .35 sn önce biter
+  }
+  return out;
+}
+// bölüm senkronu bozmadan oynar mı: sis yalnız kelimelerin arasında kapanır ve açılır
+function sehSegOk(q){
+  if (q.e - q.m0 < 2.5) return false;                         // bölüm geçişe değmeyecek kadar kısa
+  if (q.aw > -1e8 && q.r0 < q.aw + .25) return false;         // son mekân kelimesi söylenirken sis bastırmaz
+  if (q.b > 1e8) return true;                                 // şarkı ana sahnede bitiyor: dönüş yok
+  if (q.f1 - q.f0 < .7) return false;                         // dönüşte sisin açılmasına ve eski yazının sönmesine vakit yok
+  if (q.r1 > q.f0) return false;                              // sis tam kapanmadan açılmaya başlıyor
+  return true;
 }
 // satır mekânın yüzeyinde mi (değilse ana sahnede, kendi kinetik stiliyle)
 function sehIsPlace(li){ return sehMix()[li] !== false; }
@@ -3913,22 +3955,13 @@ function sehPal(T, P){
 // şarkının planı: her satırın yüzeyi (karışık sırada) ve kameranın durak ziyaretleri. Sözler ya da mekân değişince yeniden kurulur.
 function sehPlan(W){
   const ls = [], NS = W.surf.length, R = rngFrom(strHash((M.key || '') + W.k) ^ 0x5E41);
-  const mix = sehMix(), veils = []; let lastP = null, seg = null;
+  const mix = sehMix(), veils = SEH.mixV;
   lineWords.forEach((lw, li) => {
-    if (!lw || !lw.length) return;
-    const t0 = lw[0].t, t1 = lw[lw.length - 1].t + .45;
-    if (mix[li] === false){ // ana sahne satırı: yüzeye yazılmaz
-      if (!seg){ seg = {a: lastP ? lastP.t1 : -1e9, m0: t0, liM: li, e: t1, b: 1e9, liB: -1}; veils.push(seg); } else seg.e = t1;
-      return;
-    }
-    const l = {li, lw, t0, t1};
-    if (seg){ seg.b = t0; seg.liB = li; l.seg = seg; seg = null; } // ana sahne bölümünden dönülen satır
-    ls.push(l); lastP = l;
+    if (!lw || !lw.length || mix[li] === false) return; // ana sahne satırı yüzeye yazılmaz
+    const l = {li, lw, t0: lw[0].t, t1: lw[lw.length - 1].t + .45};
+    l.seg = veils.find(q => q.liB === li) || null;      // ana sahne bölümünden dönülen satır
+    ls.push(l);
   });
-  for (const q of veils){
-    q.r0 = Math.max(q.a - .15, q.m0 - 1.7); q.r1 = Math.max(q.r0 + .8, q.m0 - .1);
-    q.f1 = q.b - .35; q.f0 = Math.max(q.b - 2.4, q.e - .25); if (q.f1 - q.f0 < .7) q.f0 = q.f1 - .7;
-  }
   let s = Math.floor(R() * NS), pvS = -1, st0 = ls.length ? ls[0].t0 : 0, cnt = 0; const vis = [];
   ls.forEach((l, k) => {
     const pv = ls[k - 1];
@@ -4822,7 +4855,7 @@ let last = 0, perf = 0, slow = 0, fast = 0, resWait = 600, resUpAt = -1e9; // re
 // tek bir karede çıkan hata döngüyü öldürmesin: sonraki kare önceden istenir, hata kkdiag'a yazılır
 let ERRN = 0, ERRLAST = '', FRN = 0;
 // tanı: saniyede bir son durum (kare sayısı 0 ise döngü durmuş / WE askıya almış demektir)
-setInterval(() => { if (!S.diag){ FRN = 0; return; } try { const T = curT(), ai = activeIndex(T); localStorage.setItem('kkhb', JSON.stringify({w: Date.now(), fr: FRN, mode, T: +T.toFixed(1), ai, nw: words.length, nb: blocks.filter(Boolean).length, xf: XFL, st: ai >= 0 && blocks[words[ai].li] ? blocks[words[ai].li].style : '', vis: document.visibilityState, cw: cv.width, ch: cv.height, po: +POSTER.toFixed(2), cz: +(+CAM.zoom || 0).toFixed(2), err: ERRLAST.slice(0, 200)})); } catch(_){} FRN = 0; }, 1000);
+setInterval(() => { if (!S.diag){ FRN = 0; return; } try { const T = curT(), ai = activeIndex(T); localStorage.setItem('kkhb', JSON.stringify({w: Date.now(), fr: FRN, mode, T: +T.toFixed(1), ai, nw: words.length, nb: blocks.filter(Boolean).length, xf: XFL, st: ai >= 0 && blocks[words[ai].li] ? blocks[words[ai].li].style : '', kv: SEH.cur ? +SEH.veil.toFixed(2) : undefined, vis: document.visibilityState, cw: cv.width, ch: cv.height, po: +POSTER.toFixed(2), cz: +(+CAM.zoom || 0).toFixed(2), err: ERRLAST.slice(0, 200)})); } catch(_){} FRN = 0; }, 1000);
 function frame(ts){
   requestAnimationFrame(frame); FRN++;
   try { frameBody(ts); }
