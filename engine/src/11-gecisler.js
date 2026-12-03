@@ -175,6 +175,8 @@ function lineChange(pb, cb, T){
   if (BC.cut === cb.li) snapCam = true; // vuruşa kesme
   // düet/arka vokal: bölünmüş ekran (renk bloğundan önce gelir; nakarat sınırına denk gelse de konuşan değişimi gösterilir)
   if (splitWanted(pb, cb, T)){ SPL = {a: pb.li, b: cb.li, t0: SPL && SPL.endT == null ? SPL.t0 : T, endT: null}; SPLlast = T; return; }
+  // karışık düzen: mekân ↔ ana sahne geçişinde renk değişimini sis taşır (renk bloğu süpürmesi araya girmez)
+  if (!STYLES[pb.style].city !== !STYLES[cb.style].city){ if (SPL && SPL.endT == null) SPL.endT = T; return; }
   // nakarata giriş/çıkış: paletler değişir, değişim renk bloğuyla süpürülür
   if (S.wipe && pb.chorus !== cb.chorus){ snapshot(); WP = {t0: T, dur: .6, dir: cb.chorus ? 1 : -1}; if (SPL && SPL.endT == null) SPL.endT = T; return; }
   if (SPL && SPL.endT == null) SPL.endT = T;

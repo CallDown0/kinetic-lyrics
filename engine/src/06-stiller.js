@@ -165,13 +165,15 @@ const CHORUS_STYLES = ['dev', 'tekrar', 'serit', 'halka', 'donus', 'glitch', 'ke
 let prevStyle = '', USE = {}, useKey = '', CHS = {}; // USE: şarkı boyunca stil kullanım sayıları, CHS: nakarat satırı → stil
 function chooseStyle(li, lw, isChorus){
   if (useKey !== M.key){ useKey = M.key; USE = {}; CHS = {}; } // yeni şarkıda sayaç sıfırlanır
-  if (sehirOn()) return 'sehir'; // mekân sahnesi açıkken bütün satırlar mekânın yüzeylerinde
+  const seh = sehirOn();
+  if (seh && sehIsPlace(li)) return 'sehir'; // mekân sahnesi açıkken satır mekânın yüzeyinde (karışık düzende yalnız mekân bölümlerinin satırları)
   // rap modu: satırda kelimeler saniyede ~4'ten sık geliyorsa okunur kalsın diye tek tek sert kesme
   if (S.rap && mode !== 'idle' && lw.length >= 4){ const iv = (lw[lw.length - 1].t - lw[0].t) / (lw.length - 1); if (iv > 0 && iv < .24) return 'rap'; }
   const lk = isChorus && mode !== 'idle' ? lineKey(lw) : '';
   if (lk && CHS[lk] && !(CHS[lk] === 'dev' && lw.length > 7)) return CHS[lk];
   // kategori seçiliyse yalnız onun stilleri; art arda aynı stil gelmez
   let pool = (catPool() || STYLE_KEYS).filter(k => STYLES[k].auto !== false);
+  if (seh) pool = pool.filter(k => !STYLES[k].dom); // mekân açıkken ana sahne satırları 2D tuvalde: 3D yazı katmanı mekânın kamerasıyla çakışır
   if (!pool.length) pool = ['poster'];
   if (lk){ const f = pool.filter(k => CHORUS_STYLES.includes(k)); if (f.length) pool = f; }
   let cands = pool.filter(k => k !== prevStyle);

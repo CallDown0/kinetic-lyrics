@@ -14,7 +14,7 @@ let last = 0, perf = 0, slow = 0, fast = 0, resWait = 600, resUpAt = -1e9; // re
 // tek bir karede çıkan hata döngüyü öldürmesin: sonraki kare önceden istenir, hata kkdiag'a yazılır
 let ERRN = 0, ERRLAST = '', FRN = 0;
 // tanı: saniyede bir son durum (kare sayısı 0 ise döngü durmuş / WE askıya almış demektir)
-setInterval(() => { if (!S.diag){ FRN = 0; return; } try { const T = curT(), ai = activeIndex(T); localStorage.setItem('kkhb', JSON.stringify({w: Date.now(), fr: FRN, mode, T: +T.toFixed(1), ai, nw: words.length, nb: blocks.filter(Boolean).length, xf: XFL, st: ai >= 0 && blocks[words[ai].li] ? blocks[words[ai].li].style : '', vis: document.visibilityState, cw: cv.width, ch: cv.height, po: +POSTER.toFixed(2), cz: +(+CAM.zoom || 0).toFixed(2), err: ERRLAST.slice(0, 200)})); } catch(_){} FRN = 0; }, 1000);
+setInterval(() => { if (!S.diag){ FRN = 0; return; } try { const T = curT(), ai = activeIndex(T); localStorage.setItem('kkhb', JSON.stringify({w: Date.now(), fr: FRN, mode, T: +T.toFixed(1), ai, nw: words.length, nb: blocks.filter(Boolean).length, xf: XFL, st: ai >= 0 && blocks[words[ai].li] ? blocks[words[ai].li].style : '', kv: SEH.cur ? +SEH.veil.toFixed(2) : undefined, vis: document.visibilityState, cw: cv.width, ch: cv.height, po: +POSTER.toFixed(2), cz: +(+CAM.zoom || 0).toFixed(2), err: ERRLAST.slice(0, 200)})); } catch(_){} FRN = 0; }, 1000);
 function frame(ts){
   requestAnimationFrame(frame); FRN++;
   try { frameBody(ts); }
@@ -63,4 +63,5 @@ if (window.wallpaperRegisterMediaThumbnailListener) window.wallpaperRegisterMedi
 if (window.wallpaperRegisterMediaPlaybackListener) window.wallpaperRegisterMediaPlaybackListener(onPlayback);
 if (window.wallpaperRegisterMediaTimelineListener) window.wallpaperRegisterMediaTimelineListener(onTimeline);
 // mobil uygulama (stage.html): sözlerden ses spektrumu üretmek için kelimeleri ve şarkı zamanını okur
-if (APP) window.KK.motor = {get words(){ return words; }, curT};
+// karma: karışık düzende satırın mekânda (true) ya da ana sahnede (false) oynadığı; mekân sahnesi kapalıyken null
+if (APP) window.KK.motor = {get words(){ return words; }, curT, get karma(){ return sehirOn() ? sehMix() : null; }, get sis(){ return SEH.cur ? SEH.veil : 0; }};

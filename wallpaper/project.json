@@ -345,6 +345,12 @@
 					}
 				]
 			},
+			"mekankarma": {
+				"order": 135,
+				"text": "Mekân sahnelerinde ana sahneyle karışık (bir bölüm yüzeylerde, bir bölüm kinetik yazı; arada sis geçişi)",
+				"type": "bool",
+				"value": true
+			},
 			"kelimekarma": {
 				"order": 200,
 				"text": "Her kelime farklı animasyon",
