@@ -61,6 +61,59 @@ function sehShells(T3){
   return out;
 }
 
+// zemin taneleri: saydamlık dokusu (yazının üstüne serpilen toz, kum, çakıl)
+function sehGrain(T3){
+  if (SEH.grain) return SEH.grain;
+  const c = document.createElement('canvas'); c.width = c.height = 256; const q = c.getContext('2d'), R = rngFrom(977);
+  q.fillStyle = '#000'; q.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 2600; i++){ const x = R() * 256, y = R() * 256, r = .5 + R() * R() * 2.6, v = Math.round(110 + R() * 145); q.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+    for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]){ q.beginPath(); q.ellipse(x + ox, y + oy, r, r * (.5 + R() * .5), R() * 3, 0, 6.3); q.fill(); } }
+  for (let i = 0; i < 90; i++){ const x = R() * 256, y = R() * 256, r = 3 + R() * 5; q.fillStyle = 'rgba(255,255,255,' + (.35 + R() * .35).toFixed(2) + ')'; for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]){ q.beginPath(); q.ellipse(x + ox, y + oy, r, r * (.4 + R() * .5), R() * 3, 0, 6.3); q.fill(); } }
+  for (let i = 0; i < 40; i++){ const x = R() * 256, y = R() * 256, l = 6 + R() * 22, an = R() * 6.3; q.strokeStyle = 'rgba(255,255,255,.55)'; q.lineWidth = .8 + R(); q.beginPath(); q.moveTo(x, y); q.lineTo(x + Math.cos(an) * l, y + Math.sin(an) * l); q.stroke(); }
+  const t = new T3.CanvasTexture(c); t.wrapS = t.wrapT = T3.RepeatWrapping; t.colorSpace = T3.NoColorSpace; return SEH.grain = t;
+}
+// kenarları pahlı kutu (low-poly yumuşak görünüm): 6 yüz + 12 kenar şeridi + 8 köşe üçgeni, düz gölgeleme için köşeler yüz başına ayrı.
+// tile verilirse yan yüzlerin dokusu boyuta göre tekrar eder (pencere sıraları, karolar), üst-alt ve pah yüzleri düz kalır
+function sehBox(T3, w, h, d, tile, r){
+  const mn = Math.min(w, h, d);
+  if (r == null) r = mn < .14 ? 0 : Math.min(tile ? .35 : .5, mn * (tile ? .08 : .17));
+  const a = w / 2, b = h / 2, c = d / 2, P = [], N = [], U = [];
+  const tri = (p, q, t, uv) => {
+    const e1 = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], e2 = [t[0] - p[0], t[1] - p[1], t[2] - p[2]];
+    let n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+    const l = Math.hypot(n[0], n[1], n[2]) || 1; n = [n[0] / l, n[1] / l, n[2] / l];
+    let L = [p, q, t], V = uv;
+    if (n[0] * (p[0] + q[0] + t[0]) + n[1] * (p[1] + q[1] + t[1]) + n[2] * (p[2] + q[2] + t[2]) < 0){ L = [p, t, q]; V = [uv[0], uv[2], uv[1]]; n = [-n[0], -n[1], -n[2]]; }
+    for (let i = 0; i < 3; i++){ P.push(L[i][0], L[i][1], L[i][2]); N.push(n[0], n[1], n[2]); U.push(V[i][0], V[i][1]); }
+  };
+  const quad = (p0, p1, p2, p3, u0, u1, u2, u3) => { tri(p0, p1, p2, [u0, u1, u2]); tri(p0, p2, p3, [u0, u2, u3]); };
+  const px = (x, y, z) => [x * a, y * (b - r), z * (c - r)], py = (x, y, z) => [x * (a - r), y * b, z * (c - r)], pz = (x, y, z) => [x * (a - r), y * (b - r), z * c];
+  const F = [.004, .004], ru = k => tile ? Math.max(1, Math.round(k / tile)) : 1, rv = ru(h);
+  for (const s of [-1, 1]){
+    { const k = ru(d); quad(px(s, -1, -1), px(s, -1, 1), px(s, 1, 1), px(s, 1, -1), [0, 0], [k, 0], [k, rv], [0, rv]); }
+    { const k = ru(w); quad(pz(-1, -1, s), pz(1, -1, s), pz(1, 1, s), pz(-1, 1, s), [0, 0], [k, 0], [k, rv], [0, rv]); }
+    if (tile) quad(py(-1, s, -1), py(1, s, -1), py(1, s, 1), py(-1, s, 1), F, F, F, F); else quad(py(-1, s, -1), py(1, s, -1), py(1, s, 1), py(-1, s, 1), [0, 0], [1, 0], [1, 1], [0, 1]);
+  }
+  if (r > 0) for (const i of [-1, 1]) for (const j of [-1, 1]){
+    quad(px(i, j, 1), px(i, j, -1), py(i, j, -1), py(i, j, 1), F, F, F, F);
+    quad(px(i, 1, j), px(i, -1, j), pz(i, -1, j), pz(i, 1, j), F, F, F, F);
+    quad(py(1, i, j), py(-1, i, j), pz(-1, i, j), pz(1, i, j), F, F, F, F);
+    for (const k of [-1, 1]) tri(px(i, j, k), py(i, j, k), pz(i, j, k), [F, F, F]);
+  }
+  const g = new T3.BufferGeometry();
+  g.setAttribute('position', new T3.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T3.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T3.Float32BufferAttribute(U, 2));
+  return g;
+}
+// ton rengine doğal renk verir: renk tonu ve doygunluk doğal renkten, açıklık (yazının okunması için) tondan gelir; kl > 0 ise açıklık da doğal renge yaklaşır
+function sehTint(tone, col, k, kl){
+  const H = h => { const r = parseInt(h.slice(1, 3), 16) / 255, g = parseInt(h.slice(3, 5), 16) / 255, b = parseInt(h.slice(5, 7), 16) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+    if (!d) return [0, 0, l]; const s = d / (1 - Math.abs(2 * l - 1)); let hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(hh * 60 + 360) % 360, s, l]; };
+  const A = H(tone), B = H(col), hh = B[1] < .04 ? A[0] : B[0], ss = clamp(B[1] * (.55 + .45 * k), 0, 1), l = clamp(lerp(A[2], B[2], kl || 0), 0, 1);
+  const c = (1 - Math.abs(2 * l - 1)) * ss, x = c * (1 - Math.abs((hh / 60) % 2 - 1)), m = l - c / 2, q = hh < 60 ? [c, x, 0] : hh < 120 ? [x, c, 0] : hh < 180 ? [0, c, x] : hh < 240 ? [0, x, c] : hh < 300 ? [x, 0, c] : [c, 0, x];
+  const out = '#' + q.map(v => Math.round(clamp(v + m, 0, 1) * 255).toString(16).padStart(2, '0')).join('');
+  return mixHex(tone, out, k);
+}
+
 // aynı malzemeli parçaları tek geometride birleştirir (yüzlerce bina tek çizim çağrısı)
 function sehMerge(T3, list){
   let nv = 0, ni = 0;
@@ -95,15 +148,53 @@ function sehBuild(W){
   W.mat = (kD, kL, o, mix, noCast) => { const m = new T3.MeshStandardMaterial(Object.assign({roughness: .9, metalness: 0}, o)); m.userData.L = []; m.userData.noCast = !!noCast; W.mats.push({m, kD, kL, mix}); return m; };
   W.putM = (m, gm, mtx) => { m.userData.L.push([gm, mtx]); };
   W.put = (m, gm, x, y, z, ry) => W.putM(m, gm, W.at(x, y, z, ry));
-  W.box = (m, w, h, d, x, y, z, ry) => W.put(m, new T3.BoxGeometry(w, h, d), x, y, z, ry);
-  // döşemeli kutu: yan yüzlerin dokusu boyuta göre tekrar eder (pencere sıraları, karolar), üst ve alt yüz düz kalır
-  W.tbox = (w, h, d, tile) => {
-    const gm = new T3.BoxGeometry(w, h, d), uv = gm.attributes.uv;
-    for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++){ const k = f * 4 + i;
-      if (f === 2 || f === 3) uv.setXY(k, .004, .004);
-      else uv.setXY(k, uv.getX(k) * Math.max(1, Math.round((f < 2 ? d : w) / tile)), uv.getY(k) * Math.max(1, Math.round(h / tile))); }
-    return gm;
+  W.bx = (w, h, d, r) => sehBox(T3, w, h, d, 0, r);
+  W.box = (m, w, h, d, x, y, z, ry) => W.put(m, W.bx(w, h, d), x, y, z, ry);
+  // doğal renk: malzemenin tonuna renk verir (ayar: mekanrenk). k: renk oranı, kl: açıklığın da doğal renge yaklaşma oranı (yazı taşıyan yüzeyde 0)
+  W.renk = (m, col, k, kl) => { const q = W.mats.find(x => x.m === m); if (q){ q.col = col; q.ck = k == null ? .85 : k; q.cl = kl || 0; } return m; };
+  W.lp = o => Object.assign({flatShading: true, roughness: 1}, o);
+  // low-poly parçalar. kisi: ayakta insan (m: [gövde, bacak, ten]), agac, kaya, bulut, tepe
+  // kırma çatı: taban w x d, yükseklik h; mahya uzun kenar boyunca, uçları içeri çekik
+  W.cati = (m, w, d, h, x, y, z, ry, ins) => {
+    const lz = d >= w, a = (lz ? w : d) / 2, b = (lz ? d : w) / 2, e = b - (ins == null ? Math.min(b * .5, a * .8) : ins), P = [];
+    const V = (u, yy, v) => lz ? [u, yy, v] : [v, yy, u], c = [0, h * .3, 0];
+    const tri = (p, q, t) => { const n = [(q[1] - p[1]) * (t[2] - p[2]) - (q[2] - p[2]) * (t[1] - p[1]), (q[2] - p[2]) * (t[0] - p[0]) - (q[0] - p[0]) * (t[2] - p[2]), (q[0] - p[0]) * (t[1] - p[1]) - (q[1] - p[1]) * (t[0] - p[0])];
+      const out = n[0] * (p[0] - c[0]) + n[1] * (p[1] - c[1]) + n[2] * (p[2] - c[2]) >= 0; for (const k of (out ? [p, q, t] : [p, t, q])) P.push(k[0], k[1], k[2]); };
+    const A = V(-a, 0, -b), B = V(a, 0, -b), C = V(a, 0, b), D = V(-a, 0, b), E = V(0, h, -e), F = V(0, h, e);
+    tri(A, D, F); tri(A, F, E); tri(B, C, F); tri(B, F, E); tri(A, B, E); tri(D, C, F);
+    const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); g.setAttribute('uv', new T3.Float32BufferAttribute(new Float32Array(P.length / 3 * 2).fill(.004), 2));
+    W.put(m, g, x, y, z, ry); return g;
   };
+  W.halk = () => ({g: ['#3e6fb0', '#d0a040', '#c0503e', '#3f9a7a', '#e8e0d0'].map((c, i) => W.renk(W.mat(.16 + i * .04, .2 + i * .1, W.lp()), c, .9, .3)), b: W.renk(W.mat(.3, .7, W.lp()), '#2f3540'), t: W.renk(W.mat(.36, .1, W.lp()), '#e0b090', .9, .4)});
+  W.kisi = (H, x, y, z, ry, s, put) => {
+    s = s || .92 + W.R() * .18; const mg = H.g[Math.floor(W.R() * H.g.length)], base = W.at(x, y, z, ry || 0);
+    const P = (mm, gm, lx, ly, lz) => { gm.scale(s, s, s); const mt = base.clone().multiply(new T3.Matrix4().makeTranslation(lx * s, ly * s, lz * s)); if (put) put(mm, gm, mt); else W.putM(mm, gm, mt); };
+    for (const dx of [-.11, .11]) P(H.b, new T3.CylinderGeometry(.1, .08, .82, 5), dx, .41, 0);
+    P(mg, new T3.CylinderGeometry(.17, .25, .72, 6), 0, 1.16, 0);
+    for (const dx of [-.29, .29]){ const g = new T3.CylinderGeometry(.065, .055, .62, 4); g.rotateZ(dx * .5); P(mg, g, dx, 1.14, 0); }
+    P(H.t, new T3.IcosahedronGeometry(.17, 0), 0, 1.72, 0);
+  };
+  // oturan / kalabalıktaki insan: gövde + baş
+  W.otur = (H, x, y, z) => { const mg = H.g[Math.floor(W.R() * H.g.length)]; W.put(mg, new T3.CylinderGeometry(.19, .27, .7, 5), x, y + .35, z, W.R() * 6); W.put(H.t, new T3.IcosahedronGeometry(.17, 0), x, y + .88, z); };
+  // yürüyen insan: iki nokta arasında gider gelir
+  W.yaya = (H, x0, y, z0, x1, z1, v, ph) => {
+    const L = new Map(), gq = new T3.Group(); grp.add(gq);
+    W.kisi(H, 0, 0, 0, 0, 0, (mm, gm, mt) => { if (!L.has(mm)) L.set(mm, []); L.get(mm).push([gm, mt]); });
+    for (const [mm, parts] of L) W.mesh(mm, parts, gq);
+    const len = Math.hypot(x1 - x0, z1 - z0) || 1;
+    W.tick((T, ct) => { const u = (ct * v + ph) % (2 * len), k = (u < len ? u : 2 * len - u) / len; gq.position.set(lerp(x0, x1, k), y + Math.abs(Math.sin(ct * v * 3.2 + ph)) * .05, lerp(z0, z1, k)); gq.rotation.z = Math.sin(ct * v * 3.2 + ph) * .04; });
+  };
+  W.bulutM = () => W.renk(W.mat(.3, 0, W.lp(), null, true), '#ffffff', .85, .8);
+  W.agac = (mG, mY, x, y, z, s) => { s = s || 1; const R = W.R;
+    W.put(mG, new T3.CylinderGeometry(.22 * s, .34 * s, 3 * s, 5), x, y + 1.5 * s, z);
+    for (let i = 0; i < 3; i++){ const g = new T3.IcosahedronGeometry((1.9 - i * .35) * s, 0); g.scale(1, .82, 1); g.rotateY(R() * 6); W.put(mY, g, x + (R() - .5) * 1.2 * s, y + (3.4 + i * 1.35) * s, z + (R() - .5) * 1.2 * s); } };
+  W.kaya = (m, x, y, z, s) => { const g = new T3.DodecahedronGeometry(s, 0); g.scale(1, .6 + W.R() * .3, .8 + W.R() * .4); g.rotateY(W.R() * 6); W.put(m, g, x, y + s * .25, z); };
+  W.bulut = (m, x, y, z, s) => { const R = W.R; for (let i = 0; i < 4; i++){ const g = new T3.IcosahedronGeometry((5 + R() * 4) * s, 0); g.scale(1.5, .55, 1); g.rotateY(R() * 6); W.put(m, g, x + (i - 1.5) * 7 * s + R() * 3, y + (R() - .5) * 2.4 * s, z + (R() - .5) * 6 * s); } };
+  W.tepe = (m, x, y, z, r, h) => { const g0 = new T3.ConeGeometry(r, h, 7, 2), p = g0.attributes.position, hs = (a, b) => { const q = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return q - Math.floor(q); };
+    for (let i = 0; i < p.count; i++) if (Math.abs(p.getY(i)) < h * .2){ const k = .78 + hs(Math.round(p.getX(i) * 50) + x, Math.round(p.getZ(i) * 50) + z) * .34; p.setXYZ(i, p.getX(i) * k, p.getY(i) + (k - .95) * h * .5, p.getZ(i) * k); }
+    const g = g0.toNonIndexed(); g.computeVertexNormals(); g.rotateY(W.R() * 6); W.put(m, g, x, y + h / 2, z); };
+  // döşemeli kutu: yan yüzlerin dokusu boyuta göre tekrar eder (pencere sıraları, karolar), üst ve alt yüz düz kalır
+  W.tbox = (w, h, d, tile) => sehBox(T3, w, h, d, tile);
   W.flat = (m, w, l, x, y, z) => { const gm = new T3.PlaneGeometry(w, l); gm.rotateX(-Math.PI / 2); W.put(m, gm, x, y, z); };
   // hareketli parça: kendi ağ örgüsü (birleştirilmez)
   W.mesh = (m, parts, parent, cast) => { const o = new T3.Mesh(sehMerge(T3, parts), m); o.castShadow = cast !== false; o.receiveShadow = true; (parent || grp).add(o); return o; };
@@ -127,6 +218,11 @@ function sehBuild(W){
   W.yuzey = (k, an, c, r, u, w, h, rows, dim, st, o) => {
     o = o || {}; const gq = W.basis(new T3.Group(), c, r, u); (o.parent || grp).add(gq);
     const sf = {k, an, grp: gq, w, wp: o.wp || w, h, rows, dim, st, rel: o.rel || null, ban: o.ban || [], ts: [], key: '', lines: [], cur: null, rowW: 0, lw: w};
+    // toz: yazı zemine yazılıysa üstüne zeminin kendi renginde ince taneler serpilir (yazı toprağın, kumun, taşın içindeymiş gibi durur)
+    if (o.toz){ const q = W.mats.find(x => x.m === o.toz), tx = sehGrain(T3); const mm = new T3.MeshStandardMaterial({roughness: 1, metalness: 0, transparent: true, opacity: .8, depthWrite: false, alphaMap: tx, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8});
+      mm.userData.L = []; W.mats.push({m: mm, kD: q.kD, kL: q.kL, mix: q.mix, src: q});
+      const gm = new T3.PlaneGeometry(w * 1.06, h * 1.1), uv = gm.attributes.uv, rx = w / (h * .9), ry = 1 / .9; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * rx, uv.getY(i) * ry);
+      const pl = new T3.Mesh(gm, mm); pl.position.z = .1; pl.renderOrder = 3; pl.receiveShadow = true; gq.add(pl); sf.toz = pl; }
     W.surf.push(sf); return sf;
   };
   W.tick = fn => W.ticks.push(fn);
@@ -355,8 +451,10 @@ function sehUpdate(T, dt, P){
   const tn = (kD, kL) => dark ? mixHex(P.bg, P.fg, kD) : mixHex(P.bg, away, kL);
   const acc = contrast(P.ac, tn(.05, .5)) >= 2.5 ? P.ac : P.fg;
   const set = (m, hex) => { SEH.tc.setHex(parseInt(hex.slice(1), 16), T3.LinearSRGBColorSpace); m.color.lerp(SEH.tc, kc); };
-  for (const q of W.mats){ let h = tn(q.kD, q.kL); if (q.mix) h = mixHex(h, q.mix[0] === 'ac' ? P.ac : P.fg, q.mix[1]); set(q.m, h); }
-  SEH.veil = sehVeil(T); SEH.fog.density = lerp(W.fogD, W.veilD || .022, Math.pow(SEH.veil, 1.5)); // ana sahne bölümünde sis perdesi
+  for (const q of W.mats){ let h = tn(q.kD, q.kL); const c = q.src || q; if (c.col && S.sehRenk) h = sehTint(h, c.col, c.ck, c.cl); if (q.mix) h = mixHex(h, q.mix[0] === 'ac' ? P.ac : P.fg, q.mix[1]); set(q.m, h); }
+  SEH.veil = sehVeil(T);
+  if (S.sehRenk && W.gok !== false) B3.bgCol = mixHex(sehTint(P.bg, '#9fd0ee', .9, dark ? .3 : .62), P.bg, SEH.veil);   // açık havada gökyüzü mavisi (ana sahne bölümünde tema rengine döner)
+  SEH.fog.density = lerp(W.fogD, W.veilD || .022, Math.pow(SEH.veil, 1.5)); // ana sahne bölümünde sis perdesi
   if (S.bg3 === 'mekan'){
     let pz = 0;
     for (const t of sehSwaps()){
@@ -415,5 +513,6 @@ function sehUpdate(T, dt, P){
       const col = act ? acc : P.fg; if (m.curCol !== col){ m.curCol = col; m.color.setHex(parseInt(col.slice(1), 16), T3.LinearSRGBColorSpace); }
     }
   }
+  for (const sf of W.surf) if (sf.toz) sf.toz.visible = !!sf.cur && SEH.veil < .98;
   SEH.snap = false;
 }
