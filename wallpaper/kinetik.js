@@ -4075,10 +4075,8 @@ function sehGrain(T3){
   if (SEH.grain) return SEH.grain;
   const c = document.createElement('canvas'); c.width = c.height = 256; const q = c.getContext('2d'), R = rngFrom(977);
   q.fillStyle = '#000'; q.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 2600; i++){ const x = R() * 256, y = R() * 256, r = .5 + R() * R() * 2.6, v = Math.round(110 + R() * 145); q.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+  for (let i = 0; i < 3400; i++){ const x = R() * 256, y = R() * 256, r = .45 + R() * R() * 1.1, v = Math.round(110 + R() * 145); q.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
     for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]){ q.beginPath(); q.ellipse(x + ox, y + oy, r, r * (.5 + R() * .5), R() * 3, 0, 6.3); q.fill(); } }
-  for (let i = 0; i < 90; i++){ const x = R() * 256, y = R() * 256, r = 3 + R() * 5; q.fillStyle = 'rgba(255,255,255,' + (.35 + R() * .35).toFixed(2) + ')'; for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]){ q.beginPath(); q.ellipse(x + ox, y + oy, r, r * (.4 + R() * .5), R() * 3, 0, 6.3); q.fill(); } }
-  for (let i = 0; i < 40; i++){ const x = R() * 256, y = R() * 256, l = 6 + R() * 22, an = R() * 6.3; q.strokeStyle = 'rgba(255,255,255,.55)'; q.lineWidth = .8 + R(); q.beginPath(); q.moveTo(x, y); q.lineTo(x + Math.cos(an) * l, y + Math.sin(an) * l); q.stroke(); }
   const t = new T3.CanvasTexture(c); t.wrapS = t.wrapT = T3.RepeatWrapping; t.colorSpace = T3.NoColorSpace; return SEH.grain = t;
 }
 // kenarları pahlı kutu (low-poly yumuşak görünüm): 6 yüz + 12 kenar şeridi + 8 köşe üçgeni, düz gölgeleme için köşeler yüz başına ayrı.
@@ -4243,9 +4241,9 @@ function sehBuild(W){
     o = o || {}; const gq = W.basis(new T3.Group(), c, r, u); (o.parent || grp).add(gq);
     const sf = {k, an, grp: gq, w, wp: o.wp || w, h, rows, dim, st, rel: o.rel || null, ban: o.ban || [], ts: [], key: '', lines: [], cur: null, rowW: 0, lw: w};
     // toz: yazı zemine yazılıysa üstüne zeminin kendi renginde ince taneler serpilir (yazı toprağın, kumun, taşın içindeymiş gibi durur)
-    if (o.toz){ const q = W.mats.find(x => x.m === o.toz), tx = sehGrain(T3); const mm = new T3.MeshStandardMaterial({roughness: 1, metalness: 0, transparent: true, opacity: .8, depthWrite: false, alphaMap: tx, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8});
+    if (o.toz){ const q = W.mats.find(x => x.m === o.toz), tx = sehGrain(T3); const mm = new T3.MeshStandardMaterial({roughness: 1, metalness: 0, transparent: true, opacity: .6, depthWrite: false, alphaMap: tx, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8});
       mm.userData.L = []; W.mats.push({m: mm, kD: q.kD, kL: q.kL, mix: q.mix, src: q});
-      const gm = new T3.PlaneGeometry(w * 1.06, h * 1.1), uv = gm.attributes.uv, rx = w / (h * .9), ry = 1 / .9; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * rx, uv.getY(i) * ry);
+      const gm = new T3.PlaneGeometry(w * 1.06, h * 1.1), uv = gm.attributes.uv, tl = clamp(h * .4, 1.5, 4), rx = w / tl, ry = h / tl; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * rx, uv.getY(i) * ry);
       const pl = new T3.Mesh(gm, mm); pl.position.z = .1; pl.renderOrder = 3; pl.receiveShadow = true; gq.add(pl); sf.toz = pl; }
     W.surf.push(sf); return sf;
   };
