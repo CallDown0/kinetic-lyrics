@@ -11,6 +11,13 @@ import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.drawable.Icon;
+import android.media.AudioAttributes;
+import android.media.AudioFormat;
+import android.media.AudioPlaybackCaptureConfiguration;
+import android.media.AudioRecord;
+import android.media.projection.MediaProjection;
+import android.media.projection.MediaProjectionManager;
+import android.os.Handler;
 import android.media.MediaMetadata;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
@@ -19,13 +26,17 @@ import android.os.IBinder;
 import android.os.PowerManager;
 import android.os.SystemClock;
 
+import java.io.BufferedOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
 /* Müzik çalarken uygulamayı ayakta tutan ön plan hizmeti: bildirim, kilit ekranı ve kulaklık düğmeleri.
    Sesin kendisi sayfadaki çalardan gelir; burası yalnız durumu gösterir ve düğmeleri sayfaya iletir. */
 public class PlayService extends Service {
-    private static final String CH = "calma", A_TOGGLE = "kk.toggle", A_NEXT = "kk.next", A_UPDATE = "kk.update";
+    private static final String CH = "calma", A_TOGGLE = "kk.toggle", A_NEXT = "kk.next", A_UPDATE = "kk.update", A_CAPTURE = "kk.capture";
     private static final int NID = 7;
 
     // son bilinen durum (hizmet yeniden başlasa da buradan kurulur)
@@ -36,6 +47,69 @@ public class PlayService extends Service {
     private MediaSession session;
     private PowerManager.WakeLock wake;
     private boolean fg;
+
+    /* ---------- video kaydı için telefonun çaldığı sesi yakalama (Android 10+) ----------
+       Kullanıcı her kayıtta Android'in ekran kaydı iznini verir; yalnız ses alınır (ekran görüntüsü sayfadan gelir).
+       Ham ses (44,1 kHz, stereo, 16 bit) dosyaya yazılır; kayıt bitince videoyla birleştirilir. */
+    static final int CAP_RATE = 44100, CAP_CH = 2;
+    static volatile boolean capRun, capArmed;   // capArmed: video kaydı başladığı an açılır (ses ve görüntü aynı anda başlar)
+    static PlayService self;
+    private MediaProjection proj;
+    private AudioRecord arec;
+    private Thread capThread;
+    private boolean capType;
+
+    static void startCapture(Context c, int code, Intent data, File out) {
+        Intent i = new Intent(c, PlayService.class).setAction(A_CAPTURE).putExtra("code", code).putExtra("data", data).putExtra("out", out.getAbsolutePath());
+        if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+    }
+
+    private void beginCapture(Intent i) {
+        boolean ok = false;
+        try {
+            if (Build.VERSION.SDK_INT < 29) throw new IllegalStateException("eski Android");
+            capType = true; show();   // izin: hizmet "ekran yansıtma" türüyle ön planda olmalı
+            MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+            proj = mpm.getMediaProjection(i.getIntExtra("code", 0), (Intent) i.getParcelableExtra("data"));
+            if (proj == null) throw new IllegalStateException("izin yok");
+            proj.registerCallback(new MediaProjection.Callback() { @Override public void onStop() { capRun = false; } }, new Handler(getMainLooper()));
+            AudioPlaybackCaptureConfiguration cfg = new AudioPlaybackCaptureConfiguration.Builder(proj)
+                .addMatchingUsage(AudioAttributes.USAGE_MEDIA).addMatchingUsage(AudioAttributes.USAGE_UNKNOWN).addMatchingUsage(AudioAttributes.USAGE_GAME).build();
+            AudioFormat fmt = new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(CAP_RATE).setChannelMask(AudioFormat.CHANNEL_IN_STEREO).build();
+            int min = AudioRecord.getMinBufferSize(CAP_RATE, AudioFormat.CHANNEL_IN_STEREO, AudioFormat.ENCODING_PCM_16BIT);
+            arec = new AudioRecord.Builder().setAudioFormat(fmt).setBufferSizeInBytes(Math.max(min * 4, 65536)).setAudioPlaybackCaptureConfig(cfg).build();
+            if (arec.getState() != AudioRecord.STATE_INITIALIZED) throw new IllegalStateException("ses açılamadı");
+            final File out = new File(i.getStringExtra("out"));
+            final AudioRecord r = arec;
+            capArmed = false; capRun = true;
+            r.startRecording();
+            capThread = new Thread(new Runnable() {
+                @Override public void run() {
+                    OutputStream o = null; byte[] buf = new byte[8192];
+                    try {
+                        o = new BufferedOutputStream(new FileOutputStream(out), 65536);
+                        while (capRun) { int n = r.read(buf, 0, buf.length); if (n < 0) break; if (n > 0 && capArmed) o.write(buf, 0, n); }
+                    } catch (Throwable ignored) { }
+                    finally { try { if (o != null) o.close(); } catch (Throwable ignored) { } }
+                }
+            });
+            capThread.start();
+            ok = true;
+        } catch (Throwable e) { endCapture(); }
+        MainActivity m = MainActivity.inst; if (m != null) m.captureReady(ok);
+    }
+
+    /* yakalamayı bitirir; ses dosyası kapanana dek bekler (çağıran arka plan iş parçacığıdır) */
+    void endCapture() {
+        capRun = false; capArmed = false;
+        try { if (capThread != null && capThread != Thread.currentThread()) capThread.join(2500); } catch (Throwable ignored) { }
+        capThread = null;
+        try { if (arec != null) { try { arec.stop(); } catch (Throwable ignored) { } arec.release(); } } catch (Throwable ignored) { }
+        arec = null;
+        try { if (proj != null) proj.stop(); } catch (Throwable ignored) { }
+        proj = null;
+        if (capType) { capType = false; new Handler(getMainLooper()).post(new Runnable() { @Override public void run() { show(); } }); }
+    }
 
     static void update(Context c, String t, String a, String th, boolean pl, long p, long d) {
         title = t == null ? "" : t; artist = a == null ? "" : a; thumb = th == null ? "" : th;
@@ -56,6 +130,7 @@ public class PlayService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        self = this;
         try {
             NotificationManager nm = getSystemService(NotificationManager.class);
             NotificationChannel ch = new NotificationChannel(CH, "Çalan şarkı", NotificationManager.IMPORTANCE_LOW);
@@ -88,7 +163,7 @@ public class PlayService extends Service {
         String a = i == null ? null : i.getAction();
         if (A_TOGGLE.equals(a)) cmd("toggle", 0);
         else if (A_NEXT.equals(a)) cmd("next", 0);
-        show();
+        if (A_CAPTURE.equals(a)) beginCapture(i); else show();
         if (!thumb.equals(artFor)) loadArt(thumb);
         return START_NOT_STICKY;
     }
@@ -127,7 +202,7 @@ public class PlayService extends Service {
             b.setStyle(st);
             if (art != null && thumb.equals(artFor)) b.setLargeIcon(art);
             Notification n = b.build();
-            if (Build.VERSION.SDK_INT >= 29) startForeground(NID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK); else startForeground(NID, n);
+            if (Build.VERSION.SDK_INT >= 29) startForeground(NID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK | (capType ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION : 0)); else startForeground(NID, n);
             fg = true;
         } catch (Throwable e) {
             // ön plana geçilemedi (ör. arka plandan başlatma kısıtı): hizmet kendini kapatır, çalma sayfada sürer
@@ -164,6 +239,7 @@ public class PlayService extends Service {
 
     @Override
     public void onDestroy() {
+        endCapture(); if (self == this) self = null;
         try { if (wake != null && wake.isHeld()) wake.release(); } catch (Throwable ignored) { }
         try { if (session != null) { session.setActive(false); session.release(); } } catch (Throwable ignored) { }
         try { stopForeground(true); } catch (Throwable ignored) { }

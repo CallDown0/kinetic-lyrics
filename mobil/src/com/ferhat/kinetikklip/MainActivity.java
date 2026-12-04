@@ -7,7 +7,13 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.media.MediaCodec;
+import android.media.MediaCodecInfo;
+import android.media.MediaExtractor;
+import android.media.MediaFormat;
+import android.media.MediaMuxer;
 import android.media.audiofx.Visualizer;
+import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -31,11 +37,15 @@ import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -51,7 +61,7 @@ public class MainActivity extends Activity {
     private static final String YTM = "https://music.youtube.com/youtubei/v1/";
     static final String UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
     private static final int BG = Color.parseColor("#0E0F12");
-    private static final int REQ_AUDIO = 11, REQ_NOTIF = 12, REQ_STORE = 13;
+    private static final int REQ_AUDIO = 11, REQ_NOTIF = 12, REQ_STORE = 13, REQ_REC_AUDIO = 14, REQ_PROJ = 15;
 
     static MainActivity inst;          // bildirim düğmeleri sayfaya buradan ulaşır
     private BgWebView web;
@@ -231,34 +241,145 @@ public class MainActivity extends Activity {
         viz = null;
     }
 
-    /* ---------- video dosyası: Filmler / Kinetik Klip ---------- */
+    /* ---------- video dosyası ----------
+       Sayfa videoyu parça parça yollar; parçalar önce uygulamanın önbelleğine yazılır. Kayıt bitince telefonun çaldığı
+       ses yakalandıysa videoyla birleştirilir (MP4 + AAC), sonra dosya Filmler / Kinetik Klip'e kopyalanır. */
     private final Map<String, OutputStream> saveOut = new HashMap<>();
+    private final Map<String, String[]> saveInfo = new HashMap<>();   // tanıtıcı → {ad, tür}
     private final Map<String, Uri> saveUri = new HashMap<>();
     private int saveSeq = 0;
     private Runnable afterStore;
+    private String recId;             // ses yakalama isteğinin sayfadaki kimliği (izin sonucu bekleniyor)
+    private volatile boolean capOn;   // bu kayıtta ses yakalanıyor
+
+    private File recDir() { File d = new File(getCacheDir(), "kayit"); d.mkdirs(); return d; }
+    private File pcmFile() { return new File(recDir(), "ses.pcm"); }
 
     private void saveBegin(String id, String name, String type) {
         try {
-            String safe = name.replaceAll("[^A-Za-z0-9._-]", "_");
-            ContentValues cv = new ContentValues();
-            cv.put(MediaStore.Video.Media.DISPLAY_NAME, safe);
-            cv.put(MediaStore.Video.Media.MIME_TYPE, type != null && type.startsWith("video/") ? type : "video/mp4");
-            if (Build.VERSION.SDK_INT >= 29) {
-                cv.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Kinetik Klip");
-                cv.put(MediaStore.Video.Media.IS_PENDING, 1);
-            } else {
-                File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "Kinetik Klip");
-                if (!dir.exists() && !dir.mkdirs()) { done(id, 500, ""); return; }
-                cv.put(MediaStore.Video.Media.DATA, new File(dir, safe).getAbsolutePath());
-            }
-            Uri uri = getContentResolver().insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, cv);
-            if (uri == null) { done(id, 500, ""); return; }
-            OutputStream out = getContentResolver().openOutputStream(uri);
-            if (out == null) { done(id, 500, ""); return; }
             String h = "s" + (++saveSeq);
-            synchronized (saveOut) { saveOut.put(h, out); saveUri.put(h, uri); }
+            OutputStream out = new FileOutputStream(new File(recDir(), h + ".video"));
+            synchronized (saveOut) { saveOut.put(h, out); saveInfo.put(h, new String[]{name.replaceAll("[^A-Za-z0-9._-]", "_"), type != null && type.startsWith("video/") ? type : "video/mp4"}); }
             done(id, 200, h);
         } catch (Throwable e) { done(id, 500, ""); }
+    }
+
+    private Uri publish(File f, String name, String type) throws Exception {
+        ContentValues cv = new ContentValues();
+        cv.put(MediaStore.Video.Media.DISPLAY_NAME, name);
+        cv.put(MediaStore.Video.Media.MIME_TYPE, type);
+        if (Build.VERSION.SDK_INT >= 29) {
+            cv.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Kinetik Klip");
+            cv.put(MediaStore.Video.Media.IS_PENDING, 1);
+        } else {
+            File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "Kinetik Klip");
+            if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("klasör açılamadı");
+            cv.put(MediaStore.Video.Media.DATA, new File(dir, name).getAbsolutePath());
+        }
+        Uri uri = getContentResolver().insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, cv);
+        if (uri == null) throw new IllegalStateException("kayıt açılamadı");
+        try {
+            OutputStream out = getContentResolver().openOutputStream(uri); InputStream in = new FileInputStream(f);
+            byte[] buf = new byte[65536]; int n;
+            try { while ((n = in.read(buf)) > 0) out.write(buf, 0, n); } finally { in.close(); out.close(); }
+            if (Build.VERSION.SDK_INT >= 29) { ContentValues d = new ContentValues(); d.put(MediaStore.Video.Media.IS_PENDING, 0); getContentResolver().update(uri, d, null, null); }
+            return uri;
+        } catch (Exception e) { try { getContentResolver().delete(uri, null, null); } catch (Throwable ignored) { } throw e; }
+    }
+
+    /* ses yakalama hazır (ya da olmadı): sayfaya haber ver */
+    void captureReady(boolean ok) { capOn = ok; String id = recId; recId = null; if (id != null) done(id, ok ? 200 : 0, ""); }
+
+    private void stopCapture() {
+        capOn = false;
+        try { PlayService p = PlayService.self; if (p != null) p.endCapture(); } catch (Throwable ignored) { }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != REQ_PROJ) return;
+        if (res != RESULT_OK || data == null) { captureReady(false); return; }
+        try { pcmFile().delete(); PlayService.startCapture(this, res, data, pcmFile()); }
+        catch (Throwable e) { captureReady(false); }
+    }
+
+    private void askProjection() {
+        try {
+            MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+            startActivityForResult(mpm.createScreenCaptureIntent(), REQ_PROJ);
+        } catch (Throwable e) { captureReady(false); }
+    }
+
+    /* Ham sesi AAC'ye çevirip videonun yanına koyar (video yeniden sıkıştırılmaz) */
+    private static void mux(File video, File pcm, File out) throws Exception {
+        MediaExtractor ex = new MediaExtractor(); MediaCodec enc = null; MediaMuxer mx = null;
+        try {
+            ex.setDataSource(video.getAbsolutePath());
+            int vt = -1; MediaFormat vf = null;
+            for (int t = 0; t < ex.getTrackCount(); t++) { MediaFormat f = ex.getTrackFormat(t); String m = f.getString(MediaFormat.KEY_MIME); if (m != null && m.startsWith("video/")) { vt = t; vf = f; break; } }
+            if (vt < 0) throw new IllegalStateException("video izi yok");
+            ex.selectTrack(vt);
+
+            // ses: bütün ham ses belleğe AAC olarak kodlanır (bir dakikalık kayıt ~1 MB)
+            MediaFormat af = MediaFormat.createAudioFormat("audio/mp4a-latm", PlayService.CAP_RATE, PlayService.CAP_CH);
+            af.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC);
+            af.setInteger(MediaFormat.KEY_BIT_RATE, 160000);
+            af.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16384);
+            enc = MediaCodec.createEncoderByType("audio/mp4a-latm");
+            enc.configure(af, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE); enc.start();
+            ArrayList<byte[]> aData = new ArrayList<>(); ArrayList<long[]> aMeta = new ArrayList<>(); MediaFormat aOut = null;
+            InputStream in = new FileInputStream(pcm);
+            try {
+                MediaCodec.BufferInfo bi = new MediaCodec.BufferInfo(); byte[] buf = new byte[8192];
+                long fed = 0; boolean eosIn = false, eosOut = false; final int frame = 2 * PlayService.CAP_CH;
+                while (!eosOut) {
+                    if (!eosIn) {
+                        int ix = enc.dequeueInputBuffer(10000);
+                        if (ix >= 0) {
+                            ByteBuffer ib = enc.getInputBuffer(ix); int want = Math.min(buf.length, ib.capacity()) / frame * frame, n = in.read(buf, 0, want);
+                            long pts = fed / frame * 1000000L / PlayService.CAP_RATE;
+                            if (n <= 0) { enc.queueInputBuffer(ix, 0, 0, pts, MediaCodec.BUFFER_FLAG_END_OF_STREAM); eosIn = true; }
+                            else { ib.clear(); ib.put(buf, 0, n); enc.queueInputBuffer(ix, 0, n, pts, 0); fed += n; }
+                        }
+                    }
+                    int ox = enc.dequeueOutputBuffer(bi, 10000);
+                    if (ox == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) aOut = enc.getOutputFormat();
+                    else if (ox >= 0) {
+                        if ((bi.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0 && bi.size > 0) {
+                            ByteBuffer ob = enc.getOutputBuffer(ox); byte[] d = new byte[bi.size]; ob.position(bi.offset); ob.get(d);
+                            aData.add(d); aMeta.add(new long[]{bi.presentationTimeUs, bi.flags});
+                        }
+                        if ((bi.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) eosOut = true;
+                        enc.releaseOutputBuffer(ox, false);
+                    }
+                }
+            } finally { in.close(); }
+            if (aOut == null || aData.isEmpty()) throw new IllegalStateException("ses kodlanamadı");
+
+            mx = new MediaMuxer(out.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
+            int vOut = mx.addTrack(vf), aTrack = mx.addTrack(aOut);
+            mx.start();
+            int cap = 4 * 1024 * 1024; try { cap = Math.max(cap, vf.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE)); } catch (Throwable ignored) { }
+            ByteBuffer vb = ByteBuffer.allocate(cap); MediaCodec.BufferInfo vi = new MediaCodec.BufferInfo(); long first = -1;
+            for (;;) {
+                int n = ex.readSampleData(vb, 0); if (n < 0) break;
+                long t = ex.getSampleTime(); if (first < 0) first = t;
+                vi.set(0, n, Math.max(0, t - first), (ex.getSampleFlags() & MediaExtractor.SAMPLE_FLAG_SYNC) != 0 ? MediaCodec.BUFFER_FLAG_KEY_FRAME : 0);
+                mx.writeSampleData(vOut, vb, vi); ex.advance();
+            }
+            MediaCodec.BufferInfo ai = new MediaCodec.BufferInfo();
+            for (int k = 0; k < aData.size(); k++) {
+                byte[] d = aData.get(k); long[] m = aMeta.get(k);
+                ai.set(0, d.length, m[0], (int) m[1] & ~MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+                mx.writeSampleData(aTrack, ByteBuffer.wrap(d), ai);
+            }
+            mx.stop();
+        } finally {
+            try { if (enc != null) { enc.stop(); enc.release(); } } catch (Throwable ignored) { }
+            try { if (mx != null) mx.release(); } catch (Throwable ignored) { }
+            try { ex.release(); } catch (Throwable ignored) { }
+        }
     }
 
     @Override
@@ -266,6 +387,8 @@ public class MainActivity extends Activity {
         boolean ok = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
         if (code == REQ_AUDIO) {
             if (ok) vizStart(); else { vizWanted = false; js("window.KKN&&window.KKN.audioState&&window.KKN.audioState(0)"); }
+        } else if (code == REQ_REC_AUDIO) {
+            if (ok) askProjection(); else captureReady(false);
         } else if (code == REQ_STORE) {
             Runnable r = afterStore; afterStore = null;
             if (r != null) { if (ok) r.run(); else js("window.KKN&&window.KKN.storeDenied&&window.KKN.storeDenied()"); }
@@ -389,21 +512,48 @@ public class MainActivity extends Activity {
         public void saveEnd(final String id, final String h, final boolean keep) {
             io.execute(new Runnable() {
                 @Override public void run() {
-                    OutputStream out; Uri uri;
-                    synchronized (saveOut) { out = saveOut.remove(h); uri = saveUri.get(h); }
+                    OutputStream out; String[] info;
+                    synchronized (saveOut) { out = saveOut.remove(h); info = saveInfo.remove(h); }
+                    File video = new File(recDir(), h + ".video"), mixed = new File(recDir(), h + ".mp4");
+                    boolean hadAudio = capOn;
+                    stopCapture();
                     try {
                         if (out != null) synchronized (out) { out.flush(); out.close(); }
-                        if (uri == null) { done(id, 404, ""); return; }
-                        if (!keep) { getContentResolver().delete(uri, null, null); synchronized (saveOut) { saveUri.remove(h); } done(id, 200, ""); return; }
-                        if (Build.VERSION.SDK_INT >= 29) {
-                            ContentValues cv = new ContentValues(); cv.put(MediaStore.Video.Media.IS_PENDING, 0);
-                            getContentResolver().update(uri, cv, null, null);
+                        if (!keep || info == null) { done(id, keep ? 404 : 200, ""); return; }
+                        File fin = video; int withAudio = 0;
+                        if (hadAudio && info[1].contains("mp4") && pcmFile().length() > 20000) {
+                            try { mux(video, pcmFile(), mixed); if (mixed.length() > 2000) { fin = mixed; withAudio = 1; } } catch (Throwable ignored) { }   // birleştirilemezse video sessiz kaydedilir
                         }
-                        done(id, 200, h);
+                        Uri uri = publish(fin, info[0], info[1]);
+                        synchronized (saveOut) { saveUri.put(h, uri); }
+                        done(id, 200, h + "|" + withAudio);
                     } catch (Throwable e) { done(id, 500, ""); }
+                    finally { video.delete(); mixed.delete(); pcmFile().delete(); }
                 }
             });
         }
+
+        /* Video kaydı için telefonun çaldığı sesi yakalamaya başla: mikrofon izni ve Android'in ekran kaydı izni istenir.
+           Sonuç KKN.done ile döner (200: ses yakalanıyor; 0: olmadı, video sessiz kaydedilir). */
+        @JavascriptInterface
+        public void recAudio(final String id) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    if (Build.VERSION.SDK_INT < 29 || recId != null) { done(id, 0, ""); return; }
+                    recId = id;
+                    if (!granted(Manifest.permission.RECORD_AUDIO)) requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_REC_AUDIO);
+                    else askProjection();
+                }
+            });
+        }
+
+        /* Video kaydı tam şu an başladı: ses bu andan itibaren dosyaya yazılır */
+        @JavascriptInterface
+        public void recMark() { PlayService.capArmed = true; }
+
+        /* Kayıt kaydedilmeden bitti: ses yakalamayı bırak */
+        @JavascriptInterface
+        public void recStop() { io.execute(new Runnable() { @Override public void run() { stopCapture(); pcmFile().delete(); } }); }
 
         /* Kaydedilen videoyu paylaşım menüsüne ver */
         @JavascriptInterface
@@ -437,6 +587,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (inst == this) inst = null;
+        stopCapture();
         PlayService.stop(this);
         vizStop();
         io.shutdownNow();

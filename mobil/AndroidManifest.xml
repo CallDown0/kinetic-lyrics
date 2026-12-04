@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- video kaydında müzik: telefonun çaldığı ses Android'in ekran kaydı izniyle alınır (her kayıtta sorulur) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <!-- gerçek ses tepkisi: telefonun çaldığı sesin spektrumu (Visualizer); ses kaydedilmez -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
@@ -30,6 +32,6 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <service android:name=".PlayService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
+        <service android:name=".PlayService" android:exported="false" android:foregroundServiceType="mediaPlayback|mediaProjection"/>
     </application>
 </manifest>

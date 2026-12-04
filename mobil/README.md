@@ -13,7 +13,8 @@ için yazıldığından `app/app.js` o API'leri taklit eder ve müziği sağlar:
   sarma; kulaklık düğmeleri dahil); ekran kapalıyken ve başka uygulamadayken çalma sürer, şarkı bitince sıradaki başlar.
 - **Kitaplık:** favoriler ve çalma listeleri telefonda saklanır; listeden çalınca devamı sıraya girer.
 - **Video kaydı:** şarkının 15 / 30 / 60 saniyelik bölümü dikey video (MP4, yoksa WebM) olarak Filmler › Kinetik Klip'e yazılır.
-  Video sessizdir: müzik YouTube çalarından gelir ve dosyaya alınmaz.
+  Müzik de eklenir (Android 10+): telefonun çaldığı ses Android'in ekran kaydı izniyle yakalanır (her kayıtta sorulur) ve
+  kayıt bitince videoyla birleştirilir. İzin verilmezse ya da birleştirme olmazsa video sessiz kaydedilir. Kişisel kullanım içindir.
 
 ## Yapı
 

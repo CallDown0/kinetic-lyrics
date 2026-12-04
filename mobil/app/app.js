@@ -373,15 +373,24 @@ function playList(items, i){
 }
 
 /* ---------- klibi video olarak kaydetme ---------- */
-// Sahne (3D arka plan + yazı tuvali) tek tuvalde birleştirilip kaydedilir. Video sessizdir: müzik YouTube çalarından
-// gelir ve dosyaya alınmaz. Süre boyunca şarkı çalmaya devam eder; kayıt bitince video telefonun Filmler klasörüne yazılır.
+// Sahne (3D arka plan + yazı tuvali) tek tuvalde birleştirilip kaydedilir. Müzik sayfadan okunamaz (YouTube çaları ayrı
+// bir çerçevede): uygulama kabuğu telefonun çaldığı sesi Android'in ekran kaydı izniyle yakalar ve kayıt bitince videoyla
+// birleştirir. İzin verilmezse ya da cihaz desteklemiyorsa video sessiz kaydedilir. Kişisel kullanım içindir.
 let rec = null;
 async function recordClip(sec){
   if (rec || !cur || !yt) return;
   const cvEl = $('cv'), bgEl = $('bg3');
   const mime = window.MediaRecorder && cvEl.captureStream ? ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) : null;
   if (!mime) return toast('Bu cihazda video kaydı desteklenmiyor.');
-  closeSheets(); document.body.classList.add('rec');
+  closeSheets();
+  let ses = false;
+  if (NV && NV.recAudio && APPS.recSes !== false){
+    toast('Müzik için Android ekran kaydı izni isteyecek; onayla.');
+    ses = (await nativeDo(id => NV.recAudio(id), 90000)).status === 200;
+    if (!ses) toast('Ses alınamadı; video sessiz kaydedilecek.');
+    if (!cur){ if (ses) try { NV.recStop(); } catch(e){} return; }
+  }
+  document.body.classList.add('rec');
   window.KK.dpr = Math.min(2.5, Math.max(devicePixelRatio || 1, 2)); dispatchEvent(new Event('resize')); // kayıt boyunca tuval yüksek çözünürlükte
   await new Promise(r => setTimeout(r, 500));
   try { if (yt.getPlayerState() !== 1) yt.playVideo(); } catch(e){}
@@ -389,7 +398,7 @@ async function recordClip(sec){
   const x = out.getContext('2d'), chunks = [];
   let mr;
   try { mr = new MediaRecorder(out.captureStream(30), {mimeType: mime, videoBitsPerSecond: 8e6}); }
-  catch(e){ recEnd(); return toast('Video kaydı başlatılamadı.'); }
+  catch(e){ recEnd(); if (ses) try { NV.recStop(); } catch(_){} return toast('Video kaydı başlatılamadı.'); }
   const t0 = performance.now(), zemin = getComputedStyle(document.documentElement).backgroundColor || '#0E0F12';
   rec = {mr, raf: 0, sec};
   const draw = () => {
@@ -402,19 +411,20 @@ async function recordClip(sec){
     rec.raf = requestAnimationFrame(draw);
   };
   mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-  mr.onerror = () => { recEnd(); toast('Video kaydı yarıda kesildi.'); };
+  mr.onerror = () => { recEnd(); if (ses) try { NV.recStop(); } catch(_){} toast('Video kaydı yarıda kesildi.'); };
   mr.onstop = async () => {
     const blob = new Blob(chunks, {type: mime.split(';')[0]}); recEnd();
-    if (blob.size < 2000) return toast('Video kaydedilemedi.');
+    if (blob.size < 2000){ if (ses) try { NV.recStop(); } catch(_){} return toast('Video kaydedilemedi.'); }
     window.KKApp.lastClip = blob;
     const ad = 'KinetikKlip-' + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '') + (blob.type.includes('mp4') ? '.mp4' : '.webm');
     if (!NV || !NV.saveBegin) return toast('Video hazır (' + (blob.size / 1048576).toFixed(1) + ' MB).');
     toast('Video kaydediliyor…');
     const r = await saveBlob(blob, ad);
-    if (r.status === 200) toast('Video kaydedildi: Filmler › Kinetik Klip', 'Paylaş', () => { try { NV.share(r.text); } catch(e){} });
+    const [h, sesli] = (r.text || '').split('|');
+    if (r.status === 200) toast((ses && sesli !== '1' ? 'Video sessiz kaydedildi (ses eklenemedi)' : 'Video kaydedildi') + ': Filmler › Kinetik Klip', 'Paylaş', () => { try { NV.share(h); } catch(e){} });
     else toast(r.status === 403 ? 'Video kaydedilemedi: depolama izni verilmedi.' : 'Video kaydedilemedi.');
   };
-  $('recbar').hidden = false; mr.start(1000); rec.raf = requestAnimationFrame(draw);
+  $('recbar').hidden = false; mr.start(1000); if (ses) try { NV.recMark(); } catch(e){} rec.raf = requestAnimationFrame(draw);
 }
 function recEnd(){
   if (rec && rec.raf) cancelAnimationFrame(rec.raf);
@@ -431,7 +441,7 @@ async function saveBlob(blob, name){
     const c = await nativeDo(id => NV.saveChunk(id, h, part.slice(part.indexOf(',') + 1)), 20000);
     if (c.status !== 200){ nativeDo(id => NV.saveEnd(id, h, false), 5000); return c; }
   }
-  return nativeDo(id => NV.saveEnd(id, h, true), 15000);
+  return nativeDo(id => NV.saveEnd(id, h, true), 90000); // sesle birleştirme burada yapılır
 }
 
 /* ---------- arayüz ---------- */
@@ -548,7 +558,14 @@ function renderLib(){
     form(done);
   } else if (v.k === 'rec'){
     head('Video kaydet', {t: 'Vazgeç', fn: () => { closeSheets(); }});
-    note('Şarkının şu andan sonraki bölümü dikey video olarak kaydedilir. <b>Video sessizdir</b>: müzik dosyaya alınmaz, paylaşırken uygulamanın kendi müzik kütüphanesinden ekleyebilirsin. Kayıt sırasında telefonu çevirme.');
+    const sesVar = !!(NV && NV.recAudio);
+    note('Şarkının şu andan sonraki bölümü dikey video olarak kaydedilir.' + (sesVar ? ' Müzik de eklenir: bunun için Android her kayıtta ekran kaydı izni sorar.' : ' Bu cihazda video sessiz kaydedilir.') + ' Kayıt sırasında telefonu çevirme.');
+    if (sesVar){
+      const row = document.createElement('label'); row.className = 'set';
+      const nm = document.createElement('span'); nm.textContent = 'Müziği de kaydet'; row.appendChild(nm);
+      const inp = document.createElement('input'); inp.type = 'checkbox'; inp.id = 'rec-ses'; inp.checked = APPS.recSes !== false;
+      inp.addEventListener('input', () => { APPS.recSes = inp.checked; appSave(); }); row.appendChild(inp); el.appendChild(row);
+    }
     const a = document.createElement('div'); a.className = 'acts';
     [15, 30, 60].forEach(n => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n + ' saniye'; b.onclick = () => recordClip(n); a.appendChild(b); });
     el.appendChild(a);
