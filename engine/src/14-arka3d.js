@@ -232,6 +232,7 @@ function bg3Want(){
   return B3.auto;
 }
 function bg3Kind(){
+  if (S.bg3 === 'mekan') return sehKindAt(curT()); // otomatik mekân
   if (S.bg3 && S.bg3 !== 'oto' && B3.objs[S.bg3]) return S.bg3;
   if (B3.key !== M.key){ B3.key = M.key; const c = BG3_KINDS.filter(k => k !== B3.prevKind); B3.prevKind = c[Math.floor(Math.random() * c.length)]; }
   return B3.prevKind;

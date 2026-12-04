@@ -224,6 +224,26 @@
 						"value": "3d-metro"
 					},
 					{
+						"label": "3D Sahil (sözler kumda, iskelede, yelkende)",
+						"value": "3d-sahil"
+					},
+					{
+						"label": "3D Çarşı (sözler tabelada, kepenkte, sokağa gerili bezde)",
+						"value": "3d-carsi"
+					},
+					{
+						"label": "3D Gar (sözler kalkış panosunda, vagonda, peronda)",
+						"value": "3d-gar"
+					},
+					{
+						"label": "3D Konser sahnesi (sözler dev ekranda, sahnede, pankartta)",
+						"value": "3d-sahne"
+					},
+					{
+						"label": "3D Mekân, otomatik (şarkıya göre seçilir, bölümden bölüme değişir)",
+						"value": "3d-mekan"
+					},
+					{
 						"label": "Albüm kapağı (bulanık)",
 						"value": "kapak"
 					},
