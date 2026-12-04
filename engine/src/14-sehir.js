@@ -14,10 +14,37 @@
    Her şey şarkı saatinden (T) hesaplanır: sarma, duraklatma ve uykudan dönüş kendiliğinden doğru olur.
    Diğer 3D sahnelerden farkı: kendi kamerasını kullanır (sözlerin kamerasını izlemez) ve ışıkla gölgelendirilir.
    Mekânlar ilk seçildiklerinde kurulur (açılışta yalnız boş kabukları vardır). */
-const SEH = {W: {}, cur: null, plan: null, wref: null, fkey: '', ct: 0, snap: false, port: false, veil: 0, mixRef: null, mixKey: '', mixA: [], mixBase: null, mixV: []};
-const SEH_KINDS = ['sehir', 'liman', 'stadyum', 'otoyol', 'metro'];
+const SEH = {W: {}, cur: null, plan: null, wref: null, fkey: '', ct: 0, snap: false, port: false, veil: 0, mixRef: null, mixKey: '', mixA: [], mixBase: null, mixV: [], swRef: null, sw: [], autoKey: null, autoL: null};
+const SEH_KINDS = ['sehir', 'liman', 'stadyum', 'otoyol', 'metro', 'sahil', 'carsi', 'gar', 'sahne'];
 
-function sehirOn(){ return mode === 'lyrics' && SEH_KINDS.includes(S.bg3) && !!(window.TT && window.KKFONTS) && bg3Init() && !B3.lost; }
+// Otomatik mekân (arka plan 'mekan'): şarkının temposuna (saniyede kelime) göre üçlü bir takım seçilir; hızlı şarkılar konser
+// sahnesi / stadyum / otoyol, ağır şarkılar sahil / liman / gar, ortalar şehir / çarşı / metro. Takımın hangisinden başlanacağı
+// şarkının anahtarından gelir (aynı şarkı hep aynı mekânda açılır); art arda iki şarkı aynı mekânda açılmaz.
+const SEH_TAKIM = [['sahne', 'stadyum', 'otoyol'], ['sehir', 'carsi', 'metro'], ['sahil', 'liman', 'gar']];
+function sehAuto(){
+  if (SEH.autoKey === M.key && SEH.autoL) return SEH.autoL;
+  if (mode !== 'lyrics' || !words.length) return SEH.autoL || SEH_TAKIM[1];
+  const wps = words.length / Math.max(1, words[words.length - 1].t - words[0].t), g = SEH_TAKIM[wps >= 2.4 ? 0 : wps < 1.5 ? 2 : 1];
+  let i = strHash(M.key || '') % 3; if (SEH.autoL && g[i] === SEH.autoL[0]) i = (i + 1) % 3;
+  SEH.autoKey = M.key; SEH.autoL = [g[i], g[(i + 1) % 3], g[(i + 2) % 3]];
+  return SEH.autoL;
+}
+// Otomatik mekânda değişim anları: ana sahne bölümünün ortası. O sırada sis kapalıdır ve değişim anında iyice bastırır;
+// kamera yeni mekânda, sıradaki satırın yüzeyine giden yolun ortasından devam eder. Sisin tam kapalı kaldığı süre 3 sn'den
+// kısaysa (ya da karışık düzen kapalıysa) mekân değişmez.
+function sehSwaps(){
+  sehMix(); if (SEH.swRef === SEH.mixV) return SEH.sw;
+  SEH.swRef = SEH.mixV; SEH.sw = SEH.mixV.filter(q => q.b < 1e8 && q.f0 - q.r1 >= 3).map(q => (q.r1 + q.f0) / 2);
+  return SEH.sw;
+}
+// bu andaki mekân: elle seçildiyse o; otomatikte takımın o bölüme düşen üyesi (bkz. sehSwaps)
+function sehKindAt(T){
+  if (S.bg3 !== 'mekan') return S.bg3;
+  const L = sehAuto(); let n = 0;
+  if (mode === 'lyrics' && words.length) for (const t of sehSwaps()){ if (T >= t) n++; else break; }
+  return L[n % 3];
+}
+function sehirOn(){ return mode === 'lyrics' && (SEH_KINDS.includes(S.bg3) || S.bg3 === 'mekan') && !!(window.TT && window.KKFONTS) && bg3Init() && !B3.lost; }
 
 // açılışta: her mekân için boş bir grup + ortak ışık, sis ve yazı malzemesi
 function sehShells(T3){
@@ -103,7 +130,7 @@ function sehBuild(W){
     W.surf.push(sf); return sf;
   };
   W.tick = fn => W.ticks.push(fn);
-  ({sehir: dnSehir, liman: dnLiman, stadyum: dnStadyum, otoyol: dnOtoyol, metro: dnMetro})[W.k](T3, W);
+  ({sehir: dnSehir, liman: dnLiman, stadyum: dnStadyum, otoyol: dnOtoyol, metro: dnMetro, sahil: dnSahil, carsi: dnCarsi, gar: dnGar, sahne: dnSahne})[W.k](T3, W);
   for (const q of W.mats){ const m = q.m; if (!m.userData.L.length) continue;
     const o = new T3.Mesh(sehMerge(T3, m.userData.L), m); o.castShadow = !m.userData.noCast; o.receiveShadow = true; grp.add(o); m.userData.L = []; }
   W.built = true;
@@ -330,6 +357,14 @@ function sehUpdate(T, dt, P){
   const set = (m, hex) => { SEH.tc.setHex(parseInt(hex.slice(1), 16), T3.LinearSRGBColorSpace); m.color.lerp(SEH.tc, kc); };
   for (const q of W.mats){ let h = tn(q.kD, q.kL); if (q.mix) h = mixHex(h, q.mix[0] === 'ac' ? P.ac : P.fg, q.mix[1]); set(q.m, h); }
   SEH.veil = sehVeil(T); SEH.fog.density = lerp(W.fogD, W.veilD || .022, Math.pow(SEH.veil, 1.5)); // ana sahne bölümünde sis perdesi
+  if (S.bg3 === 'mekan'){
+    let pz = 0;
+    for (const t of sehSwaps()){
+      pz = Math.max(pz, 1 - Math.abs(T - t) / .8);
+      if (t > T && t - T < 5){ const nk = SEH.W[sehKindAt(t + .01)]; if (nk && !nk.built) sehBuild(nk); }   // sıradaki mekân değişimden önce kurulur (takılma değişim anına denk gelmez)
+    }
+    if (pz > 0) SEH.fog.density = lerp(SEH.fog.density, .14, sehSm(pz));                                    // değişim anında sis bastırır
+  }
   SEH.fog.color.copy(B3.clr); set(SEH.hemi, '#FFFFFF'); SEH.tc.setHex(parseInt(tn(.12, .5).slice(1), 16), T3.LinearSRGBColorSpace); SEH.hemi.groundColor.lerp(SEH.tc, kc);
   // yüzeyler: gösterilecek satır (hareketli nesneler ve kamera duruşu buna bağlı olduğu için önce bu)
   for (const sf of W.surf){
