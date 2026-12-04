@@ -149,7 +149,8 @@ function sehBuild(W){
   W.putM = (m, gm, mtx) => { m.userData.L.push([gm, mtx]); };
   W.put = (m, gm, x, y, z, ry) => W.putM(m, gm, W.at(x, y, z, ry));
   W.bx = (w, h, d, r) => sehBox(T3, w, h, d, 0, r);
-  W.box = (m, w, h, d, x, y, z, ry) => W.put(m, W.bx(w, h, d), x, y, z, ry);
+  // yapılar (bina, duvar, tribün, konteyner…) keskin kenarlı kalır; yalnız küçük nesnelerin kenarı hafif pahlıdır
+  W.box = (m, w, h, d, x, y, z, ry) => W.put(m, W.bx(w, h, d, Math.max(w, h, d) > 6 ? 0 : Math.min(.1, Math.min(w, h, d) * .12)), x, y, z, ry);
   // doğal renk: malzemenin tonuna renk verir (ayar: mekanrenk). k: renk oranı, kl: açıklığın da doğal renge yaklaşma oranı (yazı taşıyan yüzeyde 0)
   W.renk = (m, col, k, kl) => { const q = W.mats.find(x => x.m === m); if (q){ q.col = col; q.ck = k == null ? .85 : k; q.cl = kl || 0; } return m; };
   W.lp = o => Object.assign({flatShading: true, roughness: 1}, o);
@@ -208,7 +209,7 @@ function sehBuild(W){
     for (let i = 0; i < p.count; i++) if (Math.abs(p.getY(i)) < h * .2){ const k = .78 + hs(Math.round(p.getX(i) * 50) + x, Math.round(p.getZ(i) * 50) + z) * .34; p.setXYZ(i, p.getX(i) * k, p.getY(i) + (k - .95) * h * .5, p.getZ(i) * k); }
     const g = g0.toNonIndexed(); g.computeVertexNormals(); g.rotateY(W.R() * 6); W.put(m, g, x, y + h / 2, z); };
   // döşemeli kutu: yan yüzlerin dokusu boyuta göre tekrar eder (pencere sıraları, karolar), üst ve alt yüz düz kalır
-  W.tbox = (w, h, d, tile) => sehBox(T3, w, h, d, tile);
+  W.tbox = (w, h, d, tile) => sehBox(T3, w, h, d, tile, 0);
   W.flat = (m, w, l, x, y, z) => { const gm = new T3.PlaneGeometry(w, l); gm.rotateX(-Math.PI / 2); W.put(m, gm, x, y, z); };
   // hareketli parça: kendi ağ örgüsü (birleştirilmez)
   W.mesh = (m, parts, parent, cast) => { const o = new T3.Mesh(sehMerge(T3, parts), m); o.castShadow = cast !== false; o.receiveShadow = true; (parent || grp).add(o); return o; };
