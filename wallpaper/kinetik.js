@@ -52,7 +52,7 @@ let aspClass = '', relayoutHook = null; // relayout aşağıda tanımlanınca ba
 function resize(){
   // 4K ve üstünde tuval en çok 3840×2160 piksel (yazı keskin kalır, kare süresi patlamaz)
   // telefonda tuval CSS pikselinin en çok 1.25 katı (yazılar büyük, keskin kalır; kare süresi yarıya iner)
-  let d = Math.min(devicePixelRatio || 1, APP ? 1.25 : 1.5) * S.res;
+  let d = Math.min(devicePixelRatio || 1, APP ? (window.KK.dpr || 1.25) : 1.5) * S.res; // KK.dpr: uygulama video kaydı sırasında tuvali büyütür
   d = Math.min(d, Math.sqrt(3840 * 2160 / Math.max(1, innerWidth * innerHeight)));
   cv.width = Math.round(innerWidth * d); cv.height = Math.round(innerHeight * d); snapCam = true;
   // ekran oranı sınıfı değişince (dikey ↔ yatay ↔ ultra geniş) satırlar yeniden dizilir

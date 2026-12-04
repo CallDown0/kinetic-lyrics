@@ -82,6 +82,23 @@ body.ui-on #ui .glass{pointer-events:auto}
 #hello{position:absolute;left:calc(12px + var(--sl));right:calc(12px + var(--sr));bottom:calc(86px + var(--sb));max-width:760px;margin:0 auto;border-radius:14px;padding:12px 16px;font-size:14px;line-height:1.4;display:none;box-sizing:border-box}
 body.empty #hello{display:block}
 #hello b{font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:8px;padding:4px 12px 12px}
+.acts button,.newl button,.chip{height:38px;padding:0 12px;border-radius:10px;background:rgba(255,255,255,.1);border:0;color:inherit;font:inherit;font-size:14px;display:inline-flex;align-items:center;gap:7px}
+.acts button:active,.newl button:active,.chip:active{background:rgba(255,255,255,.2)}
+.acts button.on{background:#eef0f3;color:#0e0f12}
+.acts button[disabled]{opacity:.4}
+.newl{display:flex;gap:8px;padding:10px 12px 14px}
+.newl input{flex:1;min-width:0;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:inherit;font:inherit;padding:0 12px;outline:none;-webkit-user-select:text;user-select:text}
+.newl input::placeholder{color:rgba(238,240,243,.5)}
+.row .ph.ic{display:grid;place-items:center}
+.sheet h3 .back{letter-spacing:.9px;text-transform:uppercase;padding:6px 12px 6px 0}
+body.rec #ui{opacity:0!important;pointer-events:none}
+body.rec #ui .glass{pointer-events:none!important}
+#recbar{position:fixed;z-index:13;top:calc(10px + var(--st));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;border-radius:14px;font:14px/1 system-ui,sans-serif;color:#eef0f3;white-space:nowrap}
+#recbar i{width:10px;height:10px;border-radius:50%;background:#ff4a3d;animation:rb 1s ease-in-out infinite alternate}
+@keyframes rb{to{opacity:.35}}
+#recbar button{height:34px;padding:0 12px;border-radius:9px;background:rgba(255,255,255,.14);border:0;color:inherit;font:inherit}
+#toast button{margin-left:12px;height:32px;padding:0 12px;border-radius:9px;background:#eef0f3;color:#0e0f12;border:0;font:600 13px/1 system-ui,sans-serif}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + var(--sb));z-index:12;max-width:calc(100vw - 48px);padding:10px 16px;border-radius:12px;font:14px/1.35 system-ui,sans-serif;color:#eef0f3;text-align:center}
 </style>
 </head>
@@ -101,10 +118,12 @@ body.empty #hello{display:block}
         <input id="q" type="search" enterkeyhint="search" placeholder="Şarkı ya da sanatçı ara" aria-label="Şarkı ya da sanatçı ara">
       </form>
       <button id="bq" class="ib" type="button" aria-label="Sıra"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h12M4 12h12M4 18h8"/><path d="M17 15v6l4-3z" fill="currentColor" stroke-linejoin="round"/></svg><span id="qn" hidden></span></button>
+      <button id="bl" class="ib" type="button" aria-label="Kitaplık"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-9.6A3.9 3.9 0 0112 8a3.9 3.9 0 017 2.4C19 15.6 12 20 12 20z"/></svg></button>
       <button id="bs" class="ib" type="button" aria-label="Ayarlar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg></button>
     </div>
     <div id="res" class="sheet glass" hidden></div>
     <div id="que" class="sheet glass" hidden></div>
+    <div id="lib" class="sheet glass" hidden></div>
     <div id="setp" class="sheet glass" hidden></div>
   </div>
   <div id="bot" class="glass">
@@ -114,6 +133,7 @@ body.empty #hello{display:block}
     <span id="time">0:00 / 0:00</span>
   </div>
 </div>
+<div id="recbar" class="glass" hidden><i></i><span id="rect">Kaydediliyor</span><button id="recstop" type="button">Bitir</button></div>
 <div id="toast" class="glass" hidden></div>
 
 <script src="app.js"></script>

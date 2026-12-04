@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.ferhat.kinetikklip">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- arka planda çalma: ön plan hizmeti, bildirim, ekran kapalıyken işlemci -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <!-- gerçek ses tepkisi: telefonun çaldığı sesin spektrumu (Visualizer); ses kaydedilmez -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+    <!-- video kaydı: Android 9 ve öncesinde Filmler klasörüne yazmak için -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
     <application
         android:label="Kinetik Klip"
         android:icon="@mipmap/ic_launcher"
@@ -20,5 +30,6 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <service android:name=".PlayService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
     </application>
 </manifest>

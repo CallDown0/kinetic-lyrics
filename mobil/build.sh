@@ -17,7 +17,7 @@ for f in kinetik.js three.bundle.js gsap.min.js fonts.js project.json; do cp "..
 "$BT/aapt2" compile --dir res -o build/res.zip
 "$BT/aapt2" link -o build/base.apk -I "$AJ" --manifest AndroidManifest.xml -A build/assets --java build/gen \
   --min-sdk-version 26 --target-sdk-version 34 --version-code "${KK_VERSION_CODE:-1}" --version-name "${KK_VERSION:-1.0}" build/res.zip
-javac -nowarn -source 11 -target 11 -cp "$AJ" -d build/classes build/gen/$PKG/R.java src/$PKG/MainActivity.java
+javac -nowarn -source 11 -target 11 -cp "$AJ" -d build/classes build/gen/$PKG/R.java src/$PKG/*.java
 "$BT/d8" --lib "$AJ" --min-api 26 --release --output build/dex $(find build/classes -name '*.class')
 cp build/base.apk build/unsigned.apk
 (cd build/dex && zip -q ../unsigned.apk classes.dex)

@@ -1,10 +1,18 @@
 package com.ferhat.kinetikklip;
 
+import android.Manifest;
 import android.app.Activity;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.media.audiofx.Visualizer;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.View;
 import android.view.WindowManager;
@@ -22,33 +30,48 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /* Kinetik Klip: motor ve arayüz uygulamanın içindeki sayfada (assets/app) çalışır.
-   Sayfa gerçek bir https adresinden açılmış gibi sunulur (YouTube çaları geçerli bir kaynak adresi ister);
-   YouTube Music istekleri ve kapak resimleri KKNative köprüsünden gider. */
+   Sayfa gerçek bir https adresinden açılmış gibi sunulur (YouTube çaları geçerli bir kaynak adresi ister).
+   KKNative köprüsü: YouTube Music istekleri, kapak resmi, bildirim/kilit ekranı durumu, telefonun çaldığı sesin
+   spektrumu (Visualizer) ve kaydedilen videonun Filmler klasörüne yazılması. */
 public class MainActivity extends Activity {
-    private static final String HOST = "appassets.androidplatform.net";
+    static final String HOST = "appassets.androidplatform.net";
     private static final String HOME = "https://" + HOST + "/app/index.html";
     private static final String YTM = "https://music.youtube.com/youtubei/v1/";
-    private static final String UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
+    static final String UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
     private static final int BG = Color.parseColor("#0E0F12");
+    private static final int REQ_AUDIO = 11, REQ_NOTIF = 12, REQ_STORE = 13;
 
-    private WebView web;
+    static MainActivity inst;          // bildirim düğmeleri sayfaya buradan ulaşır
+    private BgWebView web;
     private final ExecutorService io = Executors.newFixedThreadPool(4);
+    private boolean front = true;
+
+    /* Uygulama arka plandayken de sayfa "görünür" sayılır: müzik çalarken sayfa uykuya alınmaz, YouTube çaları durmaz */
+    static class BgWebView extends WebView {
+        boolean keep;
+        BgWebView(Activity a) { super(a); }
+        @Override protected void onWindowVisibilityChanged(int v) { super.onWindowVisibilityChanged(keep ? View.VISIBLE : v); }
+    }
 
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        inst = this;
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
-        web = new WebView(this);
+        web = new BgWebView(this);
         web.setBackgroundColor(BG);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setVerticalScrollBarEnabled(false);
@@ -87,6 +110,27 @@ public class MainActivity extends Activity {
     @Override
     public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); if (has) immersive(); }
 
+    void js(final String code) {
+        runOnUiThread(new Runnable() { @Override public void run() { if (web != null) web.evaluateJavascript(code, null); } });
+    }
+
+    /* bildirim / kilit ekranı / kulaklık düğmesi → sayfa */
+    void mediaCmd(String cmd, long arg) { js("window.KKN&&window.KKN.cmd&&window.KKN.cmd(" + JSONObject.quote(cmd) + "," + arg + ")"); }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        front = true; js("window.KKN&&window.KKN.bg&&window.KKN.bg(false)");
+        if (vizWanted) vizStart();
+    }
+
+    @Override
+    protected void onStop() {
+        front = false; js("window.KKN&&window.KKN.bg&&window.KKN.bg(true)");
+        vizStop();      // arka planda görüntü yok: ses okunmaz
+        super.onStop();
+    }
+
     private static String mime(String p) {
         if (p.endsWith(".html")) return "text/html";
         if (p.endsWith(".js")) return "application/javascript";
@@ -120,7 +164,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private static byte[] readAll(InputStream in) throws Exception {
+    static byte[] readAll(InputStream in) throws Exception {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] buf = new byte[16384]; int n;
         while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
@@ -128,16 +172,104 @@ public class MainActivity extends Activity {
     }
 
     private void done(final String id, final int status, final String text) {
-        runOnUiThread(new Runnable() {
-            @Override public void run() {
-                if (web == null) return;
-                web.evaluateJavascript("window.KKN&&window.KKN.done(" + JSONObject.quote(id) + "," + status + "," + JSONObject.quote(text) + ")", null);
-            }
-        });
+        js("window.KKN&&window.KKN.done(" + JSONObject.quote(id) + "," + status + "," + JSONObject.quote(text) + ")");
     }
 
-    private static boolean imageHost(String h) {
+    static boolean imageHost(String h) {
         return h != null && (h.endsWith(".ytimg.com") || h.endsWith(".googleusercontent.com") || h.endsWith(".ggpht.com"));
+    }
+
+    private boolean granted(String perm) { return checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED; }
+
+    /* ---------- telefonun çaldığı sesin spektrumu ---------- */
+    private Visualizer viz;
+    private boolean vizWanted;
+    private final int[] bandLo = new int[65];
+
+    private void vizStart() {
+        if (viz != null || !front) return;
+        if (!granted(Manifest.permission.RECORD_AUDIO)) { requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_AUDIO); return; }
+        try {
+            final Visualizer v = new Visualizer(0);   // 0: cihazın çıkış karışımı (gömülü çaların sesi dahil)
+            v.setEnabled(false);
+            int size = Math.min(1024, Visualizer.getCaptureSizeRange()[1]);
+            v.setCaptureSize(size);
+            try { v.setScalingMode(Visualizer.SCALING_MODE_NORMALIZED); } catch (Exception ignored) { }
+            final int bins = size / 2;
+            final double hzPerBin = v.getSamplingRate() / 1000.0 / size;
+            // 64 bant, 40 Hz – 16 kHz arası logaritmik (motorun beklediği sıra: pesten tize)
+            for (int b = 0; b <= 64; b++) {
+                double f = 40 * Math.pow(16000 / 40.0, b / 64.0);
+                bandLo[b] = Math.max(1, Math.min(bins - 1, (int) Math.round(f / hzPerBin)));
+            }
+            v.setDataCaptureListener(new Visualizer.OnDataCaptureListener() {
+                @Override public void onWaveFormDataCapture(Visualizer x, byte[] w, int rate) { }
+                @Override public void onFftDataCapture(Visualizer x, byte[] fft, int rate) {
+                    StringBuilder sb = new StringBuilder(260);
+                    for (int b = 0; b < 64; b++) {
+                        int lo = bandLo[b], hi = Math.max(lo + 1, bandLo[b + 1]);
+                        double m = 0;
+                        for (int k = lo; k < hi && 2 * k + 1 < fft.length; k++) m = Math.max(m, Math.hypot(fft[2 * k], fft[2 * k + 1]));
+                        int val = (int) Math.min(255, m * 2.2);
+                        if (b > 0) sb.append(',');
+                        sb.append(val);
+                    }
+                    js("window.KKN&&window.KKN.audio&&window.KKN.audio('" + sb + "')");
+                }
+            }, Math.min(Visualizer.getMaxCaptureRate(), 20000), false, true);
+            v.setEnabled(true);
+            viz = v;
+            js("window.KKN&&window.KKN.audioState&&window.KKN.audioState(1)");
+        } catch (Throwable e) {
+            vizStop();
+            js("window.KKN&&window.KKN.audioState&&window.KKN.audioState(0)");
+        }
+    }
+
+    private void vizStop() {
+        try { if (viz != null) { viz.setEnabled(false); viz.release(); } } catch (Throwable ignored) { }
+        viz = null;
+    }
+
+    /* ---------- video dosyası: Filmler / Kinetik Klip ---------- */
+    private final Map<String, OutputStream> saveOut = new HashMap<>();
+    private final Map<String, Uri> saveUri = new HashMap<>();
+    private int saveSeq = 0;
+    private Runnable afterStore;
+
+    private void saveBegin(String id, String name, String type) {
+        try {
+            String safe = name.replaceAll("[^A-Za-z0-9._-]", "_");
+            ContentValues cv = new ContentValues();
+            cv.put(MediaStore.Video.Media.DISPLAY_NAME, safe);
+            cv.put(MediaStore.Video.Media.MIME_TYPE, type != null && type.startsWith("video/") ? type : "video/mp4");
+            if (Build.VERSION.SDK_INT >= 29) {
+                cv.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Kinetik Klip");
+                cv.put(MediaStore.Video.Media.IS_PENDING, 1);
+            } else {
+                File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "Kinetik Klip");
+                if (!dir.exists() && !dir.mkdirs()) { done(id, 500, ""); return; }
+                cv.put(MediaStore.Video.Media.DATA, new File(dir, safe).getAbsolutePath());
+            }
+            Uri uri = getContentResolver().insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, cv);
+            if (uri == null) { done(id, 500, ""); return; }
+            OutputStream out = getContentResolver().openOutputStream(uri);
+            if (out == null) { done(id, 500, ""); return; }
+            String h = "s" + (++saveSeq);
+            synchronized (saveOut) { saveOut.put(h, out); saveUri.put(h, uri); }
+            done(id, 200, h);
+        } catch (Throwable e) { done(id, 500, ""); }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        boolean ok = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
+        if (code == REQ_AUDIO) {
+            if (ok) vizStart(); else { vizWanted = false; js("window.KKN&&window.KKN.audioState&&window.KKN.audioState(0)"); }
+        } else if (code == REQ_STORE) {
+            Runnable r = afterStore; afterStore = null;
+            if (r != null) { if (ok) r.run(); else js("window.KKN&&window.KKN.storeDenied&&window.KKN.storeDenied()"); }
+        }
     }
 
     private class Bridge {
@@ -192,7 +324,106 @@ public class MainActivity extends Activity {
                 }
             });
         }
+
+        /* Çalan şarkı ve durum: bildirim, kilit ekranı ve arka planda çalma (boş metin: çalan şarkı yok) */
+        @JavascriptInterface
+        public void media(final String json) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        if (json == null || json.isEmpty()) { if (web != null) web.keep = false; PlayService.stop(MainActivity.this); return; }
+                        JSONObject o = new JSONObject(json);
+                        boolean playing = o.optBoolean("playing");
+                        if (web != null) web.keep = true;   // şarkı yüklüyken sayfa arka planda da çalışır (sıradaki şarkıya geçebilsin)
+                        if (playing && Build.VERSION.SDK_INT >= 33 && !granted(Manifest.permission.POST_NOTIFICATIONS) && !askedNotif) {
+                            askedNotif = true; requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
+                        }
+                        PlayService.update(MainActivity.this, o.optString("title"), o.optString("artist"), o.optString("thumb"), playing, o.optLong("pos"), o.optLong("dur"));
+                    } catch (Throwable ignored) { }
+                }
+            });
+        }
+
+        /* Telefonun çaldığı sesin spektrumunu aç/kapat (ilk seferde mikrofon izni istenir) */
+        @JavascriptInterface
+        public void audio(final boolean on) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() { vizWanted = on; if (on) vizStart(); else vizStop(); }
+            });
+        }
+
+        /* Video dosyası: başlat → parçalar → bitir */
+        @JavascriptInterface
+        public void saveBegin(final String id, final String name, final String type) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    if (Build.VERSION.SDK_INT < 29 && !granted(Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
+                        afterStore = new Runnable() { @Override public void run() { saveBegin(id, name, type); } };
+                        requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_STORE);
+                        io.execute(new Runnable() { @Override public void run() {           // izin reddedilirse sayfa beklemesin
+                            try { Thread.sleep(12000); } catch (InterruptedException ignored) { }
+                            if (afterStore != null) { afterStore = null; done(id, 403, ""); }
+                        } });
+                        return;
+                    }
+                    MainActivity.this.saveBegin(id, name, type);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void saveChunk(final String id, final String h, final String b64) {
+            io.execute(new Runnable() {
+                @Override public void run() {
+                    try {
+                        OutputStream out; synchronized (saveOut) { out = saveOut.get(h); }
+                        if (out == null) { done(id, 404, ""); return; }
+                        synchronized (out) { out.write(Base64.decode(b64, Base64.DEFAULT)); }
+                        done(id, 200, "");
+                    } catch (Throwable e) { done(id, 500, ""); }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void saveEnd(final String id, final String h, final boolean keep) {
+            io.execute(new Runnable() {
+                @Override public void run() {
+                    OutputStream out; Uri uri;
+                    synchronized (saveOut) { out = saveOut.remove(h); uri = saveUri.get(h); }
+                    try {
+                        if (out != null) synchronized (out) { out.flush(); out.close(); }
+                        if (uri == null) { done(id, 404, ""); return; }
+                        if (!keep) { getContentResolver().delete(uri, null, null); synchronized (saveOut) { saveUri.remove(h); } done(id, 200, ""); return; }
+                        if (Build.VERSION.SDK_INT >= 29) {
+                            ContentValues cv = new ContentValues(); cv.put(MediaStore.Video.Media.IS_PENDING, 0);
+                            getContentResolver().update(uri, cv, null, null);
+                        }
+                        done(id, 200, h);
+                    } catch (Throwable e) { done(id, 500, ""); }
+                }
+            });
+        }
+
+        /* Kaydedilen videoyu paylaşım menüsüne ver */
+        @JavascriptInterface
+        public void share(final String h) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        Uri uri; synchronized (saveOut) { uri = saveUri.get(h); }
+                        if (uri == null) return;
+                        Intent i = new Intent(Intent.ACTION_SEND);
+                        i.setType("video/*");
+                        i.putExtra(Intent.EXTRA_STREAM, uri);
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(Intent.createChooser(i, "Videoyu paylaş"));
+                    } catch (Throwable ignored) { }
+                }
+            });
+        }
     }
+    private boolean askedNotif;
 
     @Override
     @SuppressWarnings("deprecation")
@@ -205,6 +436,9 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (inst == this) inst = null;
+        PlayService.stop(this);
+        vizStop();
         io.shutdownNow();
         if (web != null) { web.loadUrl("about:blank"); web.destroy(); web = null; }
         super.onDestroy();

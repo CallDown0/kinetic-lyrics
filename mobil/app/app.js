@@ -19,6 +19,10 @@ const emit = (n, e) => { try { CB[n] && CB[n](e); } catch(err){ console.error(er
 /* ---------- yerel köprü: YouTube Music istekleri ve kapak resmi uygulamanın kendisinden gider (tarayıcı CORS'u aşılır) ---------- */
 const NV = window.KKNative || null, pend = new Map(); let seq = 0;
 window.KKN = {done(id, status, text){ const f = pend.get(id); if (f){ pend.delete(id); f({status, text}); } }};
+// yerel işlemler (dosya kaydı gibi): sonucu KKN.done ile döner
+function nativeDo(fn, ms){
+  return new Promise(res => { const id = 'r' + (++seq); pend.set(id, res); setTimeout(() => { if (pend.delete(id)) res({status: 0, text: ''}); }, ms || 20000); try { fn(id); } catch(e){ pend.delete(id); res({status: 0, text: ''}); } });
+}
 function nativeCall(kind, url, body, ms){
   return new Promise(res => {
     if (!NV) return res({status: 0, text: ''});
@@ -175,12 +179,31 @@ function ensurePlayer(){
 const ytPos = () => { try { return yt.getCurrentTime() || 0; } catch(e){ return 0; } };
 const ytDur = () => { try { return yt.getDuration() || (cur && cur.dur) || 0; } catch(e){ return cur && cur.dur || 0; } };
 function timeline(pos){ if (cur && yt) emit('MediaTimeline', {position: pos != null ? pos : ytPos(), duration: ytDur()}); }
+// bildirim ve kilit ekranı: çalan şarkı ve durum uygulama kabuğuna bildirilir (arka planda çalma, kulaklık düğmeleri)
+function mediaSync(){
+  if (!NV || !NV.media) return;
+  try { NV.media(cur ? JSON.stringify({title: cur.title, artist: cur.artist || '', thumb: cur.thumb || '', playing, pos: Math.round(ytPos() * 1000), dur: Math.round(ytDur() * 1000)}) : ''); } catch(e){}
+}
+let inBg = false;
+window.KKN.bg = b => { inBg = !!b; if (!inBg){ ui(); if (playing) timeline(); } };
+window.KKN.cmd = (c, a) => {
+  if (!cur || !yt) return;
+  try {
+    if (c === 'play') yt.playVideo(); else if (c === 'pause') yt.pauseVideo();
+    else if (c === 'toggle') yt.getPlayerState() === 1 ? yt.pauseVideo() : yt.playVideo();
+    else if (c === 'next') next(false);
+    else if (c === 'prev'){ yt.seekTo(0, true); timeline(0); mediaSync(); }
+    else if (c === 'seek'){ const v = (+a || 0) / 1000; yt.seekTo(v, true); timeline(v); setTimeout(mediaSync, 300); }
+  } catch(e){}
+};
 function onYtState(e){
   const s = e.data;
   if (s === 1){ playing = true; errRun = 0; clearTimeout(watch); emit('MediaPlayback', {state: PB.PLAYBACK_PLAYING}); timeline(); wake(); }
   else if (s === 2){ playing = false; emit('MediaPlayback', {state: PB.PLAYBACK_PAUSED}); timeline(); wake(); }
   else if (s === 3){ emit('MediaPlayback', {state: PB.PLAYBACK_PAUSED}); timeline(); } // ara belleğe alırken saat durur
   else if (s === 0){ playing = false; next(true); }
+  if (s === 1 || s === 2) mediaSync();
+  if (s === 1) realAudio();
   ui();
 }
 const bad = new Set();
@@ -194,7 +217,7 @@ function onYtError(e){
 }
 function stop(){
   playing = false; try { yt && yt.stopVideo(); } catch(e){}
-  emit('MediaPlayback', {state: PB.PLAYBACK_STOPPED}); ui(); wake();
+  emit('MediaPlayback', {state: PB.PLAYBACK_STOPPED}); ui(); wake(); mediaSync();
 }
 
 /* ---------- kapak: motor base64 resim ve baskın renkler bekler (tema "Otomatik" bunlarla boyar) ---------- */
@@ -231,7 +254,7 @@ async function playNow(tr, fromQueue){
   emit('MediaProperties', {title: lq.t, artist: lq.a, albumTitle: ''});
   emit('MediaPlayback', {state: PB.PLAYBACK_PAUSED}); // ses başlayana dek motorun saati yürümesin
   emit('MediaThumbnail', {thumbnail: '', primaryColor: null});
-  renderQueue(); ui(); wake();
+  renderQueue(); ui(); wake(); mediaSync();
   try { await ensurePlayer(); } catch(e){ if (cur === tr){ toast('YouTube\'a ulaşılamadı. İnternet bağlantını kontrol et.'); } return; }
   if (cur !== tr) return;
   yt.loadVideoById(tr.vid);
@@ -289,12 +312,25 @@ function remember(tr){
   try { localStorage.setItem(HK, JSON.stringify([o, ...hist().filter(h => h.vid !== tr.vid)].slice(0, 20))); } catch(e){}
 }
 
-/* ---------- motora konum ve sözlerden üretilen ses spektrumu ---------- */
-// YouTube çalarının sesi okunamaz: bas vuruşları kelimelerin söylendiği anlardan, söz yokken düzenli nabızdan üretilir
-setInterval(() => { if (playing) timeline(); uiTime(); }, 250);
+/* ---------- motora konum ve ses spektrumu ---------- */
+// Uygulama kabuğu telefonun çaldığı sesi okuyabiliyorsa (mikrofon izni) gerçek spektrum gelir: KKN.audio.
+// Gelmiyorsa (izin yok, cihaz desteklemiyor, tarayıcıda deneme) bas vuruşları kelimelerin söylendiği anlardan üretilir.
+const AK = 'kkm-app'; let APPS = {real: true};
+try { Object.assign(APPS, JSON.parse(localStorage.getItem(AK)) || {}); } catch(e){}
+const appSave = () => { try { localStorage.setItem(AK, JSON.stringify(APPS)); } catch(e){} };
 const spec = new Array(128).fill(0);
+let realAt = -1e9, realAsked = false, realWarned = false;
+function realAudio(){ if (NV && NV.audio && APPS.real && !realAsked){ realAsked = true; try { NV.audio(true); } catch(e){} } }
+window.KKN.audio = csv => {
+  const a = csv.split(','); realAt = performance.now();
+  if (!playing || inBg) return;
+  for (let b = 0; b < 64; b++){ const v = (+a[b] || 0) / 255; spec[b] = spec[b + 64] = v > 1 ? 1 : v; }
+  emit('Audio', spec);
+};
+window.KKN.audioState = ok => { if (!ok && !realWarned && APPS.real){ realWarned = true; toast('Telefonun sesi okunamadı; ritim sözlerden üretiliyor.'); } };
+setInterval(() => { if (inBg) return; if (playing) timeline(); uiTime(); }, 250);
 setInterval(() => {
-  const mo = window.KK.motor; if (!playing || !mo) return;
+  const mo = window.KK.motor; if (!playing || !mo || inBg || performance.now() - realAt < 400) return;
   const T = mo.curT(), W = mo.words || [];
   let lo = 0, hi = W.length - 1, idx = -1;
   while (lo <= hi){ const m = (lo + hi) >> 1; if (W[m].t <= T){ idx = m; lo = m + 1; } else hi = m - 1; }
@@ -311,16 +347,107 @@ setInterval(() => {
   emit('Audio', spec);
 }, 33);
 
+/* ---------- kitaplık: favoriler ve çalma listeleri ---------- */
+const LK = 'kkm-lib'; let LIB = {fav: [], lists: []};
+try { const o = JSON.parse(localStorage.getItem(LK)); if (o && Array.isArray(o.fav) && Array.isArray(o.lists)) LIB = o; } catch(e){}
+const libSave = () => { try { localStorage.setItem(LK, JSON.stringify(LIB)); return true; } catch(e){ toast('Kaydedilemedi: telefonun depolama alanı dolu olabilir.'); return false; } };
+const slim = tr => ({vid: tr.vid, title: tr.title, artist: tr.artist, dur: tr.dur, thumb: tr.thumb, type: tr.type, lq: tr.lq || null});
+const isFav = vid => LIB.fav.some(t => t.vid === vid);
+function toggleFav(tr){
+  if (isFav(tr.vid)) LIB.fav = LIB.fav.filter(t => t.vid !== tr.vid); else LIB.fav.unshift(slim(tr));
+  libSave(); toast(isFav(tr.vid) ? 'Favorilere eklendi' : 'Favorilerden çıkarıldı');
+}
+function newList(name){
+  name = (name || '').trim().slice(0, 40); if (!name) return null;
+  const l = {id: 'l' + Date.now().toString(36), name, items: []}; LIB.lists.push(l); libSave(); return l;
+}
+function addToList(l, tr){
+  if (l.items.some(t => t.vid === tr.vid)) return toast('Bu şarkı zaten “' + l.name + '” listesinde');
+  l.items.push(slim(tr)); libSave(); toast('“' + l.name + '” listesine eklendi');
+}
+// listeden çalma: seçilen şarkı hemen çalar, devamı sıraya girer (sıra bitince yine radyo devralır)
+function playList(items, i){
+  if (!items.length) return;
+  const all = items.map(t => Object.assign({}, t, {radio: false, station: null}));
+  queue = all.slice(i + 1); closeSheets(); playNow(all[i]);
+}
+
+/* ---------- klibi video olarak kaydetme ---------- */
+// Sahne (3D arka plan + yazı tuvali) tek tuvalde birleştirilip kaydedilir. Video sessizdir: müzik YouTube çalarından
+// gelir ve dosyaya alınmaz. Süre boyunca şarkı çalmaya devam eder; kayıt bitince video telefonun Filmler klasörüne yazılır.
+let rec = null;
+async function recordClip(sec){
+  if (rec || !cur || !yt) return;
+  const cvEl = $('cv'), bgEl = $('bg3');
+  const mime = window.MediaRecorder && cvEl.captureStream ? ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) : null;
+  if (!mime) return toast('Bu cihazda video kaydı desteklenmiyor.');
+  closeSheets(); document.body.classList.add('rec');
+  window.KK.dpr = Math.min(2.5, Math.max(devicePixelRatio || 1, 2)); dispatchEvent(new Event('resize')); // kayıt boyunca tuval yüksek çözünürlükte
+  await new Promise(r => setTimeout(r, 500));
+  try { if (yt.getPlayerState() !== 1) yt.playVideo(); } catch(e){}
+  const out = document.createElement('canvas'); out.width = cvEl.width & ~1; out.height = cvEl.height & ~1;
+  const x = out.getContext('2d'), chunks = [];
+  let mr;
+  try { mr = new MediaRecorder(out.captureStream(30), {mimeType: mime, videoBitsPerSecond: 8e6}); }
+  catch(e){ recEnd(); return toast('Video kaydı başlatılamadı.'); }
+  const t0 = performance.now(), zemin = getComputedStyle(document.documentElement).backgroundColor || '#0E0F12';
+  rec = {mr, raf: 0, sec};
+  const draw = () => {
+    if (!rec) return;
+    x.fillStyle = zemin; x.fillRect(0, 0, out.width, out.height);
+    try { if (!bgEl.hidden) x.drawImage(bgEl, 0, 0, out.width, out.height); x.drawImage(cvEl, 0, 0, out.width, out.height); } catch(e){}
+    const left = sec - (performance.now() - t0) / 1000;
+    $('rect').textContent = 'Kaydediliyor · ' + Math.max(0, Math.ceil(left)) + ' sn';
+    if (left <= 0 || !cur){ try { mr.stop(); } catch(e){} return; }
+    rec.raf = requestAnimationFrame(draw);
+  };
+  mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  mr.onerror = () => { recEnd(); toast('Video kaydı yarıda kesildi.'); };
+  mr.onstop = async () => {
+    const blob = new Blob(chunks, {type: mime.split(';')[0]}); recEnd();
+    if (blob.size < 2000) return toast('Video kaydedilemedi.');
+    window.KKApp.lastClip = blob;
+    const ad = 'KinetikKlip-' + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '') + (blob.type.includes('mp4') ? '.mp4' : '.webm');
+    if (!NV || !NV.saveBegin) return toast('Video hazır (' + (blob.size / 1048576).toFixed(1) + ' MB).');
+    toast('Video kaydediliyor…');
+    const r = await saveBlob(blob, ad);
+    if (r.status === 200) toast('Video kaydedildi: Filmler › Kinetik Klip', 'Paylaş', () => { try { NV.share(r.text); } catch(e){} });
+    else toast(r.status === 403 ? 'Video kaydedilemedi: depolama izni verilmedi.' : 'Video kaydedilemedi.');
+  };
+  $('recbar').hidden = false; mr.start(1000); rec.raf = requestAnimationFrame(draw);
+}
+function recEnd(){
+  if (rec && rec.raf) cancelAnimationFrame(rec.raf);
+  rec = null; $('recbar').hidden = true; document.body.classList.remove('rec');
+  window.KK.dpr = 0; dispatchEvent(new Event('resize')); wake();
+}
+// dosya uygulama kabuğuna parça parça (base64) aktarılır
+async function saveBlob(blob, name){
+  const b = await nativeDo(id => NV.saveBegin(id, name, blob.type), 15000);
+  if (b.status !== 200) return b;
+  const h = b.text, N = 262144 * 3;
+  for (let o = 0; o < blob.size; o += N){
+    const part = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(blob.slice(o, o + N)); });
+    const c = await nativeDo(id => NV.saveChunk(id, h, part.slice(part.indexOf(',') + 1)), 20000);
+    if (c.status !== 200){ nativeDo(id => NV.saveEnd(id, h, false), 5000); return c; }
+  }
+  return nativeDo(id => NV.saveEnd(id, h, true), 15000);
+}
+
 /* ---------- arayüz ---------- */
 const ICON_PLAY = '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.6v14.8a.7.7 0 001.07.6l11.6-7.4a.7.7 0 000-1.2L8.07 4a.7.7 0 00-1.07.6z"/></svg>';
 const ICON_PAUSE = '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4.2" height="15" rx="1.2"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2"/></svg>';
 const ICON_PLUS = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 const ICON_X = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 let toastT, hideT, seeking = false;
-function toast(m){ const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 4200); }
-const SHEETS = ['res', 'que', 'setp'];
+function toast(m, label, fn){
+  const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT);
+  if (label){ const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => { t.hidden = true; fn(); }; t.appendChild(b); }
+  toastT = setTimeout(() => { t.hidden = true; }, label ? 9000 : 4200);
+}
+const SHEETS = ['res', 'que', 'lib', 'setp'];
 const sheetOpen = () => SHEETS.some(s => !$(s).hidden);
-function openSheet(id){ SHEETS.forEach(s => { $(s).hidden = s !== id; }); $('bq').classList.toggle('on', id === 'que'); $('bs').classList.toggle('on', id === 'setp'); wake(); }
+function openSheet(id){ SHEETS.forEach(s => { $(s).hidden = s !== id; }); $('bq').classList.toggle('on', id === 'que'); $('bs').classList.toggle('on', id === 'setp'); $('bl').classList.toggle('on', id === 'lib'); wake(); }
 function closeSheets(){ openSheet(null); }
 function wake(){
   document.body.classList.add('ui-on'); clearTimeout(hideT);
@@ -363,12 +490,69 @@ function renderQueue(){
   if (cur){
     const h = document.createElement('h3'); h.textContent = 'Şimdi çalıyor'; el.appendChild(h);
     const r = document.createElement('div'); r.className = 'row'; r.innerHTML = rowHtml(cur); el.appendChild(r);
+    const a = document.createElement('div'); a.className = 'acts';
+    const mk = (txt, fn, on) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; if (on) b.className = 'on'; b.onclick = fn; a.appendChild(b); return b; };
+    mk(isFav(cur.vid) ? 'Favorilerde' : 'Favorilere ekle', () => { toggleFav(cur); renderQueue(); }, isFav(cur.vid));
+    mk('Listeye ekle', () => { libView = {k: 'pick', tr: cur}; renderLib(); openSheet('lib'); });
+    mk('Video kaydet', () => { libView = {k: 'rec'}; renderLib(); openSheet('lib'); });
+    el.appendChild(a);
   }
   const h = document.createElement('h3'); h.innerHTML = '<span>Sırada</span>'; el.appendChild(h);
   if (queue.length) listInto(el, queue, {btn: ICON_X, label: 'Sıradan çıkar', onTap: tr => { queue = queue.filter(x => x !== tr); closeSheets(); playNow(tr, true); },
     onBtn: tr => { queue = queue.filter(x => x !== tr); seen.add(tr.vid); renderQueue(); if (cur && !queue.some(x => x.radio)) fillRadio(2); }});
   else { const n = document.createElement('div'); n.className = 'note'; n.innerHTML = cur ? '<span class="spin"></span>Radyodan sözlü şarkılar aranıyor…' : 'Sıra boş. Bir şarkı çalınca devamı YouTube Music radyosundan gelir.'; el.appendChild(n); }
   ui();
+}
+const ICON_HEART = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20s-7-4.4-7-9.6A3.9 3.9 0 0112 8a3.9 3.9 0 017 2.4C19 15.6 12 20 12 20z"/></svg>';
+const ICON_LIST = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h9"/></svg>';
+let libView = {k: 'root'};
+function renderLib(){
+  const el = $('lib'), v = libView; el.innerHTML = '';
+  const head = (txt, back) => { const h = document.createElement('h3'); const sp = document.createElement('span'); sp.textContent = txt; h.appendChild(sp);
+    if (back){ const b = document.createElement('button'); b.type = 'button'; b.textContent = back.t; b.onclick = back.fn; h.appendChild(b); } el.appendChild(h); };
+  const note = html => { const n = document.createElement('div'); n.className = 'note'; n.innerHTML = html; el.appendChild(n); };
+  const folder = (icon, name, n, fn) => { const r = document.createElement('div'); r.className = 'row';
+    r.innerHTML = '<span class="ph ic">' + icon + '</span><div class="tx"><div class="t1">' + esc(name) + '</div><div class="t2">' + n + ' şarkı</div></div>'; r.onclick = fn; el.appendChild(r); };
+  const form = fn => { const f = document.createElement('form'); f.className = 'newl'; f.autocomplete = 'off';
+    f.innerHTML = '<input type="text" maxlength="40" placeholder="Yeni liste adı" aria-label="Yeni liste adı"><button type="submit">Oluştur</button>';
+    f.onsubmit = e => { e.preventDefault(); const inp = f.querySelector('input'), l = newList(inp.value); inp.blur(); if (l) fn(l); else toast('Listeye bir ad yaz.'); }; el.appendChild(f); };
+  const root = () => { libView = {k: 'root'}; renderLib(); };
+  if (v.k === 'root'){
+    head('Kitaplık');
+    folder(ICON_HEART, 'Favoriler', LIB.fav.length, () => { libView = {k: 'fav'}; renderLib(); });
+    LIB.lists.forEach(l => folder(ICON_LIST, l.name, l.items.length, () => { libView = {k: 'list', id: l.id}; renderLib(); }));
+    form(l => { libView = {k: 'list', id: l.id}; renderLib(); });
+  } else if (v.k === 'fav' || v.k === 'list'){
+    const l = v.k === 'list' ? LIB.lists.find(x => x.id === v.id) : null;
+    if (v.k === 'list' && !l) return root();
+    const items = l ? l.items : LIB.fav;
+    head(l ? l.name : 'Favoriler', {t: 'Kitaplık', fn: root});
+    if (items.length){
+      const a = document.createElement('div'); a.className = 'acts';
+      const all = document.createElement('button'); all.type = 'button'; all.textContent = 'Tümünü çal'; all.onclick = () => playList(items, 0); a.appendChild(all);
+      if (l){ const d = document.createElement('button'); d.type = 'button'; d.textContent = v.sure ? 'Silmek için yeniden dokun' : 'Listeyi sil';
+        d.onclick = () => { if (!v.sure){ v.sure = true; renderLib(); return; } LIB.lists = LIB.lists.filter(x => x !== l); libSave(); root(); }; a.appendChild(d); }
+      el.appendChild(a);
+      listInto(el, items, {btn: ICON_X, label: 'Listeden çıkar', cur: true, onTap: tr => playList(items, items.indexOf(tr)),
+        onBtn: tr => { if (l) l.items = l.items.filter(t => t !== tr); else LIB.fav = LIB.fav.filter(t => t !== tr); libSave(); renderLib(); }});
+    } else {
+      note(l ? 'Bu liste boş. Bir şarkı çalarken Sıra panelinden <b>Listeye ekle</b>\'ye dokun.' : 'Henüz favorin yok. Bir şarkı çalarken Sıra panelinden <b>Favorilere ekle</b>\'ye dokun.');
+      if (l){ const a = document.createElement('div'); a.className = 'acts'; const d = document.createElement('button'); d.type = 'button'; d.textContent = 'Listeyi sil';
+        d.onclick = () => { LIB.lists = LIB.lists.filter(x => x !== l); libSave(); root(); }; a.appendChild(d); el.appendChild(a); }
+    }
+  } else if (v.k === 'pick'){
+    head('Listeye ekle', {t: 'Vazgeç', fn: () => { closeSheets(); }});
+    const done = l => { addToList(l, v.tr); closeSheets(); };
+    LIB.lists.forEach(l => folder(ICON_LIST, l.name, l.items.length, () => done(l)));
+    if (!LIB.lists.length) note('Henüz listen yok. Aşağıdan bir ad yazıp oluştur; şarkı o listeye eklenir.');
+    form(done);
+  } else if (v.k === 'rec'){
+    head('Video kaydet', {t: 'Vazgeç', fn: () => { closeSheets(); }});
+    note('Şarkının şu andan sonraki bölümü dikey video olarak kaydedilir. <b>Video sessizdir</b>: müzik dosyaya alınmaz, paylaşırken uygulamanın kendi müzik kütüphanesinden ekleyebilirsin. Kayıt sırasında telefonu çevirme.');
+    const a = document.createElement('div'); a.className = 'acts';
+    [15, 30, 60].forEach(n => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n + ' saniye'; b.onclick = () => recordClip(n); a.appendChild(b); });
+    el.appendChild(a);
+  }
 }
 function showRecent(){
   const h = hist();
@@ -404,6 +588,13 @@ async function buildSettings(){
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(SK)) || {}; } catch(e){}
   const el = $('setp'), all = {};
   const h = document.createElement('h3'); h.textContent = 'Ayarlar'; el.appendChild(h);
+  if (NV && NV.audio){
+    const row = document.createElement('label'); row.className = 'set';
+    const name = document.createElement('span'); name.textContent = 'Gerçek ses tepkisi (telefonun çaldığı sesi okur; mikrofon izni ister)'; row.appendChild(name);
+    const inp = document.createElement('input'); inp.type = 'checkbox'; inp.id = 'set-real'; inp.checked = !!APPS.real;
+    inp.addEventListener('input', () => { APPS.real = inp.checked; appSave(); realAsked = false; realWarned = false; try { if (inp.checked){ if (playing) realAudio(); } else { NV.audio(false); realAt = -1e9; } } catch(e){} wake(); });
+    row.appendChild(inp); el.appendChild(row);
+  }
   Object.entries(props).sort((a, b) => (a[1].order || 0) - (b[1].order || 0)).forEach(([k, p]) => {
     if (SKIP.has(k) || !['combo', 'bool', 'slider'].includes(p.type)) return;
     const v = k in saved ? saved[k] : p.value; all[k] = {value: v};
@@ -429,20 +620,23 @@ async function buildSettings(){
 
 /* ---------- olaylar ---------- */
 // geri tuşu (uygulama kabuğu çağırır): açık panel ya da klavye varsa onu kapatır
-window.KKBack = () => { if (sheetOpen()){ closeSheets(); $('q').blur(); return true; } if (document.activeElement === $('q')){ $('q').blur(); return true; } return false; };
+window.KKBack = () => { if (rec){ try { rec.mr.stop(); } catch(e){} return true; } if (sheetOpen()){ closeSheets(); $('q').blur(); return true; } if (document.activeElement === $('q')){ $('q').blur(); return true; } return false; };
 addEventListener('DOMContentLoaded', () => {
   $('form').addEventListener('submit', e => { e.preventDefault(); const q = $('q').value.trim(); $('q').blur(); if (q) search(q); });
   $('q').addEventListener('focus', () => { wake(); if ($('res').hidden && !$('q').value.trim()) showRecent(); else if ($('res').hidden && $('res').childElementCount) openSheet('res'); });
   $('q').addEventListener('input', wake);
   $('bq').onclick = () => { if ($('que').hidden){ renderQueue(); openSheet('que'); } else closeSheets(); };
   $('bs').onclick = () => { $('setp').hidden ? openSheet('setp') : closeSheets(); };
+  $('bl').onclick = () => { if ($('lib').hidden){ libView = {k: 'root'}; renderLib(); openSheet('lib'); } else closeSheets(); };
+  $('recstop').onclick = () => { if (rec) try { rec.mr.stop(); } catch(e){} };
   $('bp').onclick = () => { if (!cur || !yt) return; wake(); try { yt.getPlayerState() === 1 ? yt.pauseVideo() : yt.playVideo(); } catch(e){} };
   $('bn').onclick = () => { wake(); next(false); };
   $('seek').addEventListener('input', () => { seeking = true; wake(); $('time').textContent = fmt(+$('seek').value) + ' / ' + fmt(ytDur()); });
-  $('seek').addEventListener('change', () => { const v = +$('seek').value; seeking = false; try { yt.seekTo(v, true); } catch(e){} timeline(v); });
+  $('seek').addEventListener('change', () => { const v = +$('seek').value; seeking = false; try { yt.seekTo(v, true); } catch(e){} timeline(v); setTimeout(mediaSync, 300); });
   // sahneye dokunmak kontrolleri açar/kapatır; açık panel varsa önce onu kapatır
   document.addEventListener('click', e => {
-    if (e.target.closest && e.target.closest('.glass')) return;
+    // panel dokunuşla yeniden çizildiyse dokunulan öğe artık sayfada değildir: sahneye dokunuş sayılmaz
+    if (rec || !e.target.isConnected || (e.target.closest && e.target.closest('.glass'))) return;
     if (sheetOpen() || document.activeElement === $('q')){ closeSheets(); $('q').blur(); return; }
     if (document.body.classList.contains('ui-on') && cur && playing){ clearTimeout(hideT); document.body.classList.remove('ui-on'); } else wake();
   });
@@ -451,5 +645,5 @@ addEventListener('DOMContentLoaded', () => {
 });
 addEventListener('load', buildSettings); // motor wallpaperPropertyListener'ı kurduktan sonra
 // deneme kancası
-window.KKApp = {search, playNow, next, get state(){ return {cur, playing, queue: queue.slice(), bad: [...bad]}; }, ytSearch, lyricsFor, parseSearchItem, parseRadio};
+window.KKApp = {search, playNow, next, get state(){ return {cur, playing, queue: queue.slice(), bad: [...bad]}; }, ytSearch, lyricsFor, parseSearchItem, parseRadio, get lib(){ return LIB; }, toggleFav, recordClip, lastClip: null};
 })();

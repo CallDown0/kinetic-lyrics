@@ -7,7 +7,13 @@ için yazıldığından `app/app.js` o API'leri taklit eder ve müziği sağlar:
 - **Ses** gizli bir YouTube çalarından gelir; video görünmez.
 - **Sıra boşalınca** çalan şarkının YouTube Music radyosundan sözlü şarkılar eklenir; gömmeye kapalı olanlar atlanır.
 - Ekrana dokununca kontroller açılır: arama, sıra, ayarlar (motorun `project.json` özellikleri), oynat/duraklat, sonraki, konum.
-- YouTube çalarının sesi okunamadığı için ritim tepkisi kelimelerin söylendiği anlardan üretilir (`KK.motor`).
+- **Gerçek ses tepkisi:** uygulama telefonun çaldığı sesin spektrumunu okur (Android `Visualizer`, mikrofon izni ister; ses
+  kaydedilmez) ve motora verir. İzin yoksa ya da cihaz desteklemiyorsa ritim kelimelerin söylendiği anlardan üretilir (`KK.motor`).
+- **Arka planda çalma:** müzik çalarken bir ön plan hizmeti bildirim ve kilit ekranı düğmelerini gösterir (oynat/duraklat, sonraki,
+  sarma; kulaklık düğmeleri dahil); ekran kapalıyken ve başka uygulamadayken çalma sürer, şarkı bitince sıradaki başlar.
+- **Kitaplık:** favoriler ve çalma listeleri telefonda saklanır; listeden çalınca devamı sıraya girer.
+- **Video kaydı:** şarkının 15 / 30 / 60 saniyelik bölümü dikey video (MP4, yoksa WebM) olarak Filmler › Kinetik Klip'e yazılır.
+  Video sessizdir: müzik YouTube çalarından gelir ve dosyaya alınmaz.
 
 ## Yapı
 
@@ -18,6 +24,7 @@ src/…/MainActivity.java   WebView kabuğu: sayfayı https://appassets.androidp
                           (YouTube çaları geçerli bir kaynak adresi ister); KKNative köprüsü YouTube Music isteklerini
                           ve kapak resimlerini uygulamadan yollar (tarayıcı CORS'una takılmaz)
 res/             simge ve tema
+src/…/PlayService.java    çalarken ön plan hizmeti: bildirim, kilit ekranı, kulaklık düğmeleri
 build.sh         Gradle'sız derleme (aapt2 + javac + d8 + apksigner)
 ```
 
@@ -37,4 +44,6 @@ Android 8+ (API 26). İmza anahtarı (`*.jks`) depoya konmaz; güncellemenin esk
 
 - YouTube Music'in iç arayüzü kullanılır; YouTube değişirse `app.js`'teki arama/radyo ayrıştırması güncellenmelidir.
 - Kelime senkronu servisi (WhisperX) telefonda yoktur: sözler kaynağın verdiği zamanlarla (satır ya da kelime) oynar.
+- Gerçek ses tepkisi cihazın çıkış karışımını okur; bazı cihazlar buna izin vermez (o zaman sözlerden üretilen ritme dönülür).
+- Arka planda çalma ve gizli çalar YouTube'un gömülü çalar koşullarıyla bağdaşmaz; uygulama kişisel kullanım içindir, mağazaya konmaz.
 - Kişisel kullanım için tasarlandı.
