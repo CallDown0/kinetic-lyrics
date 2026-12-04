@@ -4479,6 +4479,8 @@ function sehUpdate(T, dt, P){
   SEH.veil = sehVeil(T);
   if (S.sehRenk && W.gok !== false) B3.bgCol = mixHex(sehTint(P.bg, '#9fd0ee', .9, dark ? .3 : .62), P.bg, SEH.veil);   // açık havada gökyüzü mavisi (ana sahne bölümünde tema rengine döner)
   SEH.fog.density = lerp(W.fogD, W.veilD || .022, Math.pow(SEH.veil, 1.5)); // ana sahne bölümünde sis perdesi
+  { const k = sehSm((SEH.veil - .5) / .45); SEH.fog.density += .5 * k * k; }                              // perde kapanırken yakındaki nesneler de (kalabalık, insanlar, ağaçlar) tümüyle siste kaybolur
+  SEH.env.visible = SEH.veil < .995;                                                                  // perde tam kapalıyken mekân hiç çizilmez
   if (S.bg3 === 'mekan'){
     let pz = 0;
     for (const t of sehSwaps()){
