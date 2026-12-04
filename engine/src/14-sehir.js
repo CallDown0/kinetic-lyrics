@@ -154,6 +154,20 @@ function sehBuild(W){
   W.renk = (m, col, k, kl) => { const q = W.mats.find(x => x.m === m); if (q){ q.col = col; q.ck = k == null ? .85 : k; q.cl = kl || 0; } return m; };
   W.lp = o => Object.assign({flatShading: true, roughness: 1}, o);
   // low-poly parçalar. kisi: ayakta insan (m: [gövde, bacak, ten]), agac, kaya, bulut, tepe
+  // low-poly biçimler: yamuk (üstü daralan kutu), kama (bir ucuna doğru sivrilen kutu: burun, pruva), teker
+  const sek = (g, fn) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++){ const v = fn(p.getX(i), p.getY(i), p.getZ(i)); p.setXYZ(i, v[0], v[1], v[2]); } g.computeVertexNormals(); return g; };
+  W.yamuk = (w, h, d, kx, kz, r) => sek(sehBox(T3, w, h, d, 0, r), (x, y, z) => { const t = (y + h / 2) / h; return [x * lerp(1, kx, t), y, z * lerp(1, kz == null ? 1 : kz, t)]; });
+  W.kama = (w, h, d, k, dir, lift, r) => sek(sehBox(T3, w, h, d, 0, r), (x, y, z) => { const t = dir < 0 ? (d / 2 - z) / d : (z + d / 2) / d; return [x * lerp(1, k, t), y < 0 && lift ? y * (1 - lift * t) : y, z]; });
+  W.teker = (r, w) => { const g = new T3.CylinderGeometry(r, r, w, 8); g.rotateZ(Math.PI / 2); return g; };
+  // otomobil: gövde, camlı kabin, tekerler. yan: true ise boyu x ekseninde. {g: gövde, c: cam, k: koyu} parça listeleri döner
+  W.oto = (yan, van) => {
+    const o = {g: [], c: [], k: []}, P = (L, g, x, y, z) => { if (yan){ g.rotateY(Math.PI / 2); L.push([g, W.at(z, y, -x)]); } else L.push([g, W.at(x, y, z)]); };
+    if (van){ P(o.g, W.bx(2, 1.9, 4.6), 0, 1.5, 1.2); P(o.g, W.bx(2, .9, 2), 0, 1, -2.2); P(o.c, W.yamuk(1.9, .9, 1.7, .9, .7), 0, 1.9, -2.1);
+      for (const x of [-.98, .98]) for (const z of [-2.2, 2.2]) P(o.k, W.teker(.46, .34), x, .46, z); return o; }
+    P(o.g, W.bx(1.9, .62, 4.3), 0, .68, 0); P(o.g, W.kama(1.8, .3, 1.2, .8, -1), 0, 1.02, -1.55); P(o.c, W.yamuk(1.74, .6, 2.3, .8, .66), 0, 1.28, .25); P(o.g, W.bx(1.36, .07, 1.5, .02), 0, 1.6, .25);
+    for (const x of [-.94, .94]) for (const z of [-1.35, 1.4]) P(o.k, W.teker(.37, .3), x, .37, z);
+    return o;
+  };
   // kırma çatı: taban w x d, yükseklik h; mahya uzun kenar boyunca, uçları içeri çekik
   W.cati = (m, w, d, h, x, y, z, ry, ins) => {
     const lz = d >= w, a = (lz ? w : d) / 2, b = (lz ? d : w) / 2, e = b - (ins == null ? Math.min(b * .5, a * .8) : ins), P = [];

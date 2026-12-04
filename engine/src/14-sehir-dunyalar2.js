@@ -23,7 +23,7 @@ function dnSahil(T3, W){
   // dalgakıran duvarı (yazı yüzü kuma bakar), üstünde yürüyüş yolu ve alçak evler
   W.box(mDuvar, 3, 5, 520, -42, 2.5, 0); W.box(mKat, 120, 5, 520, -103.5, 2.5, 0); W.box(mKoyu, .14, .14, 520, -40.8, 6.1, 0);
   for (let z = -256; z < 256; z += 4) W.box(mKoyu, .12, 1.1, .12, -40.8, 5.55, z);
-  for (let z = -250; z < 250;){ const w = 10 + R() * 10, h = 6 + R() * 9, d = 12 + R() * 8; { const ex = -58 - d / 2 - R() * 4; W.box(mEv[R() < .5 ? 0 : 1], d, h, w, ex, 5 + h / 2, z + w / 2); W.cati(mCatiS, d + .8, w + .8, 2.4 + R() * 2, ex, 5 + h, z + w / 2); } z += w + 1.5 + R() * 5; }
+  for (let z = -250; z < 250;){ const w = 10 + R() * 10, h = 6 + R() * 9, d = 12 + R() * 8; { const ex = -58 - d / 2 - R() * 4; W.box(mEv[R() < .5 ? 0 : 1], d, h, w, ex, 5 + h / 2, z + w / 2); { const n = Math.max(1, Math.floor(w / 4.2)); for (let k = 0; k < n; k++) for (let f = 0; f * 3.2 + 3.4 < h; f++) W.box(mKoyu, .14, 1.5, 1.3, ex + d / 2 + .02, 8.6 + f * 3.2, z + w / 2 + (k - (n - 1) / 2) * 3.6); W.box(mTahta, .14, 2.3, 1.3, ex + d / 2 + .02, 6.15, z + w / 2); } W.cati(mCatiS, d + .8, w + .8, 2.4 + R() * 2, ex, 5 + h, z + w / 2); } z += w + 1.5 + R() * 5; }
   // büfe: tabelası kuma bakar
   W.box(mEv[1], 6, 3.4, 11, -22, 1.7, -112); W.box(mKoyu, 7.4, .3, 12.4, -21.6, 3.55, -112); W.box(mKoyu, .3, 2.4, 10.4, -18.9, 5, -112);
   for (const dz of [-4.6, 4.6]) W.box(mKoyu, .2, 1.4, .2, -18.9, 4, -112 + dz);
@@ -37,7 +37,8 @@ function dnSahil(T3, W){
   }
   // yelkenli: fenerin açığından kıyıya paralel geçer, yelkeni kıyıya bakar
   const boat = new T3.Group(); boat.position.set(106, 0, 190); W.grp.add(boat);
-  W.mesh(mKoyu, [[W.bx(4.2, 2.2, 17), at(0, .3, 0)], [W.bx(.3, 17, .3), at(.36, 9.6, 0)], [W.bx(.2, .2, 13.4), at(.36, 3.4, .6)]], boat);
+  W.mesh(mTahta, [[W.bx(4.2, 2.2, 9), at(0, .3, 2)], [W.kama(4.2, 2.2, 7, .06, -1, .75), at(0, .3, -6)], [W.kama(4.2, 2.2, 2.4, .65, 1, .4), at(0, .3, 7.7)]], boat);
+  W.mesh(mKoyu, [[W.bx(1.6, 1, 2.6), at(-.2, 1.9, 5)], [W.bx(.3, 17, .3), at(.36, 9.6, 0)], [W.bx(.2, .2, 13.4), at(.36, 3.4, .6)]], boat);
   W.mesh(mYelken, [[W.bx(.08, 11.6, 12.6), at(.1, 9.6, .6)]], boat);
   W.renk(mKum, '#d8bb7e', .85); W.renk(mSu, '#2f8fc0', .9, .2); W.renk(mTahta, '#9a6a42'); W.renk(mKoyu, '#39424f', .8); W.renk(mDuvar, '#a59d92', .6); W.renk(mKat, '#8d8779', .6); W.renk(mEv[0], '#e6d9c0', .8, .3); W.renk(mEv[1], '#d98f6a', .85, .3);
   W.renk(mSems[0], '#d94f4f', .9, .3); W.renk(mSems[2], '#f0e6d0', .8, .4); W.renk(mHavlu, '#3fa7a0', .9, .3); W.renk(mYelken, '#f2ead8', .5); W.renk(mFener, '#e9e4da', .7, .4);
@@ -150,6 +151,8 @@ function dnGar(T3, W){
   { const body = [], cam = [], ser = [];
     for (const dz of [-21.4, 0, 21.4]){ body.push([W.bx(3, 3.7, 20.4), at(0, 1.25, dz)]); if (dz) cam.push([W.bx(3.04, .95, 17.4), at(0, 2.05, dz)]); ser.push([W.bx(3.03, .14, 20.4), at(0, .05, dz)]); }
     body.push([W.bx(3, 4.1, 15), at(0, 1.45, -40.6)], [W.bx(2.6, .7, 6), at(0, 3.85, -38)]); cam.push([W.bx(3.04, 1, 3.2), at(0, 2.5, -45.6)]);
+    for (const dz of [-21.4, 0, 21.4]) body.push([W.yamuk(3, .5, 20.4, .68, .98), at(0, 3.35, dz)]);
+    body.push([W.kama(3, 4.1, 3.4, .5, -1, .3), at(0, 1.45, -49.8)]); cam.push([W.bx(1.8, .9, .1), at(0, 2.6, -51.1)]);
     W.mesh(mVagon, body, train); W.mesh(mCam, cam, train, false); W.mesh(mSerit, ser, train, false);
     W.mesh(mKoyu, [[W.bx(2.4, .7, 84), at(0, -.75, -9)]], train, false); }
   W.box(mDuz, .16, 6.6, 20.6, -16.92, 5.2, -20);                                                         // duvardaki afiş panosu
