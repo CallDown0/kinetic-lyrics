@@ -14,7 +14,7 @@
    Her şey şarkı saatinden (T) hesaplanır: sarma, duraklatma ve uykudan dönüş kendiliğinden doğru olur.
    Diğer 3D sahnelerden farkı: kendi kamerasını kullanır (sözlerin kamerasını izlemez) ve ışıkla gölgelendirilir.
    Mekânlar ilk seçildiklerinde kurulur (açılışta yalnız boş kabukları vardır). */
-const SEH = {W: {}, cur: null, plan: null, wref: null, fkey: '', ct: 0, snap: false, port: false, veil: 0, mixRef: null, mixKey: '', mixA: [], mixBase: null, mixV: [], swRef: null, sw: [], autoKey: null, autoL: null};
+const SEH = {W: {}, cur: null, plan: null, wref: null, fkey: '', ct: 0, snap: false, port: false, veil: 0, mixRef: null, mixKey: '', mixA: [], mixBase: null, mixV: [], swRef: null, sw: [], autoKey: null, autoL: null, ana: 0, anaV: 0};
 const SEH_KINDS = ['sehir', 'liman', 'stadyum', 'otoyol', 'metro', 'sahil', 'carsi', 'gar', 'sahne'];
 
 // Otomatik mekân (arka plan 'mekan'): şarkının temposuna (saniyede kelime) göre üçlü bir takım seçilir; hızlı şarkılar konser
@@ -466,6 +466,8 @@ function sehUpdate(T, dt, P){
   const set = (m, hex) => { SEH.tc.setHex(parseInt(hex.slice(1), 16), T3.LinearSRGBColorSpace); m.color.lerp(SEH.tc, kc); };
   for (const q of W.mats){ let h = tn(q.kD, q.kL); const c = q.src || q; if (c.col && S.sehRenk) h = sehTint(h, c.col, c.ck, c.cl); if (q.mix) h = mixHex(h, q.mix[0] === 'ac' ? P.ac : P.fg, q.mix[1]); set(q.m, h); }
   SEH.veil = sehVeil(T);
+  // güvence: plan ne derse desin, ekranda ana sahne (kinetik) satırı çiziliyorsa sis kapalıdır; mekân ile kinetik yazı asla üst üste binmez
+  { const need = SEH.ana > .3 ? 1 : 0; SEH.ana = 0; SEH.anaV = SEH.snap ? need : clamp(SEH.anaV + (need ? 1 : -1) * dt * (need ? 7 : 2.5), 0, 1); if (SEH.anaV > SEH.veil) SEH.veil = SEH.anaV; }
   if (S.sehRenk && W.gok !== false) B3.bgCol = mixHex(sehTint(P.bg, '#9fd0ee', .9, dark ? .3 : .62), P.bg, SEH.veil);   // açık havada gökyüzü mavisi (ana sahne bölümünde tema rengine döner)
   SEH.fog.density = lerp(W.fogD, W.veilD || .022, Math.pow(SEH.veil, 1.5)); // ana sahne bölümünde sis perdesi
   { const k = sehSm((SEH.veil - .5) / .45); SEH.fog.density += .5 * k * k; }                              // perde kapanırken yakındaki nesneler de (kalabalık, insanlar, ağaçlar) tümüyle siste kaybolur
