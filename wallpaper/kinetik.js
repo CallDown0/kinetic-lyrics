@@ -3693,7 +3693,7 @@ function dnStadyum(T3, W){
   W.yuzey('saha', 'karaoke', [0, .15, 0], DN_X, DN_NZ, 46, 20, 2, .3, {a: [[0, 70, 92], [0, 0, 10]], b: [[0, 50, 64], [0, 0, 2]], zl: .6}, {toz: mCim});
   W.yuzey('skor', 'yanson', [0, 28, -76.44], DN_X, DN_Y, 30, 9, 2, 0, {a: [[0, 30, 22], [0, 27, -76]], b: [[2, 29, -20], [0, 28, -76]]});
   W.yuzey('tifo', 'karaoke', [45.08, 6.17, 0], DN_Z, [2, 1.2, 0], 46, 15, 2, .3, {a: [[-14, 34, -10], [46, 6, 0]], b: [[-26, 42, 8], [46, 6, 2]], zl: .75}, {ban: [bTifo], wp: 40});
-  W.yuzey('reklam', 'kayan', [-36.5, .85, 0], DN_NZ, DN_Y, 24, 1.1, 1, .32, {a: [[-22, 2.2, -6], [-36.5, .9, 0]], b: [[-21, 2.6, 6], [-36.5, .9, 0]]}, {wp: 9});
+  W.yuzey('reklam', 'kayan', [-36.5, .85, 0], DN_NZ, DN_Y, 17, 1.1, 1, .32, {a: [[-22, 2.2, -6], [-36.5, .9, 0]], b: [[-21, 2.6, 6], [-36.5, .9, 0]]}, {wp: 9});
   W.yuzey('ekran', 'lamel', [0, 28, 76.44], DN_NX, DN_Y, 30, 9, 2, 0, {a: [[0, 30, -22], [0, 27, 76]], b: [[-2, 29, 20], [0, 28, 76]]});
 }
 
@@ -3771,9 +3771,9 @@ function dnMetro(T3, W){
     W.yaya(H, 7.6, 0, 26, 7.6, 76, 1.1, 5); W.yaya(H, 3.4, 0, 74, 3.4, 28, .9, 60); }
   W.yuzey('karo', 'boya', [16.38, 3.1, 0], DN_Z, DN_Y, 14, 4.2, 3, 0, {a: [[2, 2.2, -6], [16, 3, 0]], b: [[2.5, 2.6, 4], [16, 3, 0]], zl: 1.2}, {wp: 8.4});
   W.yuzey('sefer', 'lamel', [5, 4.6, 20], DN_NX, DN_Y, 5.5, 1.45, 2, 0, {a: [[5, 2, 5], [5, 4.5, 20]], b: [[5, 2.2, 9], [5, 4.5, 20]]});
-  const sTren = W.yuzey('tren', 'kayan', [-1.47, .5, 0], DN_Z, DN_Y, 13, 1.2, 1, .3, {a: [[3, 1.8, -5], [11.6, .7, 0]], b: [[3.5, 2, 5], [11.6, .7, 0]], zl: 1.15}, {parent: train, wp: 6.4});
+  const sTren = W.yuzey('tren', 'kayan', [-1.47, .5, 0], DN_Z, DN_Y, 9, 1.2, 1, .3, {a: [[3, 1.8, -5], [11.6, .7, 0]], b: [[3.5, 2, 5], [11.6, .7, 0]], zl: 1.15}, {parent: train, wp: 6.4});
   W.yuzey('peron', 'damga', [5.5, .04, -30], DN_NX, DN_Z, 7, 5, 4, 0, {a: [[5.5, 5.6, -33.5], [5.5, 0, -30]], b: [[5.5, 5.2, -32], [5.5, 0, -29.5]], roll: [.15, -.05], zl: 1.5}, {wp: 3.3, toz: mPeron});
-  W.yuzey('serit', 'kayan', [.22, 4.2, -50], DN_NZ, DN_Y, 12, 1.05, 1, .32, {a: [[8, 2.2, -46], [0, 4.2, -50]], b: [[8.5, 2.4, -54], [0, 4.2, -50]]}, {wp: 6});
+  W.yuzey('serit', 'kayan', [.22, 4.2, -50], DN_NZ, DN_Y, 8, 1.05, 1, .32, {a: [[8, 2.2, -46], [0, 4.2, -50]], b: [[8.5, 2.4, -54], [0, 4.2, -50]]}, {wp: 6});
   W.tick(T => {
     // tren satırından önce tünelden gelip durur, satır bitince öbür tünele girer
     const c = sTren.cur; train.position.z = !c ? -260 : T < c.t0 ? -260 * (1 - dnEo((T - (c.t0 - 3.6)) / 3.4)) : T > c.t1 + 1 ? 260 * Math.pow(clamp((T - c.t1 - 1) / 3.6, 0, 1), 2) : 0;
@@ -3892,7 +3892,7 @@ function dnCarsi(T3, W){
   W.yuzey('kepenk', 'boya', [-4.84, 1.75, 28], DN_NZ, DN_Y, 5.8, 2.6, 3, 0, {a: [[2.8, 1.7, 24], [-4.8, 1.7, 28]], b: [[3, 1.9, 31], [-4.8, 1.8, 28]]}, {wp: 4.4});
   W.yuzey('bez', 'karaoke', [0, 5.75, -39.92], DN_X, DN_Y, 7, 2.9, 2, .3, {a: [[.9, 1.9, -23], [0, 5.5, -40]], b: [[-.7, 2.3, -28], [0, 5.7, -40]]}, {ban: [bBez]});
   W.yuzey('tas', 'sablon', [0, .05, 60], DN_X, DN_NZ, 5.2, 5.4, 3, 0, {a: [[0, 12.5, 68.5], [0, 0, 59.6]], b: [[.5, 11, 67], [0, 0, 59.8]]}, {toz: mTas});
-  W.yuzey('sacak', 'kayan', [1.58, 2.95, -80], DN_Z, DN_Y, 14.6, .62, 1, .32, {a: [[-3.5, 1.9, -76], [1.6, 2.8, -80]], b: [[-3.3, 2.1, -84], [1.6, 2.8, -80]]}, {wp: 6});
+  W.yuzey('sacak', 'kayan', [1.58, 2.95, -80], DN_Z, DN_Y, 5.6, .62, 1, .32, {a: [[-3.5, 1.9, -76], [1.6, 2.8, -80]], b: [[-3.3, 2.1, -84], [1.6, 2.8, -80]]}, {wp: 6});
   W.tick((T, ct) => { const u = (ct * .5) % 280; cart.position.z = u < 140 ? 130 - u * 1.6 : -94 + (u - 140) * 1.6; cart.rotation.y = u < 140 ? 0 : Math.PI; });
 }
 
@@ -3946,7 +3946,7 @@ function dnGar(T3, W){
     for (const q of [[3, 14], [3.9, 15], [-3.4, 20], [2.6, 26], [-2.8, 54], [-3.6, 55.2], [3.2, 62], [1, 66], [-3, 104], [3.4, 112], [2.4, 113], [-2, 126], [3, -70], [-3.2, -84], [-2.2, -85], [2.8, -100], [-3, -118]]) W.kisi(H, q[0], 0, q[1], R() * 6);
     W.yaya(H, 4.2, 0, 100, 4.2, 142, 1.2, 7); W.yaya(H, -4.2, 0, -138, -4.2, -66, 1.1, 30); W.yaya(H, -4.4, 0, 52, -4.4, 68, .8, 11); }
   W.yuzey('pano', 'lamel', [0, 7.6, -59.74], DN_X, DN_Y, 9.2, 3.4, 3, 0, {a: [[1.6, 2.2, -37], [0, 7, -60]], b: [[-1, 2.6, -43], [0, 7.3, -60]]});
-  const sV = W.yuzey('vagon', 'karaoke', [-1.53, 1.45, 0], DN_Z, DN_Y, 13, 1.5, 1, .3, {a: [[-9.5, 2.6, -4], [7.9, 1.6, 0]], b: [[-8.8, 2.8, 4], [7.9, 1.7, 0]]}, {parent: train, wp: 8});
+  const sV = W.yuzey('vagon', 'karaoke', [-1.53, 1.45, 0], DN_Z, DN_Y, 11, 1.5, 1, .3, {a: [[-9.5, 2.6, -4], [7.9, 1.6, 0]], b: [[-8.8, 2.8, 4], [7.9, 1.7, 0]]}, {parent: train, wp: 8});
   W.yuzey('peron', 'sablon', [0, .05, 36], DN_X, DN_NZ, 9.4, 5.6, 3, 0, {a: [[0, 10.5, 48], [0, 0, 35]], b: [[.6, 8.6, 45], [0, 0, 35.6]], zl: 1.1}, {wp: 5.6, toz: mPeron});
   W.yuzey('afis', 'boya', [-16.82, 5.2, -20], DN_NZ, DN_Y, 19, 5.6, 3, 0, {a: [[2.4, 3, -27], [-17, 5, -20]], b: [[1.8, 3.4, -13], [-17, 5.2, -20]]}, {wp: 9});
   W.yuzey('flama', 'karaoke', [0, 11.5, 95.94], DN_NX, DN_Y, 7.6, 5.4, 3, .3, {a: [[1.2, 2.4, 73], [0, 10.6, 96]], b: [[-.9, 3, 78], [0, 11, 96]]}, {ban: [bFlama]});
@@ -4003,7 +4003,7 @@ function dnSahne(T3, W){
   W.yuzey('zemin', 'karaoke', [0, 2.46, -9.5], DN_X, DN_NZ, 26, 10, 2, .3, {a: [[3, 31, 25], [0, 2, -9]], b: [[-4, 26, 19], [0, 2, -9.5]]}, {wp: 15, toz: mSahne});
   W.yuzey('yan', 'karaoke', [29.6, 9.4, -1.64], DN_X, DN_Y, 8.2, 11, 4, 0, {a: [[23, 4, 24], [29.6, 8.8, -2]], b: [[27, 4.8, 17], [29.6, 9.2, -2]]});
   W.yuzey('pankart', 'karaoke', [0, 5.6, 40.42], DN_NX, DN_Y, 20.4, 5.6, 2, .3, {a: [[4, 10, 13], [0, 5.2, 40]], b: [[-4, 11, 19], [0, 5.6, 40]], zl: .9}, {ban: [bPan], wp: 9.5});
-  W.yuzey('serit', 'kayan', [0, 1.75, .26], DN_X, DN_Y, 38, .78, 1, .32, {a: [[-6, 2.7, 11.5], [0, 1.8, 0]], b: [[6, 2.9, 10.5], [0, 1.8, 0]]}, {wp: 10});
+  W.yuzey('serit', 'kayan', [0, 1.75, .26], DN_X, DN_Y, 13, .78, 1, .32, {a: [[-6, 2.7, 11.5], [0, 1.8, 0]], b: [[6, 2.9, 10.5], [0, 1.8, 0]]}, {wp: 10});
   W.tick((T, ct) => { for (const m of toplar){ const u = m.userData, ph = ct * u.f; m.position.set(u.x + Math.sin(ph * .31) * 16, 4.2 + Math.abs(Math.sin(ph * 1.3)) * 7, u.z + Math.cos(ph * .23) * 12); m.rotation.set(ph * .8, ph * .5, 0); } });
 }
 
@@ -4116,7 +4116,7 @@ function sehBox(T3, w, h, d, tile, r){
 function sehTint(tone, col, k, kl){
   const H = h => { const r = parseInt(h.slice(1, 3), 16) / 255, g = parseInt(h.slice(3, 5), 16) / 255, b = parseInt(h.slice(5, 7), 16) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
     if (!d) return [0, 0, l]; const s = d / (1 - Math.abs(2 * l - 1)); let hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(hh * 60 + 360) % 360, s, l]; };
-  const A = H(tone), B = H(col), hh = B[1] < .04 ? A[0] : B[0], ss = clamp(B[1] * (.55 + .45 * k), 0, 1), l = clamp(lerp(A[2], B[2], kl || 0), 0, 1);
+  const A = H(tone), B = H(col), hh = B[1] < .04 ? A[0] : B[0], ss = clamp(B[1] * (.55 + .45 * k), 0, 1), l = clamp(lerp(A[2], B[2], kl || 0), .16, .72);   // çok açık ya da çok koyu temada renk kaybolmasın
   const c = (1 - Math.abs(2 * l - 1)) * ss, x = c * (1 - Math.abs((hh / 60) % 2 - 1)), m = l - c / 2, q = hh < 60 ? [c, x, 0] : hh < 120 ? [x, c, 0] : hh < 180 ? [0, c, x] : hh < 240 ? [0, x, c] : hh < 300 ? [x, 0, c] : [c, 0, x];
   const out = '#' + q.map(v => Math.round(clamp(v + m, 0, 1) * 255).toString(16).padStart(2, '0')).join('');
   return mixHex(tone, out, k);
@@ -4427,7 +4427,7 @@ function sehText(sf, l){
       if (out[out.length - 1].length && out.length < rows && run + x.wd / 2 > tot / rows * out.length) out.push([]);
       out[out.length - 1].push(x); run += x.wd + SP;
     }
-    const rw = out.map(r => r.reduce((q, x) => q + x.wd, 0) + SP * (r.length - 1)), sc = Math.min(sf.an === 'kayan' ? 1e9 : W0 / Math.max(...rw), sf.h / (out.length * LH));
+    const rw = out.map(r => r.reduce((q, x) => q + x.wd, 0) + SP * (r.length - 1)), sc = Math.min(W0 / Math.max(...rw), sf.h / (out.length * LH));   // her yüzeyde (kayan şeritler dahil) satır genişliğe de sığar
     if (!best || sc > best.sc * 1.04) best = {sc, out, rw};
   }
   const {sc, out, rw} = best, n = out.length; sf.rowW = rw[0] * sc;
@@ -4477,7 +4477,8 @@ function sehUpdate(T, dt, P){
   for (const q of W.mats){ let h = tn(q.kD, q.kL); const c = q.src || q; if (c.col && S.sehRenk) h = sehTint(h, c.col, c.ck, c.cl); if (q.mix) h = mixHex(h, q.mix[0] === 'ac' ? P.ac : P.fg, q.mix[1]); set(q.m, h); }
   SEH.veil = sehVeil(T);
   // güvence: plan ne derse desin, ekranda ana sahne (kinetik) satırı çiziliyorsa sis kapalıdır; mekân ile kinetik yazı asla üst üste binmez
-  { const need = SEH.ana > .3 ? 1 : 0; SEH.ana = 0; SEH.anaV = SEH.snap ? need : clamp(SEH.anaV + (need ? 1 : -1) * dt * (need ? 7 : 2.5), 0, 1); if (SEH.anaV > SEH.veil) SEH.veil = SEH.anaV; }
+  { const need = SEH.ana > .3 && sehOut(T) > .999 ? 1 : 0; SEH.ana = 0; if (sehOut(T) < .999) SEH.anaV = 0;   // planlı açılışa (mekâna dönüş) karışmaz
+    SEH.anaV = SEH.snap ? need : clamp(SEH.anaV + (need ? 1 : -1) * dt * (need ? 7 : 2.5), 0, 1); if (SEH.anaV > SEH.veil) SEH.veil = SEH.anaV; }
   if (S.sehRenk && W.gok !== false) B3.bgCol = mixHex(sehTint(P.bg, '#9fd0ee', .9, dark ? .3 : .62), P.bg, SEH.veil);   // açık havada gökyüzü mavisi (ana sahne bölümünde tema rengine döner)
   SEH.fog.density = lerp(W.fogD, W.veilD || .022, Math.pow(SEH.veil, 1.5)); // ana sahne bölümünde sis perdesi
   { const k = sehSm((SEH.veil - .5) / .45); SEH.fog.density += .5 * k * k; }                              // perde kapanırken yakındaki nesneler de (kalabalık, insanlar, ağaçlar) tümüyle siste kaybolur
