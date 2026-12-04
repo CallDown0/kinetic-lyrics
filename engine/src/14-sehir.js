@@ -106,7 +106,7 @@ function sehBox(T3, w, h, d, tile, r){
 function sehTint(tone, col, k, kl){
   const H = h => { const r = parseInt(h.slice(1, 3), 16) / 255, g = parseInt(h.slice(3, 5), 16) / 255, b = parseInt(h.slice(5, 7), 16) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
     if (!d) return [0, 0, l]; const s = d / (1 - Math.abs(2 * l - 1)); let hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(hh * 60 + 360) % 360, s, l]; };
-  const A = H(tone), B = H(col), hh = B[1] < .04 ? A[0] : B[0], ss = clamp(B[1] * (.55 + .45 * k), 0, 1), l = clamp(lerp(A[2], B[2], kl || 0), 0, 1);
+  const A = H(tone), B = H(col), hh = B[1] < .04 ? A[0] : B[0], ss = clamp(B[1] * (.55 + .45 * k), 0, 1), l = clamp(lerp(A[2], B[2], kl || 0), .16, .72);   // çok açık ya da çok koyu temada renk kaybolmasın
   const c = (1 - Math.abs(2 * l - 1)) * ss, x = c * (1 - Math.abs((hh / 60) % 2 - 1)), m = l - c / 2, q = hh < 60 ? [c, x, 0] : hh < 120 ? [x, c, 0] : hh < 180 ? [0, c, x] : hh < 240 ? [0, x, c] : hh < 300 ? [x, 0, c] : [c, 0, x];
   const out = '#' + q.map(v => Math.round(clamp(v + m, 0, 1) * 255).toString(16).padStart(2, '0')).join('');
   return mixHex(tone, out, k);
@@ -417,7 +417,7 @@ function sehText(sf, l){
       if (out[out.length - 1].length && out.length < rows && run + x.wd / 2 > tot / rows * out.length) out.push([]);
       out[out.length - 1].push(x); run += x.wd + SP;
     }
-    const rw = out.map(r => r.reduce((q, x) => q + x.wd, 0) + SP * (r.length - 1)), sc = Math.min(sf.an === 'kayan' ? 1e9 : W0 / Math.max(...rw), sf.h / (out.length * LH));
+    const rw = out.map(r => r.reduce((q, x) => q + x.wd, 0) + SP * (r.length - 1)), sc = Math.min(W0 / Math.max(...rw), sf.h / (out.length * LH));   // her yüzeyde (kayan şeritler dahil) satır genişliğe de sığar
     if (!best || sc > best.sc * 1.04) best = {sc, out, rw};
   }
   const {sc, out, rw} = best, n = out.length; sf.rowW = rw[0] * sc;
@@ -467,7 +467,8 @@ function sehUpdate(T, dt, P){
   for (const q of W.mats){ let h = tn(q.kD, q.kL); const c = q.src || q; if (c.col && S.sehRenk) h = sehTint(h, c.col, c.ck, c.cl); if (q.mix) h = mixHex(h, q.mix[0] === 'ac' ? P.ac : P.fg, q.mix[1]); set(q.m, h); }
   SEH.veil = sehVeil(T);
   // güvence: plan ne derse desin, ekranda ana sahne (kinetik) satırı çiziliyorsa sis kapalıdır; mekân ile kinetik yazı asla üst üste binmez
-  { const need = SEH.ana > .3 ? 1 : 0; SEH.ana = 0; SEH.anaV = SEH.snap ? need : clamp(SEH.anaV + (need ? 1 : -1) * dt * (need ? 7 : 2.5), 0, 1); if (SEH.anaV > SEH.veil) SEH.veil = SEH.anaV; }
+  { const need = SEH.ana > .3 && sehOut(T) > .999 ? 1 : 0; SEH.ana = 0; if (sehOut(T) < .999) SEH.anaV = 0;   // planlı açılışa (mekâna dönüş) karışmaz
+    SEH.anaV = SEH.snap ? need : clamp(SEH.anaV + (need ? 1 : -1) * dt * (need ? 7 : 2.5), 0, 1); if (SEH.anaV > SEH.veil) SEH.veil = SEH.anaV; }
   if (S.sehRenk && W.gok !== false) B3.bgCol = mixHex(sehTint(P.bg, '#9fd0ee', .9, dark ? .3 : .62), P.bg, SEH.veil);   // açık havada gökyüzü mavisi (ana sahne bölümünde tema rengine döner)
   SEH.fog.density = lerp(W.fogD, W.veilD || .022, Math.pow(SEH.veil, 1.5)); // ana sahne bölümünde sis perdesi
   { const k = sehSm((SEH.veil - .5) / .45); SEH.fog.density += .5 * k * k; }                              // perde kapanırken yakındaki nesneler de (kalabalık, insanlar, ağaçlar) tümüyle siste kaybolur
