@@ -23,25 +23,36 @@ function dnSahil(T3, W){
   // dalgakıran duvarı (yazı yüzü kuma bakar), üstünde yürüyüş yolu ve alçak evler
   W.box(mDuvar, 3, 5, 520, -42, 2.5, 0); W.box(mKat, 120, 5, 520, -103.5, 2.5, 0); W.box(mKoyu, .14, .14, 520, -40.8, 6.1, 0);
   for (let z = -256; z < 256; z += 4) W.box(mKoyu, .12, 1.1, .12, -40.8, 5.55, z);
-  for (let z = -250; z < 250;){ const w = 10 + R() * 10, h = 6 + R() * 9, d = 12 + R() * 8; { const ex = -58 - d / 2 - R() * 4; W.box(mEv[R() < .5 ? 0 : 1], d, h, w, ex, 5 + h / 2, z + w / 2); { const n = Math.max(1, Math.floor(w / 4.2)); for (let k = 0; k < n; k++) for (let f = 0; f * 3.2 + 3.4 < h; f++) W.box(mKoyu, .14, 1.5, 1.3, ex + d / 2 + .02, 8.6 + f * 3.2, z + w / 2 + (k - (n - 1) / 2) * 3.6); W.box(mTahta, .14, 2.3, 1.3, ex + d / 2 + .02, 6.15, z + w / 2); } W.cati(mCatiS, d + .8, w + .8, 2.4 + R() * 2, ex, 5 + h, z + w / 2); } z += w + 1.5 + R() * 5; }
+  for (let z = -250; z < 250;){ const w = 10 + R() * 10, h = 6 + R() * 9, d = 12 + R() * 8; { const ex = -58 - d / 2 - R() * 4; W.box(mEv[R() < .5 ? 0 : 1], d, h, w, ex, 5 + h / 2, z + w / 2); { const n = Math.max(1, Math.floor(w / 4.2)); for (let k = 0; k < n; k++) for (let f = 0; f * 3.2 + 3.4 < h; f++) W.box(mKoyu, .14, 1.5, 1.3, ex + d / 2 + .02, 8.6 + f * 3.2, z + w / 2 + (k - (n - 1) / 2) * 3.6); W.box(mTahta, .14, 2.3, 1.3, ex + d / 2 + .02, 6.15, z + w / 2); } W.cati(mCatiS, d + .8, w + .8, 2.4 + R() * 2, ex, 5 + h, z + w / 2); W.box(mDuvar, .9, 2.2, .9, ex + (R() - .5) * d * .3, 5 + h + 1.1, z + w / 2 + (R() - .5) * w * .3); } z += w + 1.5 + R() * 5; }
   // büfe: tabelası kuma bakar
   W.box(mEv[1], 6, 3.4, 11, -22, 1.7, -112); W.box(mKoyu, 7.4, .3, 12.4, -21.6, 3.55, -112); W.box(mKoyu, .3, 2.4, 10.4, -18.9, 5, -112);
   for (const dz of [-4.6, 4.6]) W.box(mKoyu, .2, 1.4, .2, -18.9, 4, -112 + dz);
-  // şemsiyeler ve havlular (kum yazısının ve durakların çevresi boş)
+  const SC = [[W.M.kir(), W.M.ak()], [W.cm('#3e86b0'), W.M.ak()], [W.M.sari(), W.M.ak()], [W.cm('#e07b2a'), W.cm('#f3e2b8')]], HV = [W.cm('#3fa7a0'), W.cm('#e07b2a'), W.cm('#d0443c'), W.cm('#3e6fb0')];
+  // şemsiyeler ve şezlonglar (kum yazısının ve durakların çevresi boş)
   for (let i = 0; i < 60; i++){
     const x = -34 + R() * 50, z = -230 + R() * 460;
     if ((Math.abs(z + 44) < 30 && x > -34) || (Math.abs(z - 30) < 30 && x < 2) || (Math.abs(z + 112) < 16 && x < 8) || (Math.abs(z) < 9 && x > 6)) continue;
-    const m = mSems[Math.floor(R() * 3)], r = 1.9 + R() * .6;
-    W.put(m, new T3.ConeGeometry(r, .9, 10), x, 2.75, z); W.box(mKoyu, .1, 2.6, .1, x, 1.3, z);
-    W.box(mHavlu, 1, .05, 2, x + 1.4, .04, z + (R() - .5) * 2, R() * 3); if (R() < .6) W.box(mHavlu, 1, .05, 2, x - 1.5, .04, z + (R() - .5) * 2, R() * 3);
+    const sc = SC[Math.floor(R() * SC.length)], r = 1.9 + R() * .5;
+    W.M.semsiye(W.yap(x, 0, z, R() * 3), sc[0], sc[1], r);
+    W.M.sezlong(W.yap(x + 1.5, 0, z + (R() - .5), Math.PI + R() * .5 - .25), HV[Math.floor(R() * 4)]); if (R() < .6) W.M.sezlong(W.yap(x - 1.5, 0, z + (R() - .5), Math.PI + R() * .5 - .25), HV[Math.floor(R() * 4)]);
   }
+  { const g = W.M, FB = W.yap(90, 0, 0);                                                                // fener: ek şeritler, kapı, fener camı, korkuluk; iskele lambaları
+    FB.c(g.kir(), 3.03, 3.2, 3, 18, 0, 6.4, 0).c(g.kir(), 2.37, 2.55, 3, 18, 0, 18.4, 0).c(g.kir(), 2.74, 2.97, 3.04, 18, 0, 12.4, 0).b(g.tahta(), .3, 2, 1.1, -3.25, 3.4, 0, 0, 0).c(g.isik(), 1.74, 1.74, 1.7, 14, 0, 26.5, 0);
+    for (let i = 0; i < 12; i++) FB.b(g.koyu(), .08, 1, .08, Math.cos(i * Math.PI / 6) * 3.1, 25.3, Math.sin(i * Math.PI / 6) * 3.1, 0, 0); }
+  for (const x of [24, 48, 72]) W.M.lamba(W.yap(x, 1.55, -3.2, Math.PI / 2), 3.6, 1);
+  W.M.tente(W.yap(-18.15, 3.25, -112), W.M.kir(), W.M.ak(), 10.4, -1);                                    // büfenin tentesi, cankurtaran kulesi, kayıklar, şamandıralar, toplar
+  W.M.cankurtaran(W.yap(8, 0, 92, -Math.PI / 2));
+  W.M.kayik(W.yap(18, .2, -150, .4), W.M.kir()); W.M.kayik(W.yap(17, .2, 124, 2.6), W.cm('#3e86b0')); W.M.kayik(W.yap(40, -.5, 15, 1.3), W.M.ak());
+  for (const q of [[70, -60], [96, -130], [120, 40], [84, 96], [140, -20], [66, 170]]) W.M.samandira(W.yap(q[0], -.7, q[1]));
+  for (const q of [[-4, -150, '#d0443c'], [10, 70, '#e3b23c'], [-20, 160, '#3e86b0'], [4, -190, '#e07b2a']]) W.put(W.cm(q[2]), new T3.IcosahedronGeometry(.36, 1), q[0], .36, q[1]);
   // yelkenli: fenerin açığından kıyıya paralel geçer, yelkeni kıyıya bakar
   const boat = new T3.Group(); boat.position.set(106, 0, 190); W.grp.add(boat);
   W.mesh(mTahta, [[W.bx(4.2, 2.2, 9), at(0, .3, 2)], [W.kama(4.2, 2.2, 7, .06, -1, .75), at(0, .3, -6)], [W.kama(4.2, 2.2, 2.4, .65, 1, .4), at(0, .3, 7.7)]], boat);
   W.mesh(mKoyu, [[W.bx(1.6, 1, 2.6), at(-.2, 1.9, 5)], [W.bx(.3, 17, .3), at(.36, 9.6, 0)], [W.bx(.2, .2, 13.4), at(.36, 3.4, .6)]], boat);
   W.mesh(mYelken, [[W.bx(.08, 11.6, 12.6), at(.1, 9.6, .6)]], boat);
+  W.yap(boat).g(W.M.ak(), W.M.ucgen([[[.36, 17.6, -.3], [.36, 3.9, -.5], [.36, 4.1, -8.4]]])).b(W.M.kir(), 4.26, .32, 9, 0, 1, 2, 0, 0).g(W.M.kir(), W.M.ucgen([[[.36, 18.9, 0], [.36, 18.3, 0], [.36, 18.6, 1.1]]])).end();
   W.renk(mKum, '#d8bb7e', .85); W.renk(mSu, '#2f8fc0', .9, .2); W.renk(mTahta, '#9a6a42'); W.renk(mKoyu, '#39424f', .8); W.renk(mDuvar, '#a59d92', .6); W.renk(mKat, '#8d8779', .6); W.renk(mEv[0], '#e6d9c0', .8, .3); W.renk(mEv[1], '#d98f6a', .85, .3);
-  W.renk(mSems[0], '#d94f4f', .9, .3); W.renk(mSems[2], '#f0e6d0', .8, .4); W.renk(mHavlu, '#3fa7a0', .9, .3); W.renk(mYelken, '#f2ead8', .5); W.renk(mFener, '#e9e4da', .7, .4);
+  W.renk(mSems[0], '#d94f4f', .9, .3); W.renk(mSems[2], '#f0e6d0', .8, .4); W.renk(mHavlu, '#3fa7a0', .9, .3); W.renk(mYelken, '#f2ead8', .5); W.renk(mFener, '#eef0f2', .8, .9);
   { const mBulut = W.bulutM(); for (const p of [[220, 90, -200, 1.4], [300, 108, 60, 1.7], [200, 98, 260, 1.3], [-200, 110, -180, 1.4], [-220, 102, 160, 1.5], [60, 125, -380, 1.5], [120, 120, 380, 1.4]]) W.bulut(mBulut, p[0], p[1], p[2], p[3]); }
   { const H = W.halk(), mGovde = W.renk(W.mat(.3, .6, W.lp()), '#7a5a3c'), mYap = W.renk(W.mat(.13, .45, W.lp()), '#4f9a4a', .9, .25);
     for (let i = 0; i < 46; i++){ const x = -34 + R() * 50, z = -230 + R() * 460;
@@ -49,7 +60,8 @@ function dnSahil(T3, W){
       W.kisi(H, x, 0, z, R() * 6); }
     for (const x of [62, 63.2, 70, 78]) W.kisi(H, x, 1.55, (R() - .5) * 4, R() * 6);                              // iskelenin ucunda
     [[20, -200, 20, -70, 1.2], [21, 60, 21, 200, 1], [-46, -220, -46, 220, 1.3], [-48, 200, -48, -200, 1.1]].forEach((q, i) => W.yaya(H, q[0], q[0] < -40 ? 5 : 0, q[1], q[2], q[3], q[4], i * 53));
-    for (let z = -240; z <= 240; z += 30) W.agac(mGovde, mYap, -52, 5, z + R() * 6, .9 + R() * .4);                 // yürüyüş yolunda ağaçlar
+    for (let z = -240; z <= 240; z += 30) W.M.palmiye(W.yap(-52, 5, z + R() * 6, R() * 6), 1.5 + R() * .5);
+    for (const z of [-200, -170, -140, -85, -10, 75, 110, 150, 190]) W.M.palmiye(W.yap(-36 + R() * 3, 0, z, R() * 6), 1.3 + R() * .5);                 // yürüyüş yolunda ağaçlar
     for (let i = 0; i < 22; i++){ const z = (R() - .5) * 480; if (Math.abs(z) > 9) W.kaya(mDuvar, 23 + R() * 4, -.4, z, .6 + R() * 1.1); } }
   W.yuzey('kum', 'damga', [-8, .06, -44], DN_Z, DN_X, 26, 12, 3, 0, {a: [[-37, 31, -49], [-8, 0, -44]], b: [[-33, 27, -41], [-8, 0, -43]]}, {wp: 15, toz: mKum});
   W.yuzey('iskele', 'karaoke', [42, 1.6, 0], DN_X, DN_NZ, 30, 5.6, 2, .3, {a: [[32, 22, 26], [42, 1.5, 0]], b: [[48, 17, 21], [44, 1.5, 0]]}, {wp: 14});
@@ -73,6 +85,8 @@ function dnCarsi(T3, W){
   const mCatiC = W.renk(W.mat(.26, .4, W.lp()), '#b5553c');
   W.flat(mTas, 500, 420, 0, 0, 0);
   for (let z = -160; z <= 160; z += 2.4) W.flat(mDerz, 9, .06, 0, .02, z); for (const x of [-3, -1.5, 0, 1.5, 3]) W.flat(mDerz, .06, 320, x, .02, 0);
+  const KB = W.yap(0, 0, 0), UR = ['#d0443c', '#e07b2a', '#e3b23c', '#6aa84f', '#8e4a9e'], SG = [W.cm('#27456b'), W.cm('#7a3b2e'), W.cm('#2f5d50'), W.cm('#5a4a7a')],
+    TC = [[W.cm('#c9473f'), W.cm('#f0e2c4')], [W.cm('#2f7d6a'), W.cm('#f0e2c4')], [W.cm('#3e6fb0'), W.cm('#eef0f2')], [W.cm('#e3b23c'), W.cm('#f0e2c4')]];
   // dükkânlar: 8 m'lik parseller; zemin katta vitrin ve tente, üstte pencereli kat(lar)
   const ozel = {'1:20': 'tabela', '-1:23': 'kepenk', '1:9': 'tezgah', '1:10': 'tezgah2'};
   for (const sd of [-1, 1]) for (let i = 0; i < 40; i++){
@@ -85,19 +99,26 @@ function dnCarsi(T3, W){
     W.box(mVitrin, .1, 2.2, 5.4, x0 + sd * .5, 1.5, z);
     if (tag === 'tabela'){ W.box(mKoyu, .3, 2, 7, x0 - sd * .1, 4.7, z); continue; }
     if (tag === 'tezgah' || tag === 'tezgah2') continue;
-    const g = W.bx(2, .1, 6.8); g.rotateZ(sd * .34); W.put(mTente[Math.floor(R() * 4)], g, x0 - sd * .85, 3.3, z);   // tente
-    if (R() < .7){ const n = 1 + Math.floor(R() * 3); for (let k = 0; k < n; k++) W.box(mKasa, .9, .6, 1.2, x0 - sd * (.6 + R() * .5), .3 + (k > 1 ? .6 : 0), z - 2 + k * 1.5 * (k > 1 ? 0 : 1), R() * .3); }
+    { const tc = TC[Math.floor(R() * TC.length)]; W.M.tente(W.yap(x0 - sd * .85, 3.3, z), tc[0], tc[1], 6.8, sd); }   // çizgili tente, tabela, kapı
+    W.box(SG[Math.floor(R() * SG.length)], .14, .8, 5.2, x0 - sd * .08, 4.2, z); W.box(W.M.tahta(), .1, 2.3, .62, x0 + sd * .5, 1.15, z + 3.08);
+    if (R() < .75){ const n = 1 + Math.floor(R() * 3); for (let k = 0; k < n; k++) W.M.kasa(KB, UR[Math.floor(R() * UR.length)], x0 - sd * (.75 + R() * .4), k > 1 ? .5 : 0, z - 2 + (k > 1 ? 0 : k * 1.5), R() * .3); }
+    else if (R() < .5) W.M.fici(KB, x0 - sd * .9, 0, z + 2.2);
+    if (R() < .35) W.M.saksi(W.yap(x0 - sd * .7, 0, z - 3.25), 1);
   }
   // uzun tezgâh: iki parsel boyunca düz saçak, altında kasalar (saçağın alnı kayan yazı)
   W.box(mTente[0], 3, .14, 15.6, 3.1, 3.3, -80); W.box(mKoyu, .16, .8, 15.6, 1.68, 2.95, -80);
   for (const dz of [-7.5, 7.5]) W.box(mKoyu, .14, 3.3, .14, 1.75, 1.65, -80 + dz);
-  for (let k = 0; k < 9; k++) W.box(mKasa, 1.3, .7 + (k % 3) * .2, 1.4, 3.2, .35 + (k % 3) * .1, -86.6 + k * 1.65, R() * .2);
+  W.box(W.M.tahta(), 1.7, .1, 15, 3.2, .75, -80); for (const dz of [-7, 0, 7]) for (const dx of [-.7, .7]) W.box(W.M.tahta(), .1, .75, .1, 3.2 + dx, .37, -80 + dz);
+  for (let k = 0; k < 9; k++) W.M.kasa(KB, UR[k % 5], 3.2, .8, -86.6 + k * 1.65, 0);
   // sokağın üstünde ışık dizileri
   for (let z = -150; z <= 150; z += 12){ if (Math.abs(z + 40) < 8) continue; W.box(mKoyu, 9.2, .04, .04, 0, 6.6, z); for (let x = -4; x <= 4; x += 1) W.box(mIsik, .16, .2, .16, x, 6.46 - .1 * (4 - Math.abs(x)), z); }
+  for (let z = -144; z <= 150; z += 24) if (Math.abs(z + 40) > 10) W.M.flamalar(KB, 8.6, 6.3, z);                    // üçgen bayrak dizileri
   // el arabası: sokak boyunca ağır ağır gider gelir
   const cart = new T3.Group(); cart.position.set(-2.6, 0, 100); W.grp.add(cart);
   W.mesh(mKasa, [[W.bx(1.3, .6, 2.2), at(0, .9, 0)], [W.bx(1, .5, .9), at(0, 1.45, -.4)]], cart);
-  W.mesh(mKoyu, [[W.bx(.1, .7, .7), at(-.7, .35, .3)], [W.bx(.1, .7, .7), at(.7, .35, .3)], [W.bx(.06, .06, 1.4), at(-.45, 1.1, 1.7)], [W.bx(.06, .06, 1.4), at(.45, 1.1, 1.7)]], cart);
+  { const CB = W.yap(cart); for (const x of [-.74, .74]){ W.M.teker(CB, .4, .1, x, .4, .3); CB.b(W.M.tahta(), .06, .06, 1.5, x * .6, 1.1, 1.75, 0, 0).b(W.M.tahta(), .07, .6, .07, x * .6, .3, -.9, 0, 0); }
+    for (let i = 0; i < 8; i++) CB.g(W.cm(UR[i % 5], .4), new T3.IcosahedronGeometry(.2, 0), ((i % 2) - .5) * .5, 1.36, -.6 + (i >> 1) * .42);
+    CB.end(); }
   const bBez = W.banner([0, 7.5, -40], DN_X, DN_Y, 7.8, 3.5, mKumas, mKoyu, 'asagi');
   W.renk(mTas, '#a99e8e', .6); W.renk(mBina[0], '#dcb98e', .75); W.renk(mBina[1], '#c98d6b', .75); W.renk(mBina[2], '#b9a58f', .75); W.renk(mKoyu, '#39424f', .8); W.renk(mVitrin, '#6fa3b8');
   W.renk(mTente[0], '#c9473f', .9, .3); W.renk(mTente[2], '#f0e2c4', .8, .4); W.renk(mTente[3], '#2f7d6a', .9, .3); W.renk(mKumas, '#2f5f9e'); W.renk(mKepenk, '#5f8f8a'); W.renk(mKasa, '#b98a4f', .9, .2);
@@ -141,9 +162,11 @@ function dnGar(T3, W){
   // gar binası (hattın bittiği uç), saat, tamponlar
   W.put(mDuvar, W.tbox(38, 26, 6, 12), 0, 11.8, -153); W.put(mKoyu, new T3.CylinderGeometry(2.6, 2.6, .5, 28).rotateX(Math.PI / 2), 0, 17, -149.8); W.put(mPeron, new T3.CylinderGeometry(2.25, 2.25, .56, 28).rotateX(Math.PI / 2), 0, 17, -149.8);
   W.box(mKoyu, .14, 1.7, .1, 0, 17.8, -149.45); { const g = W.bx(.14, 1.2, .1); g.rotateZ(-1.9); W.put(mKoyu, g, .55, 16.8, -149.45); }
-  for (const s of [-1, 1]) W.box(mKoyu, 2.6, 1.6, 1.2, s * 9.4, -.3, -148);
-  // peron: direkler, banklar, asılı kalkış panosu
-  for (let z = -132; z <= 132; z += 24){ if (Math.abs(z - 36) < 14 || Math.abs(z + 60) < 6 || z === 84) continue; W.box(mCelik, .34, 6, .34, 0, 3, z); W.box(mCelik, 5, .16, .3, 0, 6, z); W.box(mKoyu, .5, .1, 2.8, 2.4, .5, z + 6); W.box(mKoyu, .5, .1, 2.8, -2.4, .5, z + 6); }
+  for (const s of [-1, 1]){ W.box(mKoyu, 2.6, 1.6, 1.2, s * 9.4, -.3, -148); for (const dx of [-.7, .7]) W.put(W.M.gri(), W.M.cyl(.3, .3, .4, 8, 'z'), s * 9.4 + dx, -.1, -147.3); }
+  const GB = W.yap(0, 0, 0), VR = ['#c23b33', '#3e6fb0', '#e3b23c', '#4f7a70'];
+  // peron: direkler, banklar, sarkıt lambalar, valizler, asılı kalkış panosu
+  for (let z = -132; z <= 132; z += 24){ if (Math.abs(z - 36) < 14 || Math.abs(z + 60) < 6 || z === 84) continue; W.box(mCelik, .34, 6, .34, 0, 3, z); W.box(mCelik, 5, .16, .3, 0, 6, z); W.M.bank(W.yap(2.2, 0, z + 6), 2.8); W.M.bank(W.yap(-2.2, 0, z + 6, Math.PI), 2.8); for (const sx of [-2.3, 2.3]) W.M.sarkit(GB, sx, 5.2, z, .5);
+    W.M.valiz(GB, VR[(z + 132) / 24 % 4 | 0], 3, 0, z + 8, .3); if (z % 48) W.M.valiz(GB, VR[(z + 156) / 24 % 4 | 0], -2.9, 0, z + 4.2, -.2); }
   W.box(mKoyu, 10, 4, .4, 0, 7.6, -60); for (const dx of [-4.2, 4.2]) W.box(mCelik, .1, 9.6, .1, dx, 14.4, -60);
   for (const z of [36 - 3.4, 36 + 3.4]) W.flat(mCizgi, 10, .12, 0, .03, z);
   // tren: lokomotif ve üç vagon, doğu hattına girer; yazı orta vagonun yanında
@@ -154,7 +177,15 @@ function dnGar(T3, W){
     for (const dz of [-21.4, 0, 21.4]) body.push([W.yamuk(3, .5, 20.4, .68, .98), at(0, 3.35, dz)]);
     body.push([W.kama(3, 4.1, 3.4, .5, -1, .3), at(0, 1.45, -49.8)]); cam.push([W.bx(1.8, .9, .1), at(0, 2.6, -51.1)]);
     W.mesh(mVagon, body, train); W.mesh(mCam, cam, train, false); W.mesh(mSerit, ser, train, false);
-    W.mesh(mKoyu, [[W.bx(2.4, .7, 84), at(0, -.75, -9)]], train, false); }
+    W.mesh(mKoyu, [[W.bx(2.4, .7, 84), at(0, -.75, -9)]], train, false);
+    const TB = W.yap(train); for (const dz of [-21.4, 0, 21.4]) for (const sx of [-1, 1]) for (const k of [-8.8, 8.8]) W.M.kapi(TB, sx * 1.525, 1.1, dz + k, 2.6);   // kapılar, farlar, pantograf
+    for (const sx of [-1, 1]){ TB.b(W.M.isik(), .3, .2, .06, sx * .45, .5, -51.52, 0, 0); const g = W.bx(.06, 1.5, .06, 0); g.rotateZ(sx * .7); TB.g(W.M.koyu(), g, sx * .45, 4.75, -40); }
+    TB.b(W.M.koyu(), 2, .06, .06, 0, 5.32, -40, 0, 0).b(W.M.koyu(), 1.2, .14, 1.6, 0, 4.25, -40, 0, 0);
+    TB.end(false); }
+  { const g = W.M, KB = W.yap(0, 0, 120);                                                                 // peron büfesi, otomat, hat sonu sinyali
+    KB.b(W.cm('#2f6f9a'), 2.4, 2.6, 3.6, 0, 1.3, 0, 0, .06).b(g.cam(), 2.44, .9, 3, 0, 1.75, 0, 0, 0).b(g.kir(), 3.4, .12, 4.4, 0, 2.68, 0, 0, .03);
+    for (let k = 0; k < 5; k++) for (const sx of [-1, 1]) KB.b(W.cm(VR[k % 4], .4), .05, .34, .28, sx * 1.24, 1.05, -1.2 + k * .6, 0, 0); }
+  W.M.otomat(W.yap(0, 0, -96), '#c23b33'); W.M.trafik(W.yap(5.6, 0, 138));
   W.box(mDuz, .16, 6.6, 20.6, -16.92, 5.2, -20);                                                         // duvardaki afiş panosu
   const bFlama = W.banner([0, 14.6, 96], DN_NX, DN_Y, 8.4, 6.4, mKumas, mKoyu, 'asagi');
   for (const dx of [-3.9, 3.9]) W.box(mCelik, .08, 9.4, .08, dx, 19.4, 96);
@@ -182,18 +213,25 @@ function dnSahne(T3, W){
   W.flat(mCim, 900, 900, 0, 0, 40);
   // sahne: platform, dört kule, çatı, arka dev ekran, yan ekranlar, hoparlör kuleleri, ışık köprüsü
   W.box(mSahne, 46, 2.4, 22, 0, 1.2, -11); W.box(mKoyu, 46.4, .5, 22.4, 0, .25, -11);
-  for (const x of [-22, 22]) for (const z of [-1, -21]) W.box(mCelik, 1.2, 19, 1.2, x, 11.9, z);
-  W.box(mCati, 48, .7, 24, 0, 21.6, -11); for (const z of [-1, -21]) W.box(mCelik, 45, 1.2, 1.2, 0, 20.6, z); for (const x of [-22, 22]) W.box(mCelik, 1.2, 1.2, 21, x, 20.6, -11);
+  const SB = W.yap(0, 0, 0);
+  for (const x of [-22, 22]) for (const z of [-1, -21]) W.M.kafes(W.yap(x, 2.4, z), 18.6);
+  W.box(mCati, 48, .7, 24, 0, 21.6, -11); for (const z of [-1, -21]) W.M.kiris(W.yap(0, 20.6, z), 44); for (const x of [-22, 22]) W.M.kiris(W.yap(x, 20.6, -11, Math.PI / 2), 20);
   W.box(mEkran, 26.6, 11.6, .6, 0, 10, -20.6);
   for (const s of [-1, 1]){ W.box(mEkran, 9, 12.4, .6, s * 29.6, 9.4, -2); for (const dx of [-3.6, 3.6]) W.box(mCelik, .5, 3.4, .5, s * 29.6 + dx, 1.7, -2.2);
-    for (let k = 0; k < 6; k++) W.box(mKoyu, 2.4, 1.3, 2, s * 19.4, 18.6 - k * 1.4, .6 - k * .12); }
-  for (let x = -18; x <= 18; x += 4){ W.box(mKoyu, .7, .9, .7, x, 19.6, -1); W.box(mIsik, .5, .16, .5, x, 19.1, -1); }
+    for (let k = 0; k < 6; k++) W.M.hoparlor(SB, 2.4, 1.3, 2, s * 19.4, 18.6 - k * 1.4, .6 - k * .12); }
+  for (let x = -18; x <= 18; x += 4) W.M.spot(SB, x, 19.5, -1);
   W.box(mEkran, 40, 1, .24, 0, 1.75, .12);                                                             // sahne önü ışıklı şerit
-  for (const x of [-15, -8, 8, 15]) W.box(mKoyu, 1.6, .8, 1.1, x, 2.8, -1.5);                         // sahne monitörleri (zemin yazısının önünde)
-  W.box(mKoyu, 5, 1, 2.6, 0, 2.9, -18); W.box(mKoyu, 4, .9, 2.2, -11, 2.85, -18); W.box(mKoyu, 4, .9, 2.2, 11, 2.85, -18); // arkada davul yükseltisi ve kabinler
+  for (const x of [-15, -8, 8, 15]) SB.g(W.M.koyu(), W.yamuk(1.6, .7, 1.1, 1, .5), x, 2.75, -1.5);
+  for (let x = -16; x <= 16; x += 4) W.M.hoparlor(SB, 2, 1.1, 1.2, x, .55, 1.3);                        // sahne önü bas kabinleri                         // sahne monitörleri (zemin yazısının önünde)
+  W.box(mKoyu, 5, 1, 2.6, 0, 2.9, -18); for (const sx of [-1, 1]) for (const k of [-1.1, 1.1]) W.M.hoparlor(SB, 2, 1.7, .9, sx * 11 + k, 3.25, -18);
+  W.M.davul(W.yap(0, 3.4, -18.2)); for (const q of [[0, -1.9], [-17, -7.2], [17, -7.2]]) W.M.mikrofon(SB, q[0], 2.4, q[1]);
+  SB.b(W.M.koyu(), 1.7, .12, .5, -9, 3.35, -2.2, 0, .03).b(W.M.gri(), .06, 1, .06, -9.6, 2.9, -2.2, 0, 0).b(W.M.gri(), .06, 1, .06, -8.4, 2.9, -2.2, 0, 0); // arkada davul yükseltisi ve kabinler
+  const CC = [[W.M.kir(), W.M.ak()], [W.M.sari(), W.M.ak()], [W.cm('#3e86b0'), W.M.ak()], [W.cm('#e07b2a'), W.cm('#f3e2b8')]];
   // ses kulesi (seyircinin ortasında) ve kenarda çadırlar
   W.box(mKoyu, 8, 1, 6, 0, 3.6, 58); for (const p of [[-3.6, 55.4], [3.6, 55.4], [-3.6, 60.6], [3.6, 60.6]]) W.box(mCelik, .4, 7.4, .4, p[0], 3.7, p[1]); W.box(mCati, 9, .3, 7, 0, 7.5, 58);
-  for (let i = 0; i < 14; i++){ const sd = i % 2 ? 1 : -1, z = 14 + (i >> 1) * 15 + R() * 4, x = sd * (58 + R() * 16); W.box(mCadir[i % 2], 7, 3, 7, x, 1.5, z, R() * .5); W.put(mCadir[(i + 1) % 2], new T3.ConeGeometry(5.6, 2.6, 4).rotateY(Math.PI / 4), x, 4.3, z); }
+  for (let i = 0; i < 14; i++){ const sd = i % 2 ? 1 : -1, z = 14 + (i >> 1) * 15 + R() * 4, x = sd * (58 + R() * 16); W.M.cadir(W.yap(x, 0, z, (sd > 0 ? -1 : 1) * Math.PI / 2 + (R() - .5) * .4), CC[i % 4][0], CC[i % 4][1]); }
+  W.M.bariyer(W.yap(0, 0, 9), 56);
+  for (let z = 16; z <= 126; z += 22) for (const sx of [-1, 1]) W.M.bayrak(W.yap(sx * 50, 0, z, sx > 0 ? Math.PI : 0), CC[(z / 22 | 0) % 4][0], 9);
   // seyirci: sahne önünden geriye seyrelen kalabalık (pankartın ve ses kulesinin çevresi boş)
   { const L = [[], [], [], [], []]; mInsan.push(W.renk(W.mat(.36, .1, W.lp()), '#e0b090', .9, .4)); for (const m of mInsan) m.flatShading = true;
     for (let i = 0; i < 2600; i++){
@@ -208,7 +246,7 @@ function dnSahne(T3, W){
   for (const dx of [-11.2, 11.2]) W.box(mCelik, .16, 9, .16, dx, 4.5, 40.6);
   const bPan = W.banner([0, 2.3, 40.5], DN_NX, [0, -1, 0], 22, 6.6, mKumas, null, 'yukari');
   // seyircinin üstünde gezen plaj topları
-  const toplar = [0, 1, 2, 3].map(i => { const m = W.mesh(mTop[i % 2], [[new T3.SphereGeometry(1.5 + (i % 2) * .5, 16, 10), at(0, 0, 0)]]); m.userData = {x: -26 + i * 17, z: 66 + i * 9, f: .7 + i * .17}; return m; });
+  const toplar = [0, 1, 2, 3].map(i => { const m = W.mesh(mTop[i % 2], [[new T3.IcosahedronGeometry(1.5 + (i % 2) * .5, 1), at(0, 0, 0)]]); m.userData = {x: -26 + i * 17, z: 66 + i * 9, f: .7 + i * .17}; return m; });
   W.renk(mCim, '#4f9a4a', .85); W.renk(mSahne, '#6a5646', .7); W.renk(mKoyu, '#39424f', .8); W.renk(mCelik, '#6b7480'); W.renk(mCati, '#39424f', .8); W.renk(mKumas, '#2f5f9e'); W.renk(mEkran, '#262b36', .6);
   W.renk(mInsan[0], '#3e6fb0', .9, .3); W.renk(mInsan[1], '#d0a040', .9, .3); W.renk(mInsan[2], '#c0503e', .9, .3); W.renk(mTop[0], '#d94f4f', .9, .3); W.renk(mCadir[0], '#e0b840', .9, .3); W.renk(mCadir[1], '#f0e6d0', .8, .4);
   { const mBulut = W.bulutM(); for (const p of [[-170, 95, -220, 1.4], [150, 110, -260, 1.6], [230, 100, 120, 1.3], [-240, 108, 160, 1.5], [0, 125, -380, 1.7], [60, 120, 330, 1.4]]) W.bulut(mBulut, p[0], p[1], p[2], p[3]); }

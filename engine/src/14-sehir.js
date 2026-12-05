@@ -239,6 +239,7 @@ function sehBuild(W){
     W.surf.push(sf); return sf;
   };
   W.tick = fn => W.ticks.push(fn);
+  sehModeller(T3, W);
   ({sehir: dnSehir, liman: dnLiman, stadyum: dnStadyum, otoyol: dnOtoyol, metro: dnMetro, sahil: dnSahil, carsi: dnCarsi, gar: dnGar, sahne: dnSahne})[W.k](T3, W);
   for (const q of W.mats){ const m = q.m; if (!m.userData.L.length) continue;
     const o = new T3.Mesh(sehMerge(T3, m.userData.L), m); o.castShadow = !m.userData.noCast; o.receiveShadow = true; grp.add(o); m.userData.L = []; }
