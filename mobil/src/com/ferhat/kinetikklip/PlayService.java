@@ -15,6 +15,11 @@ import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioPlaybackCaptureConfiguration;
 import android.media.AudioRecord;
+import android.media.MediaRecorder;
+import android.hardware.display.DisplayManager;
+import android.hardware.display.VirtualDisplay;
+import android.util.DisplayMetrics;
+import android.view.WindowManager;
 import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
 import android.os.Handler;
@@ -58,9 +63,50 @@ public class PlayService extends Service {
     private AudioRecord arec;
     private Thread capThread;
     private boolean capType;
+    /* Ekranın kendisi de kaydedilir (H.264 / MP4: her telefonda ve iPhone'da oynar). Kayıt recMark anında başlar. */
+    static volatile boolean scrOn, audOn;
+    private MediaRecorder scr;
+    private VirtualDisplay vd;
 
-    static void startCapture(Context c, int code, Intent data, File out) {
-        Intent i = new Intent(c, PlayService.class).setAction(A_CAPTURE).putExtra("code", code).putExtra("data", data).putExtra("out", out.getAbsolutePath());
+    private MediaRecorder makeRecorder(File out, int w, int h) throws Exception {
+        MediaRecorder r = Build.VERSION.SDK_INT >= 31 ? new MediaRecorder(this) : new MediaRecorder();
+        try {
+            r.setVideoSource(MediaRecorder.VideoSource.SURFACE);
+            r.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
+            r.setVideoEncoder(MediaRecorder.VideoEncoder.H264);
+            r.setVideoSize(w, h); r.setVideoFrameRate(30); r.setVideoEncodingBitRate(w >= 1000 ? 10000000 : 6000000);
+            r.setOutputFile(out.getAbsolutePath());
+            r.prepare();
+            return r;
+        } catch (Exception e) { try { r.release(); } catch (Throwable ignored) { } throw e; }
+    }
+
+    private void beginScreen(File out) throws Exception {
+        DisplayMetrics dm = new DisplayMetrics();
+        ((WindowManager) getSystemService(WINDOW_SERVICE)).getDefaultDisplay().getRealMetrics(dm);
+        Exception last = null;
+        for (int maxW : new int[]{1080, 720}) {
+            float k = Math.min(1f, (float) maxW / Math.min(dm.widthPixels, dm.heightPixels));
+            int w = Math.round(dm.widthPixels * k) & ~1, h = Math.round(dm.heightPixels * k) & ~1;
+            try {
+                out.delete(); scr = makeRecorder(out, w, h);
+                vd = proj.createVirtualDisplay("kinetik-klip", w, h, dm.densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, scr.getSurface(), null, null);
+                scrOn = true; return;
+            } catch (Exception e) { last = e; try { if (scr != null) scr.release(); } catch (Throwable ignored) { } scr = null; }
+        }
+        throw last;
+    }
+
+    /* kayıt tam şu an başlar: ekran kaydı ve ses aynı anda */
+    static void mark() {
+        PlayService p = self;
+        try { if (p != null && p.scr != null && scrOn) p.scr.start(); } catch (Throwable e) { scrOn = false; }
+        capArmed = true;
+    }
+
+    static void startCapture(Context c, int code, Intent data, File out, File video, boolean audio) {
+        Intent i = new Intent(c, PlayService.class).setAction(A_CAPTURE).putExtra("code", code).putExtra("data", data).putExtra("out", out.getAbsolutePath()).putExtra("audio", audio);
+        if (video != null) i.putExtra("video", video.getAbsolutePath());
         if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
     }
 
@@ -73,6 +119,11 @@ public class PlayService extends Service {
             proj = mpm.getMediaProjection(i.getIntExtra("code", 0), (Intent) i.getParcelableExtra("data"));
             if (proj == null) throw new IllegalStateException("izin yok");
             proj.registerCallback(new MediaProjection.Callback() { @Override public void onStop() { capRun = false; } }, new Handler(getMainLooper()));
+            scrOn = false; audOn = false; capArmed = false;
+            String vp = i.getStringExtra("video");
+            if (vp != null) { try { beginScreen(new File(vp)); } catch (Throwable e) { scrOn = false; } }
+            if (!i.getBooleanExtra("audio", true)) { if (!scrOn) throw new IllegalStateException("kayıt açılamadı"); MainActivity m0 = MainActivity.inst; if (m0 != null) m0.captureReady(true); return; }
+            try {
             AudioPlaybackCaptureConfiguration cfg = new AudioPlaybackCaptureConfiguration.Builder(proj)
                 .addMatchingUsage(AudioAttributes.USAGE_MEDIA).addMatchingUsage(AudioAttributes.USAGE_UNKNOWN).addMatchingUsage(AudioAttributes.USAGE_GAME).build();
             AudioFormat fmt = new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(CAP_RATE).setChannelMask(AudioFormat.CHANNEL_IN_STEREO).build();
@@ -94,6 +145,8 @@ public class PlayService extends Service {
                 }
             });
             capThread.start();
+            audOn = true;
+            } catch (Throwable e) { audOn = false; if (!scrOn) throw e; }   // ses açılamazsa ekran kaydı sessiz sürer
             ok = true;
         } catch (Throwable e) { endCapture(); }
         MainActivity m = MainActivity.inst; if (m != null) m.captureReady(ok);
@@ -102,6 +155,10 @@ public class PlayService extends Service {
     /* yakalamayı bitirir; ses dosyası kapanana dek bekler (çağıran arka plan iş parçacığıdır) */
     void endCapture() {
         capRun = false; capArmed = false;
+        try { if (scr != null) { try { if (scrOn) scr.stop(); } catch (Throwable ignored) { } scr.release(); } } catch (Throwable ignored) { }
+        scr = null; scrOn = false; audOn = false;
+        try { if (vd != null) vd.release(); } catch (Throwable ignored) { }
+        vd = null;
         try { if (capThread != null && capThread != Thread.currentThread()) capThread.join(2500); } catch (Throwable ignored) { }
         capThread = null;
         try { if (arec != null) { try { arec.stop(); } catch (Throwable ignored) { } arec.release(); } } catch (Throwable ignored) { }

@@ -254,6 +254,8 @@ public class MainActivity extends Activity {
 
     private File recDir() { File d = new File(getCacheDir(), "kayit"); d.mkdirs(); return d; }
     private File pcmFile() { return new File(recDir(), "ses.pcm"); }
+    private File scrFile() { return new File(recDir(), "ekran.mp4"); }
+    private boolean wantScreen, wantAudio = true;   // bu kayıtta ekranın kendisi de kaydedilecek mi; ses istenmiş mi
 
     private void saveBegin(String id, String name, String type) {
         try {
@@ -288,7 +290,7 @@ public class MainActivity extends Activity {
     }
 
     /* ses yakalama hazır (ya da olmadı): sayfaya haber ver */
-    void captureReady(boolean ok) { capOn = ok; String id = recId; recId = null; if (id != null) done(id, ok ? 200 : 0, ""); }
+    void captureReady(boolean ok) { capOn = ok && PlayService.audOn; String id = recId; recId = null; if (id != null) done(id, ok ? 200 : 0, ok ? (PlayService.scrOn ? "v" : "") + (PlayService.audOn ? "a" : "") : ""); }
 
     private void stopCapture() {
         capOn = false;
@@ -300,7 +302,7 @@ public class MainActivity extends Activity {
         super.onActivityResult(req, res, data);
         if (req != REQ_PROJ) return;
         if (res != RESULT_OK || data == null) { captureReady(false); return; }
-        try { pcmFile().delete(); PlayService.startCapture(this, res, data, pcmFile()); }
+        try { pcmFile().delete(); scrFile().delete(); PlayService.startCapture(this, res, data, pcmFile(), wantScreen ? scrFile() : null, wantAudio && granted(Manifest.permission.RECORD_AUDIO)); }
         catch (Throwable e) { captureReady(false); }
     }
 
@@ -388,7 +390,7 @@ public class MainActivity extends Activity {
         if (code == REQ_AUDIO) {
             if (ok) vizStart(); else { vizWanted = false; js("window.KKN&&window.KKN.audioState&&window.KKN.audioState(0)"); }
         } else if (code == REQ_REC_AUDIO) {
-            if (ok) askProjection(); else captureReady(false);
+            if (ok || wantScreen) askProjection(); else captureReady(false);
         } else if (code == REQ_STORE) {
             Runnable r = afterStore; afterStore = null;
             if (r != null) { if (ok) r.run(); else js("window.KKN&&window.KKN.storeDenied&&window.KKN.storeDenied()"); }
@@ -540,7 +542,7 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override public void run() {
                     if (Build.VERSION.SDK_INT < 29 || recId != null) { done(id, 0, ""); return; }
-                    recId = id;
+                    recId = id; wantScreen = false; wantAudio = true;
                     if (!granted(Manifest.permission.RECORD_AUDIO)) requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_REC_AUDIO);
                     else askProjection();
                 }
@@ -549,7 +551,45 @@ public class MainActivity extends Activity {
 
         /* Video kaydı tam şu an başladı: ses bu andan itibaren dosyaya yazılır */
         @JavascriptInterface
-        public void recMark() { PlayService.capArmed = true; }
+        public void recMark() { PlayService.mark(); }
+
+        /* Ekranın kendisini (ve istenirse müziği) kaydetmeye hazırlan: Android'in ekran kaydı izni istenir.
+           Sonuç KKN.done ile döner: 200 ve metinde "v" (ekran kaydediliyor), "a" (ses yakalanıyor); 0: olmadı. */
+        @JavascriptInterface
+        public void recScreen(final String id, final boolean audio) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    if (Build.VERSION.SDK_INT < 29 || recId != null) { done(id, 0, ""); return; }
+                    recId = id; wantScreen = true; wantAudio = audio;
+                    if (audio && !granted(Manifest.permission.RECORD_AUDIO)) requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_REC_AUDIO);
+                    else askProjection();
+                }
+            });
+        }
+
+        /* Ekran kaydını bitir, sesi ekle, galeriye kaydet. Sonuç: 200 ve "tutamak|sesli(0/1)" */
+        @JavascriptInterface
+        public void recFinish(final String id, final String name) {
+            io.execute(new Runnable() {
+                @Override public void run() {
+                    boolean hadAudio = capOn;
+                    stopCapture();
+                    File video = scrFile(), mixed = new File(recDir(), "ekran-sesli.mp4");
+                    try {
+                        if (video.length() < 2000) { done(id, 500, ""); return; }
+                        File fin = video; int withAudio = 0;
+                        if (hadAudio && pcmFile().length() > 20000) {
+                            try { mux(video, pcmFile(), mixed); if (mixed.length() > 2000) { fin = mixed; withAudio = 1; } } catch (Throwable ignored) { }
+                        }
+                        String h = "s" + (++saveSeq);
+                        Uri uri = publish(fin, name.replaceAll("[^A-Za-z0-9._-]", "_"), "video/mp4");
+                        synchronized (saveOut) { saveUri.put(h, uri); }
+                        done(id, 200, h + "|" + withAudio);
+                    } catch (Throwable e) { done(id, 500, ""); }
+                    finally { video.delete(); mixed.delete(); pcmFile().delete(); }
+                }
+            });
+        }
 
         /* Kayıt kaydedilmeden bitti: ses yakalamayı bırak */
         @JavascriptInterface

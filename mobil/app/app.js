@@ -377,51 +377,80 @@ function playList(items, i){
 // bir çerçevede): uygulama kabuğu telefonun çaldığı sesi Android'in ekran kaydı izniyle yakalar ve kayıt bitince videoyla
 // birleştirir. İzin verilmezse ya da cihaz desteklemiyorsa video sessiz kaydedilir. Kişisel kullanım içindir.
 let rec = null;
-async function recordClip(sec){
+const recAd = () => 'KinetikKlip-' + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '');
+const bekle = (fn, ms) => new Promise(res => { const t0 = performance.now(), f = () => { let ok = false; try { ok = fn(); } catch(e){} if (ok) res(true); else if (performance.now() - t0 > ms) res(false); else setTimeout(f, 40); }; f(); });
+// Şarkının a–b saniyeleri arası kaydedilir. Önce Android'in kendi ekran kaydı denenir (H.264 MP4: her telefonda ve iPhone'da oynar,
+// müzik de eklenir); izin verilmezse ya da cihaz desteklemiyorsa sayfanın tuvali kaydedilir (yedek yol, ses eklenemeyebilir).
+async function recordClip(a, b){
   if (rec || !cur || !yt) return;
-  const cvEl = $('cv'), bgEl = $('bg3');
-  const mime = window.MediaRecorder && cvEl.captureStream ? ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) : null;
-  if (!mime) return toast('Bu cihazda video kaydı desteklenmiyor.');
+  const dur = ytDur(); a = Math.max(0, +a || 0); b = +b || 0; if (dur) b = Math.min(b, dur - .4);
+  if (!(b - a >= 2)) return toast('Bitiş, başlangıçtan en az 2 saniye sonra olmalı.');
+  if (b - a > 300) b = a + 300;
   closeSheets();
-  let ses = false;
-  if (NV && NV.recAudio && APPS.recSes !== false){
+  let yerel = false, ses = false;
+  if (NV && NV.recScreen){
+    toast('Android ekran kaydı izni isteyecek; onayla.');
+    const r = await nativeDo(id => NV.recScreen(id, APPS.recSes !== false), 90000);
+    if (r.status === 200){ yerel = (r.text || '').includes('v'); ses = (r.text || '').includes('a'); }
+  } else if (NV && NV.recAudio && APPS.recSes !== false){
     toast('Müzik için Android ekran kaydı izni isteyecek; onayla.');
     ses = (await nativeDo(id => NV.recAudio(id), 90000)).status === 200;
-    if (!ses) toast('Ses alınamadı; video sessiz kaydedilecek.');
-    if (!cur){ if (ses) try { NV.recStop(); } catch(e){} return; }
   }
-  document.body.classList.add('rec');
+  const birak = () => { if (yerel || ses) try { NV.recStop(); } catch(e){} };
+  if (!cur) return birak();
+  const cvEl = $('cv'), bgEl = $('bg3');
+  const mime = yerel ? null : (window.MediaRecorder && cvEl.captureStream ? ['video/mp4;codecs=avc1.42E01F', 'video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) : null);
+  if (!yerel && !mime){ birak(); return toast('Bu cihazda video kaydı desteklenmiyor.'); }
+  rec = {stop: false, raf: 0, mr: null};
+  document.body.classList.add('rec'); $('toast').hidden = true; clearTimeout(toastT);
   window.KK.dpr = Math.min(2.5, Math.max(devicePixelRatio || 1, 2)); dispatchEvent(new Event('resize')); // kayıt boyunca tuval yüksek çözünürlükte
+  // başlangıcın biraz öncesine sar; çalar tam başlangıç anına gelince kayıt başlar (ses ve görüntü aynı anda)
+  try { yt.seekTo(Math.max(0, a - 1.6), true); yt.playVideo(); } catch(e){}
   await new Promise(r => setTimeout(r, 500));
-  try { if (yt.getPlayerState() !== 1) yt.playVideo(); } catch(e){}
-  const out = document.createElement('canvas'); out.width = cvEl.width & ~1; out.height = cvEl.height & ~1;
+  const hazir = await bekle(() => yt.getPlayerState() === 1 && yt.getCurrentTime() >= a - .04 && yt.getCurrentTime() < a + 3, 20000);
+  if (!rec || !cur || !hazir || rec.stop){ recEnd(); birak(); return toast('Kayıt başlatılamadı.'); }
+  const bitti = () => { let t = b; try { t = yt.getCurrentTime(); } catch(e){} return rec.stop || !cur || t >= b || t < a - 2 || performance.now() - w0 > (b - a) * 1600 + 8000; };
+  const w0 = performance.now();
+  if (yerel){
+    try { NV.recMark(); } catch(e){}
+    await bekle(bitti, 1e9);
+    const yarida = !cur; recEnd();
+    if (yarida){ birak(); return toast('Kayıt yarıda kesildi.'); }
+    toast('Video kaydediliyor…');
+    const r = await nativeDo(id => NV.recFinish(id, recAd() + '.mp4'), 240000), [h, sesli] = (r.text || '').split('|');
+    if (r.status === 200) toast((sesli !== '1' && APPS.recSes !== false ? 'Video sessiz kaydedildi (ses eklenemedi)' : 'Video kaydedildi') + ': Filmler › Kinetik Klip', 'Paylaş', () => { try { NV.share(h); } catch(e){} });
+    else toast('Video kaydedilemedi.');
+    return;
+  }
+  // yedek yol: sahne (3D arka plan + yazı tuvali) tek tuvalde birleştirilip kaydedilir; boyut standart ve çift sayıdır
+  const out = document.createElement('canvas'), k = Math.min(1, 720 / cvEl.width); out.width = Math.round(cvEl.width * k) & ~1; out.height = Math.round(cvEl.height * k) & ~1;
   const x = out.getContext('2d'), chunks = [];
   let mr;
-  try { mr = new MediaRecorder(out.captureStream(30), {mimeType: mime, videoBitsPerSecond: 8e6}); }
-  catch(e){ recEnd(); if (ses) try { NV.recStop(); } catch(_){} return toast('Video kaydı başlatılamadı.'); }
-  const t0 = performance.now(), zemin = getComputedStyle(document.documentElement).backgroundColor || '#0E0F12';
-  rec = {mr, raf: 0, sec};
+  try { mr = new MediaRecorder(out.captureStream(30), {mimeType: mime, videoBitsPerSecond: 6e6}); }
+  catch(e){ recEnd(); birak(); return toast('Video kaydı başlatılamadı.'); }
+  rec.mr = mr;
+  const zemin = getComputedStyle(document.documentElement).backgroundColor || '#0E0F12';
   const draw = () => {
     if (!rec) return;
     x.fillStyle = zemin; x.fillRect(0, 0, out.width, out.height);
     try { if (!bgEl.hidden) x.drawImage(bgEl, 0, 0, out.width, out.height); x.drawImage(cvEl, 0, 0, out.width, out.height); } catch(e){}
-    const left = sec - (performance.now() - t0) / 1000;
-    $('rect').textContent = 'Kaydediliyor · ' + Math.max(0, Math.ceil(left)) + ' sn';
-    if (left <= 0 || !cur){ try { mr.stop(); } catch(e){} return; }
+    let t = a; try { t = yt.getCurrentTime(); } catch(e){}
+    $('rect').textContent = 'Kaydediliyor · ' + Math.max(0, Math.ceil(b - t)) + ' sn';
+    if (bitti()){ try { mr.stop(); } catch(e){} return; }
     rec.raf = requestAnimationFrame(draw);
   };
   mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-  mr.onerror = () => { recEnd(); if (ses) try { NV.recStop(); } catch(_){} toast('Video kaydı yarıda kesildi.'); };
+  mr.onerror = () => { recEnd(); birak(); toast('Video kaydı yarıda kesildi.'); };
   mr.onstop = async () => {
     const blob = new Blob(chunks, {type: mime.split(';')[0]}); recEnd();
-    if (blob.size < 2000){ if (ses) try { NV.recStop(); } catch(_){} return toast('Video kaydedilemedi.'); }
+    if (blob.size < 2000){ birak(); return toast('Video kaydedilemedi.'); }
     window.KKApp.lastClip = blob;
-    const ad = 'KinetikKlip-' + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '') + (blob.type.includes('mp4') ? '.mp4' : '.webm');
+    const ad = recAd() + (blob.type.includes('mp4') ? '.mp4' : '.webm');
     if (!NV || !NV.saveBegin) return toast('Video hazır (' + (blob.size / 1048576).toFixed(1) + ' MB).');
     toast('Video kaydediliyor…');
     const r = await saveBlob(blob, ad);
     const [h, sesli] = (r.text || '').split('|');
-    if (r.status === 200) toast((ses && sesli !== '1' ? 'Video sessiz kaydedildi (ses eklenemedi)' : 'Video kaydedildi') + ': Filmler › Kinetik Klip', 'Paylaş', () => { try { NV.share(h); } catch(e){} });
+    if (r.status === 200) toast((ses && sesli !== '1' ? 'Video sessiz kaydedildi (ses eklenemedi)' : 'Video kaydedildi') + (blob.type.includes('mp4') ? '' : ' (WebM: bazı telefonlar oynatamaz)') + ': Filmler › Kinetik Klip', 'Paylaş', () => { try { NV.share(h); } catch(e){} });
     else toast(r.status === 403 ? 'Video kaydedilemedi: depolama izni verilmedi.' : 'Video kaydedilemedi.');
   };
   $('recbar').hidden = false; mr.start(1000); if (ses) try { NV.recMark(); } catch(e){} rec.raf = requestAnimationFrame(draw);
@@ -431,6 +460,8 @@ function recEnd(){
   rec = null; $('recbar').hidden = true; document.body.classList.remove('rec');
   window.KK.dpr = 0; dispatchEvent(new Event('resize')); wake();
 }
+// "1:05" ya da "65" → saniye
+const sureOku = v => { const p = String(v).trim().split(':').map(q => parseFloat(q.replace(',', '.'))); if (p.some(q => !isFinite(q))) return NaN; return p.length > 1 ? p[0] * 60 + p[1] : p[0]; };
 // dosya uygulama kabuğuna parça parça (base64) aktarılır
 async function saveBlob(blob, name){
   const b = await nativeDo(id => NV.saveBegin(id, name, blob.type), 15000);
@@ -559,15 +590,25 @@ function renderLib(){
   } else if (v.k === 'rec'){
     head('Video kaydet', {t: 'Vazgeç', fn: () => { closeSheets(); }});
     const sesVar = !!(NV && NV.recAudio);
-    note('Şarkının şu andan sonraki bölümü dikey video olarak kaydedilir.' + (sesVar ? ' Müzik de eklenir: bunun için Android her kayıtta ekran kaydı izni sorar.' : ' Bu cihazda video sessiz kaydedilir.') + ' Kayıt sırasında telefonu çevirme.');
+    note('Şarkının seçtiğin iki an arasındaki bölümü dikey video olarak kaydedilir. Android her kayıtta ekran kaydı izni sorar' + (sesVar ? '; müzik de eklenir.' : '.') + ' Kayıt sırasında ekran olduğu gibi kaydedilir: telefonu çevirme, bildirim çekmecesini açma. Erken bitirmek için ekrana dokun.');
     if (sesVar){
       const row = document.createElement('label'); row.className = 'set';
       const nm = document.createElement('span'); nm.textContent = 'Müziği de kaydet'; row.appendChild(nm);
       const inp = document.createElement('input'); inp.type = 'checkbox'; inp.id = 'rec-ses'; inp.checked = APPS.recSes !== false;
       inp.addEventListener('input', () => { APPS.recSes = inp.checked; appSave(); }); row.appendChild(inp); el.appendChild(row);
     }
+    let simdi = 0; try { simdi = yt.getCurrentTime() || 0; } catch(e){}
+    const alan = (ad, id, deger) => { const row = document.createElement('label'); row.className = 'set';
+      const nm = document.createElement('span'); nm.textContent = ad; row.appendChild(nm);
+      const inp = document.createElement('input'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.id = id; inp.value = fmt(deger); inp.setAttribute('aria-label', ad + ' (dakika:saniye)'); inp.style.cssText = 'width:84px;text-align:center';
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Şu an'; b.onclick = e => { e.preventDefault(); try { inp.value = fmt(yt.getCurrentTime() || 0); } catch(_){} };
+      row.appendChild(inp); row.appendChild(b); el.appendChild(row); return inp; };
+    const iA = alan('Başlangıç', 'rec-a', simdi), iB = alan('Bitiş', 'rec-b', Math.min(simdi + 30, Math.max(simdi + 2, ytDur() - .5 || simdi + 30)));
     const a = document.createElement('div'); a.className = 'acts';
-    [15, 30, 60].forEach(n => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n + ' saniye'; b.onclick = () => recordClip(n); a.appendChild(b); });
+    const kay = document.createElement('button'); kay.type = 'button'; kay.textContent = 'Bu aralığı kaydet';
+    kay.onclick = () => { const x = sureOku(iA.value), y = sureOku(iB.value); if (!isFinite(x) || !isFinite(y)) return toast('Süreyi dakika:saniye olarak yaz, örneğin 1:05.'); recordClip(x, y); };
+    a.appendChild(kay);
+    [15, 30, 60].forEach(n => { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Şu andan ' + n + ' sn'; b.onclick = () => { let t = 0; try { t = yt.getCurrentTime() || 0; } catch(e){} recordClip(t, t + n); }; a.appendChild(b); });
     el.appendChild(a);
   }
 }
@@ -645,7 +686,7 @@ addEventListener('DOMContentLoaded', () => {
   $('bq').onclick = () => { if ($('que').hidden){ renderQueue(); openSheet('que'); } else closeSheets(); };
   $('bs').onclick = () => { $('setp').hidden ? openSheet('setp') : closeSheets(); };
   $('bl').onclick = () => { if ($('lib').hidden){ libView = {k: 'root'}; renderLib(); openSheet('lib'); } else closeSheets(); };
-  $('recstop').onclick = () => { if (rec) try { rec.mr.stop(); } catch(e){} };
+  $('recstop').onclick = () => { if (rec) rec.stop = true; };
   $('bp').onclick = () => { if (!cur || !yt) return; wake(); try { yt.getPlayerState() === 1 ? yt.pauseVideo() : yt.playVideo(); } catch(e){} };
   $('bn').onclick = () => { wake(); next(false); };
   $('seek').addEventListener('input', () => { seeking = true; wake(); $('time').textContent = fmt(+$('seek').value) + ' / ' + fmt(ytDur()); });
@@ -653,7 +694,8 @@ addEventListener('DOMContentLoaded', () => {
   // sahneye dokunmak kontrolleri açar/kapatır; açık panel varsa önce onu kapatır
   document.addEventListener('click', e => {
     // panel dokunuşla yeniden çizildiyse dokunulan öğe artık sayfada değildir: sahneye dokunuş sayılmaz
-    if (rec || !e.target.isConnected || (e.target.closest && e.target.closest('.glass'))) return;
+    if (rec){ if (!(e.target.closest && e.target.closest('.glass'))) rec.stop = true; return; }   // kayıt sırasında ekrana dokunmak kaydı bitirir
+    if (!e.target.isConnected || (e.target.closest && e.target.closest('.glass'))) return;
     if (sheetOpen() || document.activeElement === $('q')){ closeSheets(); $('q').blur(); return; }
     if (document.body.classList.contains('ui-on') && cur && playing){ clearTimeout(hideT); document.body.classList.remove('ui-on'); } else wake();
   });
