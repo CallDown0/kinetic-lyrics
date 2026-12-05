@@ -289,6 +289,17 @@ public class MainActivity extends Activity {
         } catch (Exception e) { try { getContentResolver().delete(uri, null, null); } catch (Throwable ignored) { } throw e; }
     }
 
+    /* Dosyayı telefonun kendi oynatıcısıyla açmayı dener: açılıyorsa "genişlik x yükseklik, süre" döner, açılmıyorsa null */
+    private static String playable(File f) {
+        android.media.MediaPlayer mp = new android.media.MediaPlayer();
+        try {
+            mp.setDataSource(f.getAbsolutePath()); mp.prepare();
+            int d = mp.getDuration(), w = mp.getVideoWidth(), h = mp.getVideoHeight();
+            return d > 300 && w > 0 && h > 0 ? w + "x" + h + ", " + Math.round(d / 1000f) + " sn" : null;
+        } catch (Throwable e) { return null; }
+        finally { try { mp.release(); } catch (Throwable ignored) { } }
+    }
+
     /* ses yakalama hazır (ya da olmadı): sayfaya haber ver */
     void captureReady(boolean ok) { capOn = ok && PlayService.audOn; String id = recId; recId = null; if (id != null) done(id, ok ? 200 : 0, ok ? (PlayService.scrOn ? "v" : "") + (PlayService.audOn ? "a" : "") : ""); }
 
@@ -364,17 +375,19 @@ public class MainActivity extends Activity {
             mx.start();
             int cap = 4 * 1024 * 1024; try { cap = Math.max(cap, vf.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE)); } catch (Throwable ignored) { }
             ByteBuffer vb = ByteBuffer.allocate(cap); MediaCodec.BufferInfo vi = new MediaCodec.BufferInfo(); long first = -1;
-            for (;;) {
-                int n = ex.readSampleData(vb, 0); if (n < 0) break;
-                long t = ex.getSampleTime(); if (first < 0) first = t;
-                vi.set(0, n, Math.max(0, t - first), (ex.getSampleFlags() & MediaExtractor.SAMPLE_FLAG_SYNC) != 0 ? MediaCodec.BUFFER_FLAG_KEY_FRAME : 0);
-                mx.writeSampleData(vOut, vb, vi); ex.advance();
-            }
-            MediaCodec.BufferInfo ai = new MediaCodec.BufferInfo();
-            for (int k = 0; k < aData.size(); k++) {
-                byte[] d = aData.get(k); long[] m = aMeta.get(k);
-                ai.set(0, d.length, m[0], (int) m[1] & ~MediaCodec.BUFFER_FLAG_END_OF_STREAM);
-                mx.writeSampleData(aTrack, ByteBuffer.wrap(d), ai);
+            MediaCodec.BufferInfo ai = new MediaCodec.BufferInfo(); int k = 0; boolean vEnd = false;
+            while (!vEnd || k < aData.size()) {   // ses ve görüntü örnekleri zaman sırasıyla iç içe yazılır (her oynatıcı sorunsuz açsın)
+                long vt2 = Long.MAX_VALUE; int n = -1;
+                if (!vEnd) { n = ex.readSampleData(vb, 0); if (n < 0) vEnd = true; else { long t = ex.getSampleTime(); if (first < 0) first = t; vt2 = Math.max(0, t - first); } }
+                long at2 = k < aData.size() ? aMeta.get(k)[0] : Long.MAX_VALUE;
+                if (!vEnd && vt2 <= at2) {
+                    vi.set(0, n, vt2, (ex.getSampleFlags() & MediaExtractor.SAMPLE_FLAG_SYNC) != 0 ? MediaCodec.BUFFER_FLAG_KEY_FRAME : 0);
+                    mx.writeSampleData(vOut, vb, vi); ex.advance();
+                } else if (k < aData.size()) {
+                    byte[] d = aData.get(k); long[] m = aMeta.get(k); k++;
+                    ai.set(0, d.length, m[0], (int) m[1] & ~MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+                    mx.writeSampleData(aTrack, ByteBuffer.wrap(d), ai);
+                }
             }
             mx.stop();
         } finally {
@@ -526,9 +539,10 @@ public class MainActivity extends Activity {
                         if (hadAudio && info[1].contains("mp4") && pcmFile().length() > 20000) {
                             try { mux(video, pcmFile(), mixed); if (mixed.length() > 2000) { fin = mixed; withAudio = 1; } } catch (Throwable ignored) { }   // birleştirilemezse video sessiz kaydedilir
                         }
+                        String pi = playable(fin); if (pi == null && fin == mixed) { fin = video; withAudio = 0; pi = playable(video); }
                         Uri uri = publish(fin, info[0], info[1]);
                         synchronized (saveOut) { saveUri.put(h, uri); }
-                        done(id, 200, h + "|" + withAudio);
+                        done(id, 200, h + "|" + withAudio + "|" + (pi == null ? "x" : pi));
                     } catch (Throwable e) { done(id, 500, ""); }
                     finally { video.delete(); mixed.delete(); pcmFile().delete(); }
                 }
@@ -559,13 +573,17 @@ public class MainActivity extends Activity {
         public void recScreen(final String id, final boolean audio) {
             runOnUiThread(new Runnable() {
                 @Override public void run() {
-                    if (Build.VERSION.SDK_INT < 29 || recId != null) { done(id, 0, ""); return; }
-                    recId = id; wantScreen = true; wantAudio = audio;
-                    if (audio && !granted(Manifest.permission.RECORD_AUDIO)) requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_REC_AUDIO);
+                    if (recId != null) { done(id, 0, "önceki istek sürüyor"); return; }
+                    recId = id; wantScreen = true; wantAudio = audio && Build.VERSION.SDK_INT >= 29;
+                    if (wantAudio && !granted(Manifest.permission.RECORD_AUDIO)) requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_REC_AUDIO);
                     else askProjection();
                 }
             });
         }
+
+        /* Sorun bildirirken işe yarar: telefonun modeli ve Android sürümü */
+        @JavascriptInterface
+        public String cihaz() { return Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE; }
 
         /* Ekran kaydını bitir, sesi ekle, galeriye kaydet. Sonuç: 200 ve "tutamak|sesli(0/1)" */
         @JavascriptInterface
@@ -576,16 +594,18 @@ public class MainActivity extends Activity {
                     stopCapture();
                     File video = scrFile(), mixed = new File(recDir(), "ekran-sesli.mp4");
                     try {
-                        if (video.length() < 2000) { done(id, 500, ""); return; }
+                        if (video.length() < 2000 || !PlayService.scrDone) { done(id, 500, "ekran kaydı boş kaldı"); return; }
+                        String info = playable(video);
+                        if (info == null) { done(id, 500, "kaydedilen dosya telefonda açılamadı"); return; }
                         File fin = video; int withAudio = 0;
                         if (hadAudio && pcmFile().length() > 20000) {
-                            try { mux(video, pcmFile(), mixed); if (mixed.length() > 2000) { fin = mixed; withAudio = 1; } } catch (Throwable ignored) { }
+                            try { mux(video, pcmFile(), mixed); String i2 = mixed.length() > 2000 ? playable(mixed) : null; if (i2 != null) { fin = mixed; withAudio = 1; info = i2; } } catch (Throwable ignored) { }   // sesli dosya açılmıyorsa sessiz olan kaydedilir
                         }
                         String h = "s" + (++saveSeq);
                         Uri uri = publish(fin, name.replaceAll("[^A-Za-z0-9._-]", "_"), "video/mp4");
                         synchronized (saveOut) { saveUri.put(h, uri); }
-                        done(id, 200, h + "|" + withAudio);
-                    } catch (Throwable e) { done(id, 500, ""); }
+                        done(id, 200, h + "|" + withAudio + "|" + info);
+                    } catch (Throwable e) { done(id, 500, String.valueOf(e.getMessage())); }
                     finally { video.delete(); mixed.delete(); pcmFile().delete(); }
                 }
             });

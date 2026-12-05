@@ -64,7 +64,7 @@ public class PlayService extends Service {
     private Thread capThread;
     private boolean capType;
     /* Ekranın kendisi de kaydedilir (H.264 / MP4: her telefonda ve iPhone'da oynar). Kayıt recMark anında başlar. */
-    static volatile boolean scrOn, audOn;
+    static volatile boolean scrOn, audOn, scrDone;   // scrDone: son ekran kaydı düzgün kapandı
     private MediaRecorder scr;
     private VirtualDisplay vd;
 
@@ -113,7 +113,6 @@ public class PlayService extends Service {
     private void beginCapture(Intent i) {
         boolean ok = false;
         try {
-            if (Build.VERSION.SDK_INT < 29) throw new IllegalStateException("eski Android");
             capType = true; show();   // izin: hizmet "ekran yansıtma" türüyle ön planda olmalı
             MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
             proj = mpm.getMediaProjection(i.getIntExtra("code", 0), (Intent) i.getParcelableExtra("data"));
@@ -124,6 +123,7 @@ public class PlayService extends Service {
             if (vp != null) { try { beginScreen(new File(vp)); } catch (Throwable e) { scrOn = false; } }
             if (!i.getBooleanExtra("audio", true)) { if (!scrOn) throw new IllegalStateException("kayıt açılamadı"); MainActivity m0 = MainActivity.inst; if (m0 != null) m0.captureReady(true); return; }
             try {
+            if (Build.VERSION.SDK_INT < 29) throw new IllegalStateException("eski Android: ses yakalanamaz");
             AudioPlaybackCaptureConfiguration cfg = new AudioPlaybackCaptureConfiguration.Builder(proj)
                 .addMatchingUsage(AudioAttributes.USAGE_MEDIA).addMatchingUsage(AudioAttributes.USAGE_UNKNOWN).addMatchingUsage(AudioAttributes.USAGE_GAME).build();
             AudioFormat fmt = new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(CAP_RATE).setChannelMask(AudioFormat.CHANNEL_IN_STEREO).build();
@@ -155,7 +155,8 @@ public class PlayService extends Service {
     /* yakalamayı bitirir; ses dosyası kapanana dek bekler (çağıran arka plan iş parçacığıdır) */
     void endCapture() {
         capRun = false; capArmed = false;
-        try { if (scr != null) { try { if (scrOn) scr.stop(); } catch (Throwable ignored) { } scr.release(); } } catch (Throwable ignored) { }
+        if (scr != null) scrDone = false;
+        try { if (scr != null) { try { if (scrOn) { scr.stop(); scrDone = true; } } catch (Throwable ignored) { } scr.release(); } } catch (Throwable ignored) { }
         scr = null; scrOn = false; audOn = false;
         try { if (vd != null) vd.release(); } catch (Throwable ignored) { }
         vd = null;

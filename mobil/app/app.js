@@ -392,6 +392,7 @@ async function recordClip(a, b){
     toast('Android ekran kaydı izni isteyecek; onayla.');
     const r = await nativeDo(id => NV.recScreen(id, APPS.recSes !== false), 90000);
     if (r.status === 200){ yerel = (r.text || '').includes('v'); ses = (r.text || '').includes('a'); }
+    if (!yerel){ toast('Ekran kaydı başlatılamadı; yedek yöntemle kaydedilecek (dosya bazı telefonlarda oynamayabilir).'); await new Promise(q => setTimeout(q, 2600)); }
   } else if (NV && NV.recAudio && APPS.recSes !== false){
     toast('Müzik için Android ekran kaydı izni isteyecek; onayla.');
     ses = (await nativeDo(id => NV.recAudio(id), 90000)).status === 200;
@@ -417,9 +418,10 @@ async function recordClip(a, b){
     const yarida = !cur; recEnd();
     if (yarida){ birak(); return toast('Kayıt yarıda kesildi.'); }
     toast('Video kaydediliyor…');
-    const r = await nativeDo(id => NV.recFinish(id, recAd() + '.mp4'), 240000), [h, sesli] = (r.text || '').split('|');
-    if (r.status === 200) toast((sesli !== '1' && APPS.recSes !== false ? 'Video sessiz kaydedildi (ses eklenemedi)' : 'Video kaydedildi') + ': Filmler › Kinetik Klip', 'Paylaş', () => { try { NV.share(h); } catch(e){} });
-    else toast('Video kaydedilemedi.');
+    const r = await nativeDo(id => NV.recFinish(id, recAd() + '.mp4'), 240000), [h, sesli, bilgi] = (r.text || '').split('|');
+    APPS.sonKayit = 'ekran kaydı · ' + r.status + ' · ' + (r.text || ''); appSave();
+    if (r.status === 200) toast((sesli !== '1' && APPS.recSes !== false ? 'Video sessiz kaydedildi (ses eklenemedi)' : 'Video kaydedildi') + ' · MP4, ' + (bilgi || '') + ': Filmler › Kinetik Klip', 'Paylaş', () => { try { NV.share(h); } catch(e){} });
+    else toast('Video kaydedilemedi' + (r.text ? ': ' + r.text : '.'));
     return;
   }
   // yedek yol: sahne (3D arka plan + yazı tuvali) tek tuvalde birleştirilip kaydedilir; boyut standart ve çift sayıdır
@@ -449,8 +451,9 @@ async function recordClip(a, b){
     if (!NV || !NV.saveBegin) return toast('Video hazır (' + (blob.size / 1048576).toFixed(1) + ' MB).');
     toast('Video kaydediliyor…');
     const r = await saveBlob(blob, ad);
-    const [h, sesli] = (r.text || '').split('|');
-    if (r.status === 200) toast((ses && sesli !== '1' ? 'Video sessiz kaydedildi (ses eklenemedi)' : 'Video kaydedildi') + (blob.type.includes('mp4') ? '' : ' (WebM: bazı telefonlar oynatamaz)') + ': Filmler › Kinetik Klip', 'Paylaş', () => { try { NV.share(h); } catch(e){} });
+    const [h, sesli, bilgi] = (r.text || '').split('|');
+    APPS.sonKayit = 'yedek yöntem (' + mime + ') · ' + r.status + ' · ' + (r.text || ''); appSave();
+    if (r.status === 200) toast((ses && sesli !== '1' ? 'Video sessiz kaydedildi (ses eklenemedi)' : 'Video kaydedildi') + ' · yedek yöntem, ' + (blob.type.includes('mp4') ? 'MP4' : 'WebM') + (bilgi === 'x' ? ', bu telefon dosyayı açamıyor' : bilgi ? ', ' + bilgi : '') + ': Filmler › Kinetik Klip', 'Paylaş', () => { try { NV.share(h); } catch(e){} });
     else toast(r.status === 403 ? 'Video kaydedilemedi: depolama izni verilmedi.' : 'Video kaydedilemedi.');
   };
   $('recbar').hidden = false; mr.start(1000); if (ses) try { NV.recMark(); } catch(e){} rec.raf = requestAnimationFrame(draw);
@@ -484,7 +487,7 @@ let toastT, hideT, seeking = false;
 function toast(m, label, fn){
   const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT);
   if (label){ const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => { t.hidden = true; fn(); }; t.appendChild(b); }
-  toastT = setTimeout(() => { t.hidden = true; }, label ? 9000 : 4200);
+  toastT = setTimeout(() => { t.hidden = true; }, label ? 15000 : 4200);
 }
 const SHEETS = ['res', 'que', 'lib', 'setp'];
 const sheetOpen = () => SHEETS.some(s => !$(s).hidden);
@@ -597,6 +600,7 @@ function renderLib(){
       const inp = document.createElement('input'); inp.type = 'checkbox'; inp.id = 'rec-ses'; inp.checked = APPS.recSes !== false;
       inp.addEventListener('input', () => { APPS.recSes = inp.checked; appSave(); }); row.appendChild(inp); el.appendChild(row);
     }
+    if (APPS.sonKayit){ let c = ''; try { c = NV && NV.cihaz ? ' · ' + NV.cihaz() : ''; } catch(e){} note('Son kayıt: ' + APPS.sonKayit + c); }
     let simdi = 0; try { simdi = yt.getCurrentTime() || 0; } catch(e){}
     const alan = (ad, id, deger) => { const row = document.createElement('label'); row.className = 'set';
       const nm = document.createElement('span'); nm.textContent = ad; row.appendChild(nm);
