@@ -80,6 +80,8 @@ function render(T, dt){
     let ba = Math.max(POSTER, back === 0 ? 1 : Math.max(VH > VW * 1.1 ? .22 : 0, 1 - clamp((T - cb.t0) / 1, 0, 1)));
     // karışık düzen: mekâna dönülürken ana sahnenin yazısı sis açıldıkça söner
     if (SEH.cur && !STYLES[b.style].city) ba *= sehOut(T);
+    // mekân açıkken kinetik stille kurulmuş satır kalmışsa (3D katman geç hazır olduysa, ekran kartı bağlamı gidip geldiyse) satırlar mekân stiliyle yeniden kurulur
+    if (SEH.cur && !STYLES[b.style].city && sehirOn() && sehIsPlace(b.li)){ blocks = []; LS = {heading: 0, prevRot: 0}; prevStyle = ''; break; }
     if (SEH.cur && !STYLES[b.style].city && back === 0 && ba > SEH.ana) SEH.ana = ba; // güvence: ana sahne satırı ekrandaysa mekân sisin ardında kalır (bkz. sehUpdate)
     if (ba < .01) continue;
     const Pb = back === 0 ? Pd : (TH.perLine ? pal(b.li) : P);

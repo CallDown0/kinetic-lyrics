@@ -3177,7 +3177,7 @@ function fxUpdate(T, dt){
   B3.noise.blendMode.opacity.value = .12 * a; B3.vig.darkness = .5 * a;
   if (B3.scr){
     const U = B3.scr.uniforms, sm = (k, tg, sp) => { const u = U.get(k); u.value += (tg - u.value) * Math.min(1, dt * sp); return u.value; };
-    const dOn = S.distort && !REDUCED;
+    const dOn = S.distort && !REDUCED && !SEH.cur;   // mekân sahnesinde ekran bükülmez (kaleydoskop, yırtılma ve bas dalgası orada aynalanma hatası gibi görünüyor)
     // glitch: büyük düşüşten sonraki 0.35 sn; kaleydoskop: nakarata girişin ilk 0.5 sn'si (yarım sinüs); bas dalgası: güçlü basta
     let gl = 0, kal = 0;
     const drS = L.drops.length ? L.drops[L.drops.length - 1] : null;
@@ -3319,6 +3319,8 @@ function render(T, dt){
     let ba = Math.max(POSTER, back === 0 ? 1 : Math.max(VH > VW * 1.1 ? .22 : 0, 1 - clamp((T - cb.t0) / 1, 0, 1)));
     // karışık düzen: mekâna dönülürken ana sahnenin yazısı sis açıldıkça söner
     if (SEH.cur && !STYLES[b.style].city) ba *= sehOut(T);
+    // mekân açıkken kinetik stille kurulmuş satır kalmışsa (3D katman geç hazır olduysa, ekran kartı bağlamı gidip geldiyse) satırlar mekân stiliyle yeniden kurulur
+    if (SEH.cur && !STYLES[b.style].city && sehirOn() && sehIsPlace(b.li)){ blocks = []; LS = {heading: 0, prevRot: 0}; prevStyle = ''; break; }
     if (SEH.cur && !STYLES[b.style].city && back === 0 && ba > SEH.ana) SEH.ana = ba; // güvence: ana sahne satırı ekrandaysa mekân sisin ardında kalır (bkz. sehUpdate)
     if (ba < .01) continue;
     const Pb = back === 0 ? Pd : (TH.perLine ? pal(b.li) : P);
@@ -5533,7 +5535,7 @@ window.wallpaperPropertyListener = {
     if (p.kelimekarma) S.wordMix = !!p.kelimekarma.value;
     if (p.dizilis) S.layout = p.dizilis.value || 'oto';
     if (p.mekanrenk) S.sehRenk = !!p.mekanrenk.value; // mekânlarda doğal renkler (kapalıyken tek renk tonları)
-    if (p.mekankarma){ S.sehMix = !!p.mekankarma.value; lay = true; } // mekân sahnelerinde satırların bir kısmı ana sahnede (varsayılan kapalı; ayar listesinden kaldırıldı)
+    // mekankarma (mekân ↔ ana sahne karışık düzeni) kaldırıldı: eski kayıtlı ayar gelse de yok sayılır
     if (p.saat){ S.clock = !!p.saat.value; if (mode === 'idle') setMode('idle'); }
     if (p.fare) S.mouse = !!p.fare.value;
     if (p.cikis){ S.exit = p.cikis.value || 'oto'; lay = true; }
