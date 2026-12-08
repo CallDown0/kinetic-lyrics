@@ -236,6 +236,7 @@ function sehBuild(W){
       mm.userData.L = []; W.mats.push({m: mm, kD: q.kD, kL: q.kL, mix: q.mix, src: q});
       const gm = new T3.PlaneGeometry(w * 1.06, h * 1.1), uv = gm.attributes.uv, tl = clamp(h * .4, 1.5, 4), rx = w / tl, ry = h / tl; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * rx, uv.getY(i) * ry);
       const pl = new T3.Mesh(gm, mm); pl.position.z = .1; pl.renderOrder = 3; pl.receiveShadow = true; gq.add(pl); sf.toz = pl; }
+    sf.tur = o.tur || SEH_TUR[W.k + ':' + k] || ''; if (sf.tur === 'tabela3b') sf.an = 'yanson';   // 'tabela3b': kabartma (3B) harfli dükkân tabelası, 'reklam': afiş/pano reklam yazısı, 'kagit': kâğıda yazar gibi
     W.surf.push(sf); return sf;
   };
   W.tick = fn => W.ticks.push(fn);
@@ -407,9 +408,11 @@ function sehCam(W, T){
 
 // yüzeyin yazısı: kelimeler alana en büyük sığacak sayıda satıra bölünür; her kelime ayrı yazı nesnesi (rengi ve saydamlığı ayrı)
 function sehText(sf, l){
-  for (const o of sf.ts){ sf.grp.remove(o.m); o.m.dispose(); }
-  sf.ts = []; if (!l) return;
-  const font = fontStr(false); g.font = font;
+  for (const o of sf.ts){ sf.grp.remove(o.m); o.m.dispose(); if (o.dp) for (const d of o.dp){ sf.grp.remove(d); d.dispose(); } }
+  sf.ts = []; if (!l){ if (sf.bar){ sf.grp.remove(sf.bar); sf.bar.geometry.dispose(); sf.bar = null; } if (sf.nb){ sf.grp.remove(sf.nb); sf.nb.geometry.dispose(); sf.nb = null; } return; }
+  if (sf.bar){ sf.grp.remove(sf.bar); sf.bar.geometry.dispose(); sf.bar = null; }
+  if (sf.nb){ sf.grp.remove(sf.nb); sf.nb.geometry.dispose(); sf.nb = null; }
+  const font = sehFontOf(sf); g.font = font;
   const ws = l.lw.map(w => ({w, wd: Math.max(1, g.measureText(w.text).width)})), SP = 26, LH = 96, [fa] = fbMet(font), W0 = sf.lw * .9;   // kenarlarda pay kalır
   let best = null;
   for (let rows = 1; rows <= Math.min(sf.rows, ws.length); rows++){ // kayan yazı tek satırdır: genişliğe değil yüksekliğe sığar, taşan kısım kayar
@@ -422,6 +425,10 @@ function sehText(sf, l){
     if (!best || sc > best.sc * 1.04) best = {sc, out, rw};
   }
   const {sc, out, rw} = best, n = out.length; sf.rowW = rw[0] * sc;
+  if (sf.tur === 'reklam'){   // reklam yazısı: altında söylendikçe uzayan vurgu çizgisi
+    const T3 = window.THREE, bw = Math.max(...rw) * sc, bh = Math.max(.04, 100 * sc * .07), gm = new T3.PlaneGeometry(bw, bh); gm.translate(bw / 2, 0, 0);
+    sf.bar = new T3.Mesh(gm, new T3.MeshBasicMaterial({transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6})); sf.bar.renderOrder = 2;
+    sf.bar.position.set(-bw / 2, -n / 2 * LH * sc - bh * .2, .06); sf.grp.add(sf.bar); }
   out.forEach((r, k) => {
     let x = -rw[k] * sc / 2; const cy = ((n - 1) / 2 - k) * LH * sc, base = cy - fa * sc * .36;
     for (const o of r){
@@ -430,16 +437,25 @@ function sehText(sf, l){
       t.material = SEH.tm; t.color = new window.THREE.Color(1, 1, 1); t.frustumCulled = false; t.renderOrder = 2; t.fillOpacity = 0;
       t.position.set(x, base, .06); t.sync(); sf.grp.add(t);
       // top / bot: satırın üst ve alt kenarının yüzeyin üst ve alt kenarından uzaklığı (afiş açılırken satır satır görünür)
-      sf.ts.push({m: t, w: o.w, x, by: base, wd: o.wd * sc, fs: 100 * sc, top: sf.h / 2 - (cy + LH * sc / 2), bot: sf.h / 2 + (cy - LH * sc / 2)});
+      if (l.neon){   // ışıklı tabela: yazının kendi renginde neon ışıması (ek renk yok)
+        const fs = 100 * sc; t.outlineWidth = fs * .03; t.outlineBlur = fs * .2; t.outlineOpacity = 0; t.sync(); }
+      const rec = {neon: !!l.neon, m: t, w: o.w, x, by: base, wd: o.wd * sc, fs: 100 * sc, top: sf.h / 2 - (cy + LH * sc / 2), bot: sf.h / 2 + (cy - LH * sc / 2)};
+      if (sf.tur === 'tabela3b'){   // kabartma harf: ön yüzün arkasında koyu katmanlar (harfin derinliği)
+        const dep = 100 * sc * .11, N = 6; rec.dp = [];
+        for (let k = 0; k < N; k++){ const d = new window.TT.Text(); d.text = o.w.text; d.font = t.font; d.fontSize = t.fontSize; d.anchorX = 'left'; d.anchorY = 'bottom-baseline'; d.material = SEH.tm; d.color = new window.THREE.Color(0, 0, 0);
+          d.frustumCulled = false; d.renderOrder = 1; d.fillOpacity = 0; d.position.set(x, base, .06 + dep * k / N); d.sync(); sf.grp.add(d); rec.dp.push(d); }
+        t.position.z = .06 + dep; }
+      sf.ts.push(rec);
       x += (o.wd + SP) * sc;
     }
   });
+  sf.ts.forEach((o, i) => { const nx = sf.ts[i + 1]; o.dur = clamp(nx ? nx.w.t - o.w.t : .5, .22, 1.1); });   // kâğıda yazarken kelimenin yazılma süresi
 }
 
 // Uzun satır yüzeye küçücük sığdırılmaz: yüzeyin satır sayısına tam boyda sığan kelime gruplarına ("sayfa") bölünür,
 // her sayfa kendi kelimeleri söylenirken yüzeyi doldurur. Sayfa, ilk kelimesinden hemen önce değişir.
 function sehPages(sf, l){
-  const font = fontStr(false), ck = sf.k + '|' + sf.lw + '|' + l.lw.length + '|' + font;
+  const font = sehFontOf(sf), ck = sf.k + '|' + sf.lw + '|' + l.lw.length + '|' + font;
   if (l._pg && l._pg.k === ck) return l._pg.p;
   g.font = font;
   const SP = 26, LH = 96, rowMax = sf.lw * .9 * LH * sf.rows / sf.h, P = [[]]; let rows = 1, run = 0;
@@ -452,10 +468,15 @@ function sehPages(sf, l){
   l._pg = {k: ck, p}; return p;
 }
 
+// yüzeylerin türü (mekân:yüzey): yazının nasıl yazılacağını belirler
+const SEH_TUR = {'sehir:pano': 'reklam', 'sehir:duvar': 'reklam', 'otoyol:pano': 'reklam', 'stadyum:reklam': 'reklam', 'carsi:tabela': 'tabela3b', 'sahil:tabela': 'tabela3b', 'sehir:vitrin': 'tabela3b',
+  'gar:afis': 'kagit', 'carsi:bez': 'kagit', 'sahne:pankart': 'kagit', 'stadyum:tifo': 'kagit'};
+// yüzeyin yazı tipi: Montserrat, kalınlık yüzeyin türüne göre (reklam en kalın, kabartma tabela kalın, kâğıt orta, ışıklı şerit yarı kalın)
+function sehFontOf(sf){ return msFont(sf.tur === 'reklam' ? 900 : sf.tur === 'tabela3b' ? 800 : sf.tur === 'kagit' ? 500 : sf.an === 'kayan' ? 600 : sf.an === 'sablon' || sf.an === 'damga' ? 900 : sf.an === 'karaoke' || sf.an === 'lamel' ? 700 : 800); }
 // tema fontu arka planda önceden işlenir (ilk satırın yazısı font hazırlanırken geç gelmesin)
 function sehFont(){
-  const f = fontUrl(fontStr(false)); if (SEH.pf === f || !window.TT) return; SEH.pf = f;
-  window.TT.preloadFont({font: f, characters: 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZabcçdefgğhıijklmnoöprsştuüvyz0123456789'}, () => {});
+  if (SEH.pf || !window.TT) return; SEH.pf = 1;
+  for (const w of [500, 800, 900]) window.TT.preloadFont({font: fontUrl(msFont(w)), characters: 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZabcçdefgğhıijklmnoöprsştuüvyz0123456789'}, () => {});
 }
 // mekâna giriş / çıkış (k: girilen mekân ya da null)
 function sehKind(k){
@@ -505,7 +526,7 @@ function sehUpdate(T, dt, P){
     sf.cur = cur; sf.lw = port ? sf.wp : sf.w;
     const pg = cur ? sehPages(sf, cur) : null; let pi = 0; if (pg) for (let i = 1; i < pg.length; i++) if (T + EARLY >= pg[i].t) pi = i;
     const key = cur ? cur.li + '|' + cur.lw.length + '|' + pi + '|' + sf.lw : '';
-    if (key !== sf.key){ sf.key = key; sehText(sf, cur ? {lw: pg[pi].ws} : null); }
+    if (key !== sf.key){ sf.key = key; sehText(sf, cur ? {lw: pg[pi].ws, neon: sf.an === 'yanson' && cur.li % 3 === 1} : null); }   // ışıklı tabelalarda arada bir neon yazı
   }
   // mekânın hareketlileri: trafik, gemi, uçak, tren… (duraklatınca serbest süre yavaşlar)
   const tt = nowS(); SEH.ct += dt * (M.playing === false ? .25 : 1);
@@ -537,7 +558,8 @@ function sehUpdate(T, dt, P){
     const b0 = sf.ban[0];
     for (const o of sf.ts){
       const w = o.w, sung = w.t <= Te, act = w.idx === ai, m = o.m, d = Te - w.t; let a;
-      if (an === 'sablon') a = clamp((d + .03) / .08, 0, 1);                                        // şablon vuruşu
+      if (sf.tur === 'kagit'){ const q = clamp((d + .04) / (o.dur || .4), 0, 1); a = q > 0 ? 1 : 0; m.clipRect = [-o.fs * .1, -o.fs * .5, (o.wd + o.fs * .2) * q - o.fs * .1, o.fs * 1.3]; } // kalemle yazar gibi: kelime, söylenme süresi boyunca soldan sağa yazılır
+      else if (an === 'sablon') a = clamp((d + .03) / .08, 0, 1);
       else if (an === 'lamel'){ const q = clamp((d + .1) / .3, 0, 1); a = clamp(q * 3, 0, 1); m.rotation.x = (1 - easeBack(q)) * -1.5; m.position.y = o.by + (1 - q) * o.fs * .16; } // dönerek
       else if (an === 'boya'){ const q = clamp((d + .05) / .38, 0, 1); a = q > 0 ? 1 : 0; m.clipRect = [-o.fs * .1, -o.fs * .5, (o.wd + o.fs * .2) * eo(q) - o.fs * .1, o.fs * 1.3]; } // rulo boya: soldan sağa
       else if (an === 'damga'){ const q = clamp((d + .06) / .22, 0, 1), sc = 1 + (1 - eo(q)) * .6; a = q; m.scale.setScalar(sc); m.position.x = o.x - (sc - 1) * o.wd / 2; m.position.y = o.by - (sc - 1) * o.fs * .3; }
@@ -547,9 +569,13 @@ function sehUpdate(T, dt, P){
       if (b0) a *= clamp((p * b0.H - (b0.mode === 'asagi' ? o.top : o.bot)) / 1.5, 0, 1);            // kumaşın açtığı kadarı görünür
       a *= 1 - SEH.veil;                                                                            // ana sahne bölümünde yüzeyin yazısı sisle birlikte söner
       m.visible = a > .004; m.fillOpacity = a;
-      const col = act ? acc : P.fg; if (m.curCol !== col){ m.curCol = col; m.color.setHex(parseInt(col.slice(1), 16), T3.LinearSRGBColorSpace); }
+      if (o.neon){ m.outlineColor = m.color; m.outlineOpacity = a * .85; if (o.dp) for (const q of o.dp){ q.visible = m.visible; q.fillOpacity = a; } continue; }
+      const col = act ? acc : P.fg; if (m.curCol !== col){ m.curCol = col; m.color.setHex(parseInt(col.slice(1), 16), T3.LinearSRGBColorSpace);
+        if (o.dp){ const dc = parseInt(mixHex(col, '#000000', .55).slice(1), 16); for (const q of o.dp) q.color.setHex(dc, T3.LinearSRGBColorSpace); } }
+      if (o.dp) for (const q of o.dp){ q.visible = m.visible; q.fillOpacity = a; q.position.x = m.position.x; q.position.y = m.position.y; }
     }
   }
   for (const sf of W.surf) if (sf.toz) sf.toz.visible = !!sf.cur && SEH.veil < .98;
+  for (const sf of W.surf) if (sf.bar){ const ts = sf.ts, n = ts.filter(o => o.w.t <= Te).length; sf.bar.scale.x += ((ts.length ? n / ts.length : 0) - sf.bar.scale.x) * Math.min(1, dt * 9); sf.bar.visible = sf.bar.scale.x > .01; sf.bar.material.color.setHex(parseInt(acc.slice(1), 16), T3.LinearSRGBColorSpace); }
   SEH.snap = false;
 }

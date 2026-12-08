@@ -81,7 +81,10 @@ function pal(li){
   return S.wipe && mode === 'lyrics' && li != null && isChorusLi(li) ? invPal(p) : p;
 }
 const pre = () => pal(curLine);
-const fontStr = sm => { const F = sm ? TH.small : TH.big; return (F.it ? 'italic ' : '') + F.w + ' 100px "' + F.f + '", "Arial Narrow", Impact, sans-serif'; };
+// yazı tipi sabit: Big Shoulders Display (manşet fontu; 400/500/800/900 gömülü). Tema yalnız kalınlığı belirler; eğik ve karışık font kullanılmaz.
+const bsW = w => w >= 850 ? 900 : w >= 650 ? 800 : w >= 450 ? 500 : 400;
+const msFont = w => bsW(w) + ' 100px "Big Shoulders Display", "Arial Narrow", Impact, sans-serif';
+const fontStr = sm => msFont(sm ? 500 : 900);
 const fontList = () => [fontStr(false), fontStr(true)];
 
 /* ---------- müzik enerjisi (uzun pencere, şarkının kendi aralığına göre 0–1) ---------- */
