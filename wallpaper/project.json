@@ -1,409 +1,409 @@
 {
-	"description": "Çalan şarkının sözlerini kinetik tipografiyle oynatır. Şarkıyı Windows medya oturumundan (Spotify, tarayıcıda YouTube…) alır, zamanlı sözleri LRCLIB'den çeker; kamera ve sarsıntı canlı sese göre hareket eder. Müzik çalmıyorken kinetik saat gösterir.",
+	"description": "Plays the lyrics of the song you are listening to as kinetic typography. Reads the current track from the Windows media session (Spotify, YouTube in a browser…), fetches synced lyrics from LRCLIB (internet required); camera and shake follow the live audio. Shows a kinetic clock when nothing is playing.\n\nÇalan şarkının sözlerini kinetik tipografiyle oynatır. Şarkıyı Windows medya oturumundan alır, zamanlı sözleri LRCLIB'den çeker (internet gerekir); kamera ve sarsıntı canlı sese göre hareket eder. Müzik çalmıyorken kinetik saat gösterir.",
 	"file": "index.html",
 	"general": {
 		"properties": {
 			"parlama": {
 				"order": 234,
-				"text": "Parlama ve ışık sızıntısı (koyu temalarda ışık halesi, sakin bölümde renk lekeleri)",
+				"text": "ui_kk_080",
 				"type": "bool",
 				"value": true
 			},
 			"spektrum": {
 				"order": 245,
-				"text": "Ses spektrumu",
+				"text": "ui_kk_089",
 				"type": "combo",
 				"value": "tel",
 				"options": [
 					{
-						"label": "Kapalı",
+						"label": "ui_kk_082",
 						"value": "kapali"
 					},
 					{
-						"label": "Tel (tek çizgi)",
+						"label": "ui_kk_090",
 						"value": "tel"
 					},
 					{
-						"label": "İzler (katmanlı çizgiler)",
+						"label": "ui_kk_091",
 						"value": "izler"
 					},
 					{
-						"label": "Cetvel (ince çentikler)",
+						"label": "ui_kk_092",
 						"value": "cetvel"
 					},
 					{
-						"label": "Yarım ton (baskı noktaları)",
+						"label": "ui_kk_084",
 						"value": "yarimton"
 					},
 					{
-						"label": "Halka (ortada)",
+						"label": "ui_kk_093",
 						"value": "halka"
 					}
 				]
 			},
 			"plak": {
 				"order": 415,
-				"text": "Kartta kapak plak gibi dönsün",
+				"text": "ui_kk_106",
 				"type": "bool",
 				"value": true
 			},
 			"tani": {
 				"order": 530,
-				"text": "Tanı kayıtları (sorun ararken aç)",
+				"text": "ui_kk_113",
 				"type": "bool",
 				"value": false
 			},
 			"tema": {
 				"order": 100,
-				"text": "Tema",
+				"text": "ui_kk_001",
 				"type": "combo",
 				"value": "oto",
 				"options": [
 					{
-						"label": "Otomatik (şarkının kapak renkleri)",
+						"label": "ui_kk_002",
 						"value": "oto"
 					},
 					{
-						"label": "Manşet",
+						"label": "ui_kk_003",
 						"value": "manset"
 					},
 					{
-						"label": "Kontrast",
+						"label": "ui_kk_004",
 						"value": "kontrast"
 					},
 					{
-						"label": "Pop",
+						"label": "ui_kk_005",
 						"value": "pop"
 					},
 					{
-						"label": "Zarif",
+						"label": "ui_kk_006",
 						"value": "zarif"
 					},
 					{
-						"label": "Gece",
+						"label": "ui_kk_007",
 						"value": "gece"
 					},
 					{
-						"label": "Kobalt",
+						"label": "ui_kk_008",
 						"value": "kobalt"
 					},
 					{
-						"label": "Orman",
+						"label": "ui_kk_009",
 						"value": "orman"
 					},
 					{
-						"label": "Beyaz",
+						"label": "ui_kk_010",
 						"value": "beyaz"
 					},
 					{
-						"label": "Neon",
+						"label": "ui_kk_011",
 						"value": "neon"
 					},
 					{
-						"label": "Asit",
+						"label": "ui_kk_012",
 						"value": "asit"
 					},
 					{
-						"label": "Özel (renkleri aşağıdan seç)",
+						"label": "ui_kk_013",
 						"value": "ozel"
 					}
 				]
 			},
 			"stil": {
 				"order": 110,
-				"text": "Animasyon türü",
+				"text": "ui_kk_017",
 				"type": "combo",
 				"value": "oto",
 				"options": [
 					{
-						"label": "Otomatik (hepsi karışık)",
+						"label": "ui_kk_018",
 						"value": "oto"
 					},
 					{
-						"label": "Sade ve akıcı",
+						"label": "ui_kk_019",
 						"value": "sade"
 					},
 					{
-						"label": "Kayan ve düşen",
+						"label": "ui_kk_020",
 						"value": "kayan"
 					},
 					{
-						"label": "Harf harf",
+						"label": "ui_kk_021",
 						"value": "harf"
 					},
 					{
-						"label": "3D",
+						"label": "ui_kk_022",
 						"value": "uc"
 					},
 					{
-						"label": "Sert ve gösterişli",
+						"label": "ui_kk_023",
 						"value": "sert"
 					}
 				]
 			},
 			"dizilis": {
 				"order": 120,
-				"text": "Kelime dizilişi",
+				"text": "ui_kk_024",
 				"type": "combo",
 				"value": "oto",
 				"options": [
 					{
-						"label": "Otomatik",
+						"label": "ui_kk_025",
 						"value": "oto"
 					},
 					{
-						"label": "Dikey kelimeler",
+						"label": "ui_kk_026",
 						"value": "dikey"
 					},
 					{
-						"label": "Kelime kelime kamera",
+						"label": "ui_kk_027",
 						"value": "kamera"
 					},
 					{
-						"label": "Merdiven",
+						"label": "ui_kk_028",
 						"value": "merdiven"
 					},
 					{
-						"label": "Düz sıralar",
+						"label": "ui_kk_029",
 						"value": "satir"
 					}
 				]
 			},
 			"arkaplan": {
 				"order": 130,
-				"text": "Arka plan",
+				"text": "ui_kk_030",
 				"type": "combo",
 				"value": "oto",
 				"options": [
 					{
-						"label": "Otomatik (her şarkıda farklı)",
+						"label": "ui_kk_031",
 						"value": "oto"
 					},
 					{
-						"label": "3D Galaksi",
+						"label": "ui_kk_032",
 						"value": "3d-parcacik"
 					},
 					{
-						"label": "3D Arazi",
+						"label": "ui_kk_033",
 						"value": "3d-zemin"
 					},
 					{
-						"label": "3D Tünel",
+						"label": "ui_kk_034",
 						"value": "3d-tunel"
 					},
 					{
-						"label": "3D Deniz",
+						"label": "ui_kk_035",
 						"value": "3d-su"
 					},
 					{
-						"label": "3D Bulutlar",
+						"label": "ui_kk_036",
 						"value": "3d-bulut"
 					},
 					{
-						"label": "3D Ses manzarası (spektrum)",
+						"label": "ui_kk_037",
 						"value": "3d-spektrum"
 					},
 					{
-						"label": "3D Şehir (sözler caddede, duvarda, çatıda)",
+						"label": "ui_kk_038",
 						"value": "3d-sehir"
 					},
 					{
-						"label": "3D Liman (sözler rıhtımda, konteynerde, gemide)",
+						"label": "ui_kk_039",
 						"value": "3d-liman"
 					},
 					{
-						"label": "3D Stadyum (sözler sahada, tabelada, tribünde)",
+						"label": "ui_kk_040",
 						"value": "3d-stadyum"
 					},
 					{
-						"label": "3D Otoyol (sözler tabelada, tırda, asfaltta)",
+						"label": "ui_kk_041",
 						"value": "3d-otoyol"
 					},
 					{
-						"label": "3D Metro (sözler peronda, trende, panoda)",
+						"label": "ui_kk_042",
 						"value": "3d-metro"
 					},
 					{
-						"label": "3D Sahil (sözler kumda, iskelede, yelkende)",
+						"label": "ui_kk_043",
 						"value": "3d-sahil"
 					},
 					{
-						"label": "3D Çarşı (sözler tabelada, kepenkte, sokağa gerili bezde)",
+						"label": "ui_kk_044",
 						"value": "3d-carsi"
 					},
 					{
-						"label": "3D Gar (sözler kalkış panosunda, vagonda, peronda)",
+						"label": "ui_kk_045",
 						"value": "3d-gar"
 					},
 					{
-						"label": "3D Konser sahnesi (sözler dev ekranda, sahnede, pankartta)",
+						"label": "ui_kk_046",
 						"value": "3d-sahne"
 					},
 					{
-						"label": "3D Mekân, otomatik (şarkıya göre seçilir, bölümden bölüme değişir)",
+						"label": "ui_kk_047",
 						"value": "3d-mekan"
 					},
 					{
-						"label": "Albüm kapağı (bulanık)",
+						"label": "ui_kk_048",
 						"value": "kapak"
 					},
 					{
-						"label": "Işık huzmeleri",
+						"label": "ui_kk_049",
 						"value": "isin"
 					},
 					{
-						"label": "Çizgiler",
+						"label": "ui_kk_050",
 						"value": "cizgi"
 					},
 					{
-						"label": "Halkalar",
+						"label": "ui_kk_051",
 						"value": "halka"
 					},
 					{
-						"label": "Şekiller",
+						"label": "ui_kk_052",
 						"value": "sekil"
 					},
 					{
-						"label": "Izgara",
+						"label": "ui_kk_053",
 						"value": "izgara"
 					},
 					{
-						"label": "Şeritler",
+						"label": "ui_kk_054",
 						"value": "serit"
 					},
 					{
-						"label": "Yok",
+						"label": "ui_kk_055",
 						"value": "yok"
 					}
 				]
 			},
 			"gecis": {
 				"order": 140,
-				"text": "Ekran geçişi",
+				"text": "ui_kk_057",
 				"type": "combo",
 				"value": "oto",
 				"options": [
 					{
-						"label": "Otomatik",
+						"label": "ui_kk_025",
 						"value": "oto"
 					},
 					{
-						"label": "Bölünme",
+						"label": "ui_kk_058",
 						"value": "bol"
 					},
 					{
-						"label": "Zoom",
+						"label": "ui_kk_059",
 						"value": "zoom"
 					},
 					{
-						"label": "Jaluzi",
+						"label": "ui_kk_060",
 						"value": "jaluzi"
 					},
 					{
-						"label": "Kayma",
+						"label": "ui_kk_061",
 						"value": "kayma"
 					},
 					{
-						"label": "Mürekkep",
+						"label": "ui_kk_062",
 						"value": "murekkep"
 					},
 					{
-						"label": "İris",
+						"label": "ui_kk_063",
 						"value": "iris"
 					},
 					{
-						"label": "Sayfa çevirme",
+						"label": "ui_kk_064",
 						"value": "sayfa"
 					},
 					{
-						"label": "Sade",
+						"label": "ui_kk_065",
 						"value": "sade"
 					}
 				]
 			},
 			"cikis": {
 				"order": 150,
-				"text": "Satır sonu efekti",
+				"text": "ui_kk_066",
 				"type": "combo",
 				"value": "oto",
 				"options": [
 					{
-						"label": "Otomatik",
+						"label": "ui_kk_025",
 						"value": "oto"
 					},
 					{
-						"label": "Kum",
+						"label": "ui_kk_067",
 						"value": "kum"
 					},
 					{
-						"label": "Erime",
+						"label": "ui_kk_068",
 						"value": "erime"
 					},
 					{
-						"label": "Domino",
+						"label": "ui_kk_069",
 						"value": "domino"
 					},
 					{
-						"label": "Kırılma",
+						"label": "ui_kk_070",
 						"value": "kirilma"
 					},
 					{
-						"label": "Yanma",
+						"label": "ui_kk_071",
 						"value": "yanma"
 					},
 					{
-						"label": "Buharlaşma",
+						"label": "ui_kk_072",
 						"value": "buhar"
 					},
 					{
-						"label": "Piksellere dağılma",
+						"label": "ui_kk_073",
 						"value": "piksel"
 					},
 					{
-						"label": "Yok",
+						"label": "ui_kk_055",
 						"value": "yok"
 					}
 				]
 			},
 			"mekanrenk": {
 				"order": 136,
-				"text": "Mekânlarda doğal renkler (deniz mavi, çim yeşil…; kapalıyken tek renk tonları)",
+				"text": "ui_kk_056",
 				"type": "bool",
 				"value": true
 			},
 			"kelimekarma": {
 				"order": 200,
-				"text": "Her kelime farklı animasyon",
+				"text": "ui_kk_074",
 				"type": "bool",
 				"value": true
 			},
 			"muzik": {
 				"order": 210,
-				"text": "Müziğe tepki (bas, vuruş, nefes, hızlı satır, vuruş ışığı)",
+				"text": "ui_kk_075",
 				"type": "bool",
 				"value": true
 			},
 			"anlam": {
 				"order": 220,
-				"text": "Kelime anlamı efektleri (çizimler, duygular, hece uzama)",
+				"text": "ui_kk_076",
 				"type": "bool",
 				"value": true
 			},
 			"sahnefx": {
 				"order": 230,
-				"text": "Sahne efektleri (renk silme, bölünmüş ekran, final posteri)",
+				"text": "ui_kk_077",
 				"type": "bool",
 				"value": true
 			},
 			"sinema": {
 				"order": 232,
-				"text": "Sinema efektleri (şok dalgası, gren, renk kayması)",
+				"text": "ui_kk_078",
 				"type": "bool",
 				"value": true
 			},
 			"sinemasiddet": {
 				"order": 233,
-				"text": "Sinema efektlerinin şiddeti",
+				"text": "ui_kk_079",
 				"type": "slider",
 				"value": 60,
 				"min": 0,
@@ -415,19 +415,19 @@
 			},
 			"parcacik": {
 				"order": 240,
-				"text": "Parçacıklar",
+				"text": "ui_kk_087",
 				"type": "bool",
 				"value": true
 			},
 			"fare": {
 				"order": 250,
-				"text": "Fareyle etkileşim",
+				"text": "ui_kk_095",
 				"type": "bool",
 				"value": true
 			},
 			"takip": {
 				"order": 300,
-				"text": "Kamera hareketi",
+				"text": "ui_kk_096",
 				"type": "slider",
 				"min": 0,
 				"max": 100,
@@ -436,7 +436,7 @@
 			},
 			"sarsinti": {
 				"order": 310,
-				"text": "Vuruş sarsıntısı",
+				"text": "ui_kk_097",
 				"type": "slider",
 				"min": 0,
 				"max": 100,
@@ -445,7 +445,7 @@
 			},
 			"donus": {
 				"order": 320,
-				"text": "90° dönüşler",
+				"text": "ui_kk_098",
 				"type": "slider",
 				"min": 0,
 				"max": 100,
@@ -454,43 +454,43 @@
 			},
 			"saat": {
 				"order": 400,
-				"text": "Müzik yokken saat",
+				"text": "ui_kk_099",
 				"type": "bool",
 				"value": true
 			},
 			"sarkibilgisi": {
 				"order": 410,
-				"text": "Şarkı kartı",
+				"text": "ui_kk_105",
 				"type": "bool",
 				"value": true
 			},
 			"durum": {
 				"order": 420,
-				"text": "Durum yazısı",
+				"text": "ui_kk_107",
 				"type": "bool",
 				"value": true
 			},
 			"buyukharf": {
 				"order": 430,
-				"text": "Büyük harf",
+				"text": "ui_kk_108",
 				"type": "bool",
 				"value": true
 			},
 			"yapayzeka": {
 				"order": 490,
-				"text": "Yapay zeka araçları (kelime senkronu, sesten söz çıkarma; yerel sunucu gerekir)",
+				"text": "ui_kk_109",
 				"type": "bool",
 				"value": false
 			},
 			"ceviri": {
 				"order": 500,
-				"text": "Yabancı sözlerde Türkçe çeviri",
+				"text": "ui_kk_110",
 				"type": "bool",
 				"value": false
 			},
 			"sozkaydir": {
 				"order": 510,
-				"text": "Sözleri kaydır (sn, + öne alır)",
+				"text": "ui_kk_111",
 				"type": "slider",
 				"min": -3,
 				"max": 3,
@@ -501,122 +501,97 @@
 			},
 			"senkronsifirla": {
 				"order": 520,
-				"text": "Bu şarkının tıklama senkronunu sıfırla",
+				"text": "ui_kk_112",
 				"type": "bool",
 				"value": false
 			},
 			"ozelzemin": {
 				"order": 101,
-				"text": "Özel tema: zemin rengi",
+				"text": "ui_kk_014",
 				"type": "color",
 				"value": "0.055 0.059 0.071",
 				"condition": "tema.value == 'ozel'"
 			},
 			"ozelyazi": {
 				"order": 102,
-				"text": "Özel tema: yazı rengi",
+				"text": "ui_kk_015",
 				"type": "color",
 				"value": "0.925 0.914 0.886",
 				"condition": "tema.value == 'ozel'"
 			},
 			"ozelvurgu": {
 				"order": 103,
-				"text": "Özel tema: vurgu rengi",
+				"text": "ui_kk_016",
 				"type": "color",
 				"value": "0.910 0.333 0.227",
 				"condition": "tema.value == 'ozel'"
 			},
-			"ozelfont": {
-				"order": 104,
-				"text": "Özel tema: yazı tipi",
-				"type": "combo",
-				"value": "bigshoulders",
-				"condition": "tema.value == 'ozel'",
-				"options": [
-					{
-						"label": "Big Shoulders (dar, afiş)",
-						"value": "bigshoulders"
-					},
-					{
-						"label": "Anybody (geniş, modern)",
-						"value": "anybody"
-					},
-					{
-						"label": "Unbounded (yuvarlak, kalın)",
-						"value": "unbounded"
-					},
-					{
-						"label": "Instrument Serif (zarif)",
-						"value": "serif"
-					}
-				]
-			},
 			"saatturu": {
 				"order": 401,
-				"text": "Saat türü",
+				"text": "ui_kk_100",
 				"type": "combo",
 				"value": "dijital",
 				"condition": "saat.value == true",
 				"options": [
 					{
-						"label": "Dijital",
+						"label": "ui_kk_101",
 						"value": "dijital"
 					},
 					{
-						"label": "Analog",
+						"label": "ui_kk_102",
 						"value": "analog"
 					},
 					{
-						"label": "Dev rakamlar",
+						"label": "ui_kk_103",
 						"value": "dev"
 					},
 					{
-						"label": "Çevirmeli kartlar",
+						"label": "ui_kk_104",
 						"value": "flip"
 					}
 				]
 			},
 			"filtre": {
 				"order": 235,
-				"text": "Ekran filtresi",
+				"text": "ui_kk_081",
 				"type": "combo",
 				"value": "kapali",
 				"options": [
 					{
-						"label": "Kapalı",
+						"label": "ui_kk_082",
 						"value": "kapali"
 					},
 					{
-						"label": "VHS / CRT",
+						"label": "ui_kk_083",
 						"value": "vhs"
 					},
 					{
-						"label": "Yarım ton (baskı noktaları)",
+						"label": "ui_kk_084",
 						"value": "yarimton"
 					}
 				]
 			},
 			"bozulma": {
 				"order": 236,
-				"text": "Ekran bozulmaları (glitch, bas dalgası, kaleydoskop)",
+				"text": "ui_kk_085",
 				"type": "bool",
 				"value": true
 			},
 			"derinlik": {
 				"order": 237,
-				"text": "Derinlik bulanıklığı ve kelime izi",
+				"text": "ui_kk_086",
 				"type": "bool",
 				"value": true
 			},
 			"hava": {
 				"order": 241,
-				"text": "Hava olayları (yağmur, kar, yaprak, kor, toz, konfeti, şimşek)",
+				"text": "ui_kk_088",
 				"type": "bool",
 				"value": true
 			},
 			"spektrumboy": {
 				"order": 246,
-				"text": "Spektrum boyutu",
+				"text": "ui_kk_094",
 				"type": "slider",
 				"min": 50,
 				"max": 200,
@@ -624,7 +599,239 @@
 				"value": 100
 			}
 		},
-		"supportsaudioprocessing": true
+		"supportsaudioprocessing": true,
+		"localization": {
+			"en-us": {
+				"ui_kk_001": "Theme",
+				"ui_kk_002": "Automatic (album cover colours)",
+				"ui_kk_003": "Headline",
+				"ui_kk_004": "Contrast",
+				"ui_kk_005": "Pop",
+				"ui_kk_006": "Elegant",
+				"ui_kk_007": "Night",
+				"ui_kk_008": "Cobalt",
+				"ui_kk_009": "Forest",
+				"ui_kk_010": "White",
+				"ui_kk_011": "Neon",
+				"ui_kk_012": "Acid",
+				"ui_kk_013": "Custom (pick the colours below)",
+				"ui_kk_014": "Custom theme: background colour",
+				"ui_kk_015": "Custom theme: text colour",
+				"ui_kk_016": "Custom theme: accent colour",
+				"ui_kk_017": "Animation style",
+				"ui_kk_018": "Automatic (all mixed)",
+				"ui_kk_019": "Clean and smooth",
+				"ui_kk_020": "Sliding and falling",
+				"ui_kk_021": "Letter by letter",
+				"ui_kk_022": "3D",
+				"ui_kk_023": "Bold and flashy",
+				"ui_kk_024": "Word layout",
+				"ui_kk_025": "Automatic",
+				"ui_kk_026": "Vertical words",
+				"ui_kk_027": "Word-by-word camera",
+				"ui_kk_028": "Staircase",
+				"ui_kk_029": "Straight rows",
+				"ui_kk_030": "Background",
+				"ui_kk_031": "Automatic (different for every song)",
+				"ui_kk_032": "3D Galaxy",
+				"ui_kk_033": "3D Terrain",
+				"ui_kk_034": "3D Tunnel",
+				"ui_kk_035": "3D Sea",
+				"ui_kk_036": "3D Clouds",
+				"ui_kk_037": "3D Soundscape (spectrum)",
+				"ui_kk_038": "3D City (lyrics on the street, walls, rooftops)",
+				"ui_kk_039": "3D Harbour (lyrics on the quay, containers, ship)",
+				"ui_kk_040": "3D Stadium (lyrics on the pitch, scoreboard, stands)",
+				"ui_kk_041": "3D Highway (lyrics on signs, trucks, asphalt)",
+				"ui_kk_042": "3D Subway (lyrics on the platform, train, boards)",
+				"ui_kk_043": "3D Beach (lyrics on the sand, pier, sail)",
+				"ui_kk_044": "3D Bazaar (lyrics on shop signs, shutters, street banners)",
+				"ui_kk_045": "3D Train station (lyrics on the departure board, carriages, platform)",
+				"ui_kk_046": "3D Concert stage (lyrics on the big screen, stage, banners)",
+				"ui_kk_047": "3D Place, automatic (chosen per song, changes between sections)",
+				"ui_kk_048": "Album cover (blurred)",
+				"ui_kk_049": "Light beams",
+				"ui_kk_050": "Lines",
+				"ui_kk_051": "Rings",
+				"ui_kk_052": "Shapes",
+				"ui_kk_053": "Grid",
+				"ui_kk_054": "Stripes",
+				"ui_kk_055": "None",
+				"ui_kk_056": "Natural colours in places (blue sea, green grass…; off = single-colour tones)",
+				"ui_kk_057": "Screen transition",
+				"ui_kk_058": "Split",
+				"ui_kk_059": "Zoom",
+				"ui_kk_060": "Blinds",
+				"ui_kk_061": "Slide",
+				"ui_kk_062": "Ink",
+				"ui_kk_063": "Iris",
+				"ui_kk_064": "Page turn",
+				"ui_kk_065": "Plain",
+				"ui_kk_066": "Line exit effect",
+				"ui_kk_067": "Sand",
+				"ui_kk_068": "Melt",
+				"ui_kk_069": "Domino",
+				"ui_kk_070": "Shatter",
+				"ui_kk_071": "Burn",
+				"ui_kk_072": "Evaporate",
+				"ui_kk_073": "Pixel scatter",
+				"ui_kk_074": "Different animation for every word",
+				"ui_kk_075": "React to music (bass, beat, breathing, fast lines, beat flash)",
+				"ui_kk_076": "Word meaning effects (drawings, emotions, stretched syllables)",
+				"ui_kk_077": "Scene effects (colour wipe, split screen, final poster)",
+				"ui_kk_078": "Cinematic effects (shockwave, grain, colour shift)",
+				"ui_kk_079": "Cinematic effect strength",
+				"ui_kk_080": "Bloom and light leaks (glow on dark themes, colour washes in calm sections)",
+				"ui_kk_081": "Screen filter",
+				"ui_kk_082": "Off",
+				"ui_kk_083": "VHS / CRT",
+				"ui_kk_084": "Halftone (print dots)",
+				"ui_kk_085": "Screen distortions (glitch, bass ripple, kaleidoscope)",
+				"ui_kk_086": "Depth blur and word trails",
+				"ui_kk_087": "Particles",
+				"ui_kk_088": "Weather (rain, snow, leaves, embers, dust, confetti, lightning)",
+				"ui_kk_089": "Audio spectrum",
+				"ui_kk_090": "Wire (single line)",
+				"ui_kk_091": "Traces (layered lines)",
+				"ui_kk_092": "Ruler (fine ticks)",
+				"ui_kk_093": "Ring (centred)",
+				"ui_kk_094": "Spectrum size",
+				"ui_kk_095": "Mouse interaction",
+				"ui_kk_096": "Camera movement",
+				"ui_kk_097": "Beat shake",
+				"ui_kk_098": "90° turns",
+				"ui_kk_099": "Clock when no music is playing",
+				"ui_kk_100": "Clock style",
+				"ui_kk_101": "Digital",
+				"ui_kk_102": "Analog",
+				"ui_kk_103": "Giant digits",
+				"ui_kk_104": "Flip cards",
+				"ui_kk_105": "Song card",
+				"ui_kk_106": "Spin the cover like a record on the card",
+				"ui_kk_107": "Status text",
+				"ui_kk_108": "Uppercase",
+				"ui_kk_109": "AI tools (word sync, lyrics from audio; needs a local server)",
+				"ui_kk_110": "Turkish translation for foreign lyrics",
+				"ui_kk_111": "Shift lyrics (sec, + is earlier)",
+				"ui_kk_112": "Reset click sync for this song",
+				"ui_kk_113": "Diagnostic logs (turn on when troubleshooting)"
+			},
+			"tr-tr": {
+				"ui_kk_001": "Tema",
+				"ui_kk_002": "Otomatik (şarkının kapak renkleri)",
+				"ui_kk_003": "Manşet",
+				"ui_kk_004": "Kontrast",
+				"ui_kk_005": "Pop",
+				"ui_kk_006": "Zarif",
+				"ui_kk_007": "Gece",
+				"ui_kk_008": "Kobalt",
+				"ui_kk_009": "Orman",
+				"ui_kk_010": "Beyaz",
+				"ui_kk_011": "Neon",
+				"ui_kk_012": "Asit",
+				"ui_kk_013": "Özel (renkleri aşağıdan seç)",
+				"ui_kk_014": "Özel tema: zemin rengi",
+				"ui_kk_015": "Özel tema: yazı rengi",
+				"ui_kk_016": "Özel tema: vurgu rengi",
+				"ui_kk_017": "Animasyon türü",
+				"ui_kk_018": "Otomatik (hepsi karışık)",
+				"ui_kk_019": "Sade ve akıcı",
+				"ui_kk_020": "Kayan ve düşen",
+				"ui_kk_021": "Harf harf",
+				"ui_kk_022": "3D",
+				"ui_kk_023": "Sert ve gösterişli",
+				"ui_kk_024": "Kelime dizilişi",
+				"ui_kk_025": "Otomatik",
+				"ui_kk_026": "Dikey kelimeler",
+				"ui_kk_027": "Kelime kelime kamera",
+				"ui_kk_028": "Merdiven",
+				"ui_kk_029": "Düz sıralar",
+				"ui_kk_030": "Arka plan",
+				"ui_kk_031": "Otomatik (her şarkıda farklı)",
+				"ui_kk_032": "3D Galaksi",
+				"ui_kk_033": "3D Arazi",
+				"ui_kk_034": "3D Tünel",
+				"ui_kk_035": "3D Deniz",
+				"ui_kk_036": "3D Bulutlar",
+				"ui_kk_037": "3D Ses manzarası (spektrum)",
+				"ui_kk_038": "3D Şehir (sözler caddede, duvarda, çatıda)",
+				"ui_kk_039": "3D Liman (sözler rıhtımda, konteynerde, gemide)",
+				"ui_kk_040": "3D Stadyum (sözler sahada, tabelada, tribünde)",
+				"ui_kk_041": "3D Otoyol (sözler tabelada, tırda, asfaltta)",
+				"ui_kk_042": "3D Metro (sözler peronda, trende, panoda)",
+				"ui_kk_043": "3D Sahil (sözler kumda, iskelede, yelkende)",
+				"ui_kk_044": "3D Çarşı (sözler tabelada, kepenkte, sokağa gerili bezde)",
+				"ui_kk_045": "3D Gar (sözler kalkış panosunda, vagonda, peronda)",
+				"ui_kk_046": "3D Konser sahnesi (sözler dev ekranda, sahnede, pankartta)",
+				"ui_kk_047": "3D Mekân, otomatik (şarkıya göre seçilir, bölümden bölüme değişir)",
+				"ui_kk_048": "Albüm kapağı (bulanık)",
+				"ui_kk_049": "Işık huzmeleri",
+				"ui_kk_050": "Çizgiler",
+				"ui_kk_051": "Halkalar",
+				"ui_kk_052": "Şekiller",
+				"ui_kk_053": "Izgara",
+				"ui_kk_054": "Şeritler",
+				"ui_kk_055": "Yok",
+				"ui_kk_056": "Mekânlarda doğal renkler (deniz mavi, çim yeşil…; kapalıyken tek renk tonları)",
+				"ui_kk_057": "Ekran geçişi",
+				"ui_kk_058": "Bölünme",
+				"ui_kk_059": "Zoom",
+				"ui_kk_060": "Jaluzi",
+				"ui_kk_061": "Kayma",
+				"ui_kk_062": "Mürekkep",
+				"ui_kk_063": "İris",
+				"ui_kk_064": "Sayfa çevirme",
+				"ui_kk_065": "Sade",
+				"ui_kk_066": "Satır sonu efekti",
+				"ui_kk_067": "Kum",
+				"ui_kk_068": "Erime",
+				"ui_kk_069": "Domino",
+				"ui_kk_070": "Kırılma",
+				"ui_kk_071": "Yanma",
+				"ui_kk_072": "Buharlaşma",
+				"ui_kk_073": "Piksellere dağılma",
+				"ui_kk_074": "Her kelime farklı animasyon",
+				"ui_kk_075": "Müziğe tepki (bas, vuruş, nefes, hızlı satır, vuruş ışığı)",
+				"ui_kk_076": "Kelime anlamı efektleri (çizimler, duygular, hece uzama)",
+				"ui_kk_077": "Sahne efektleri (renk silme, bölünmüş ekran, final posteri)",
+				"ui_kk_078": "Sinema efektleri (şok dalgası, gren, renk kayması)",
+				"ui_kk_079": "Sinema efektlerinin şiddeti",
+				"ui_kk_080": "Parlama ve ışık sızıntısı (koyu temalarda ışık halesi, sakin bölümde renk lekeleri)",
+				"ui_kk_081": "Ekran filtresi",
+				"ui_kk_082": "Kapalı",
+				"ui_kk_083": "VHS / CRT",
+				"ui_kk_084": "Yarım ton (baskı noktaları)",
+				"ui_kk_085": "Ekran bozulmaları (glitch, bas dalgası, kaleydoskop)",
+				"ui_kk_086": "Derinlik bulanıklığı ve kelime izi",
+				"ui_kk_087": "Parçacıklar",
+				"ui_kk_088": "Hava olayları (yağmur, kar, yaprak, kor, toz, konfeti, şimşek)",
+				"ui_kk_089": "Ses spektrumu",
+				"ui_kk_090": "Tel (tek çizgi)",
+				"ui_kk_091": "İzler (katmanlı çizgiler)",
+				"ui_kk_092": "Cetvel (ince çentikler)",
+				"ui_kk_093": "Halka (ortada)",
+				"ui_kk_094": "Spektrum boyutu",
+				"ui_kk_095": "Fareyle etkileşim",
+				"ui_kk_096": "Kamera hareketi",
+				"ui_kk_097": "Vuruş sarsıntısı",
+				"ui_kk_098": "90° dönüşler",
+				"ui_kk_099": "Müzik yokken saat",
+				"ui_kk_100": "Saat türü",
+				"ui_kk_101": "Dijital",
+				"ui_kk_102": "Analog",
+				"ui_kk_103": "Dev rakamlar",
+				"ui_kk_104": "Çevirmeli kartlar",
+				"ui_kk_105": "Şarkı kartı",
+				"ui_kk_106": "Kartta kapak plak gibi dönsün",
+				"ui_kk_107": "Durum yazısı",
+				"ui_kk_108": "Büyük harf",
+				"ui_kk_109": "Yapay zeka araçları (kelime senkronu, sesten söz çıkarma; yerel sunucu gerekir)",
+				"ui_kk_110": "Yabancı sözlerde Türkçe çeviri",
+				"ui_kk_111": "Sözleri kaydır (sn, + öne alır)",
+				"ui_kk_112": "Bu şarkının tıklama senkronunu sıfırla",
+				"ui_kk_113": "Tanı kayıtları (sorun ararken aç)"
+			}
+		}
 	},
 	"preview": "preview.jpg",
 	"title": "Kinetik Klip Canlı",
