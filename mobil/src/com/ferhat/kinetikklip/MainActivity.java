@@ -12,6 +12,13 @@ import android.media.MediaCodecInfo;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
 import android.media.MediaMuxer;
+import android.media.MediaRecorder;
+import android.graphics.Canvas;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.SystemClock;
+import android.view.PixelCopy;
+import android.view.Surface;
 import android.media.audiofx.Visualizer;
 import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
@@ -300,8 +307,96 @@ public class MainActivity extends Activity {
         finally { try { mp.release(); } catch (Throwable ignored) { } }
     }
 
+    /* ---------- uygulama içi video kaydı ----------
+       Ekran kaydı kullanılmaz: uygulamanın kendi penceresi kare kare kopyalanıp (PixelCopy) H.264 / MP4 olarak sıkıştırılır.
+       Bildirimler, durum çubuğu ve başka uygulamalar videoya girmez. Müzik ayrıca yakalanır ve kayıt bitince eklenir. */
+    private MediaRecorder appRec; private Surface appSurf; private Bitmap appBmp; private HandlerThread appTh;
+    private volatile boolean appRun; private boolean appPending, appUsed, appDone;
+
+    private boolean appPrepare() {
+        appRelease(); appUsed = true; appDone = false;
+        if (Build.VERSION.SDK_INT < 26) return false;
+        try {
+            View d = getWindow().getDecorView(); int vw = d.getWidth(), vh = d.getHeight();
+            if (vw < 16 || vh < 16) return false;
+            for (int maxW : new int[]{1080, 720}) {
+                float k = Math.min(1f, (float) maxW / Math.min(vw, vh));
+                int w = Math.round(vw * k) & ~1, h = Math.round(vh * k) & ~1;
+                MediaRecorder r = Build.VERSION.SDK_INT >= 31 ? new MediaRecorder(this) : new MediaRecorder();
+                try {
+                    scrFile().delete();
+                    r.setVideoSource(MediaRecorder.VideoSource.SURFACE);
+                    r.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
+                    r.setVideoEncoder(MediaRecorder.VideoEncoder.H264);
+                    r.setVideoSize(w, h); r.setVideoFrameRate(30); r.setVideoEncodingBitRate(w >= 1000 ? 10000000 : 6000000);
+                    r.setOutputFile(scrFile().getAbsolutePath());
+                    r.prepare();
+                    appRec = r; appSurf = r.getSurface(); appBmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                    return true;
+                } catch (Throwable e) { try { r.release(); } catch (Throwable ignored) { } }
+            }
+        } catch (Throwable ignored) { }
+        return false;
+    }
+
+    /* kayıt tam şu an başlar: pencere saniyede 30 kez kopyalanıp sıkıştırıcıya çizilir */
+    private void appStart() {
+        if (appRec == null || appRun || Build.VERSION.SDK_INT < 26) return;
+        try { appRec.start(); } catch (Throwable e) { appRelease(); return; }
+        appRun = true;
+        appTh = new HandlerThread("kk-kayit"); appTh.start();
+        final Handler h = new Handler(appTh.getLooper());
+        final Bitmap bmp = appBmp; final Surface sf = appSurf;
+        h.post(new Runnable() {
+            @Override public void run() {
+                if (!appRun) return;
+                final Runnable me = this; final long next = SystemClock.uptimeMillis() + 33;
+                try {
+                    PixelCopy.request(getWindow(), bmp, new PixelCopy.OnPixelCopyFinishedListener() {
+                        @Override public void onPixelCopyFinished(int res) {
+                            if (!appRun) return;
+                            if (res == PixelCopy.SUCCESS) {
+                                try {
+                                    bmp.setPixel(0, 0, bmp.getPixel(0, 0));   // çizim önbelleği yeni kareyi görsün
+                                    Canvas c = sf.lockHardwareCanvas();
+                                    try { c.drawBitmap(bmp, 0, 0, null); } finally { sf.unlockCanvasAndPost(c); }
+                                } catch (Throwable ignored) { }
+                            }
+                            h.postAtTime(me, next);
+                        }
+                    }, h);
+                } catch (Throwable e) { h.postAtTime(me, next); }
+            }
+        });
+    }
+
+    /* kaydı kapatır (çağıran arka plan iş parçacığıdır); appDone: dosya düzgün kapandı */
+    private void appStop() {
+        boolean was = appRun; appRun = false;
+        try { if (appTh != null) { appTh.quitSafely(); appTh.join(1500); } } catch (Throwable ignored) { }
+        appTh = null;
+        if (appRec != null && was) { try { appRec.stop(); appDone = true; } catch (Throwable ignored) { } }
+        appRelease();
+    }
+
+    private void appRelease() {
+        appRun = false;
+        try { if (appRec != null) appRec.release(); } catch (Throwable ignored) { }
+        appRec = null; appSurf = null;
+        try { if (appBmp != null) appBmp.recycle(); } catch (Throwable ignored) { }
+        appBmp = null;
+    }
+
     /* ses yakalama hazır (ya da olmadı): sayfaya haber ver */
-    void captureReady(boolean ok) { capOn = ok && PlayService.audOn; String id = recId; recId = null; if (id != null) done(id, ok ? 200 : 0, ok ? (PlayService.scrOn ? "v" : "") + (PlayService.audOn ? "a" : "") : ""); }
+    void captureReady(boolean ok) {
+        if (appPending) {   // uygulama içi kayıt: ses olsa da olmasa da görüntü kaydedilir
+            appPending = false; capOn = ok && PlayService.audOn;
+            String id0 = recId; recId = null; boolean v = appPrepare();
+            if (!v) stopCapture();
+            if (id0 != null) done(id0, v ? 200 : 0, v ? "v" + (capOn ? "a" : "") : "kayıt açılamadı");
+            return;
+        }
+ capOn = ok && PlayService.audOn; String id = recId; recId = null; if (id != null) done(id, ok ? 200 : 0, ok ? (PlayService.scrOn ? "v" : "") + (PlayService.audOn ? "a" : "") : ""); }
 
     private void stopCapture() {
         capOn = false;
@@ -565,7 +660,23 @@ public class MainActivity extends Activity {
 
         /* Video kaydı tam şu an başladı: ses bu andan itibaren dosyaya yazılır */
         @JavascriptInterface
-        public void recMark() { PlayService.mark(); }
+        public void recMark() { PlayService.mark(); runOnUiThread(new Runnable() { @Override public void run() { appStart(); } }); }
+
+        /* Uygulama içi kayda hazırlan (ekran kaydı kullanılmaz). Müzik istenirse yalnız ses için Android'in izni sorulur.
+           Sonuç KKN.done ile döner: 200 ve metinde "v" (görüntü hazır), "a" (ses yakalanıyor); 0: olmadı. */
+        @JavascriptInterface
+        public void recApp(final String id, final boolean audio) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    if (recId != null) { done(id, 0, "önceki istek sürüyor"); return; }
+                    if (Build.VERSION.SDK_INT < 26) { done(id, 0, "eski Android"); return; }
+                    recId = id; appPending = true; wantScreen = false; wantAudio = true;
+                    if (!audio || Build.VERSION.SDK_INT < 29) { captureReady(false); return; }
+                    if (!granted(Manifest.permission.RECORD_AUDIO)) requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_REC_AUDIO);
+                    else askProjection();
+                }
+            });
+        }
 
         /* Ekranın kendisini (ve istenirse müziği) kaydetmeye hazırlan: Android'in ekran kaydı izni istenir.
            Sonuç KKN.done ile döner: 200 ve metinde "v" (ekran kaydediliyor), "a" (ses yakalanıyor); 0: olmadı. */
@@ -590,11 +701,12 @@ public class MainActivity extends Activity {
         public void recFinish(final String id, final String name) {
             io.execute(new Runnable() {
                 @Override public void run() {
-                    boolean hadAudio = capOn;
+                    boolean hadAudio = capOn; final boolean app = appUsed; appUsed = false;
+                    if (app) appStop();
                     stopCapture();
                     File video = scrFile(), mixed = new File(recDir(), "ekran-sesli.mp4");
                     try {
-                        if (video.length() < 2000 || !PlayService.scrDone) { done(id, 500, "ekran kaydı boş kaldı"); return; }
+                        if (video.length() < 2000 || !(app ? appDone : PlayService.scrDone)) { done(id, 500, "kayıt boş kaldı"); return; }
                         String info = playable(video);
                         if (info == null) { done(id, 500, "kaydedilen dosya telefonda açılamadı"); return; }
                         File fin = video; int withAudio = 0;
@@ -613,7 +725,7 @@ public class MainActivity extends Activity {
 
         /* Kayıt kaydedilmeden bitti: ses yakalamayı bırak */
         @JavascriptInterface
-        public void recStop() { io.execute(new Runnable() { @Override public void run() { stopCapture(); pcmFile().delete(); } }); }
+        public void recStop() { io.execute(new Runnable() { @Override public void run() { if (appUsed) { appUsed = false; appStop(); scrFile().delete(); } stopCapture(); pcmFile().delete(); } }); }
 
         /* Kaydedilen videoyu paylaşım menüsüne ver */
         @JavascriptInterface

@@ -379,8 +379,8 @@ function playList(items, i){
 let rec = null;
 const recAd = () => 'KinetikKlip-' + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '');
 const bekle = (fn, ms) => new Promise(res => { const t0 = performance.now(), f = () => { let ok = false; try { ok = fn(); } catch(e){} if (ok) res(true); else if (performance.now() - t0 > ms) res(false); else setTimeout(f, 40); }; f(); });
-// Şarkının a–b saniyeleri arası kaydedilir. Önce Android'in kendi ekran kaydı denenir (H.264 MP4: her telefonda ve iPhone'da oynar,
-// müzik de eklenir); izin verilmezse ya da cihaz desteklemiyorsa sayfanın tuvali kaydedilir (yedek yol, ses eklenemeyebilir).
+// Şarkının a–b saniyeleri arası kaydedilir. Görüntü uygulamanın kendi penceresinden alınır (H.264 MP4: her telefonda ve iPhone'da oynar),
+// müzik ayrıca yakalanıp eklenir; cihaz desteklemiyorsa sayfanın tuvali kaydedilir (yedek yol).
 async function recordClip(a, b){
   if (rec || !cur || !yt) return;
   const dur = ytDur(); a = Math.max(0, +a || 0); b = +b || 0; if (dur) b = Math.min(b, dur - .4);
@@ -388,11 +388,11 @@ async function recordClip(a, b){
   if (b - a > 300) b = a + 300;
   closeSheets();
   let yerel = false, ses = false;
-  if (NV && NV.recScreen){
-    toast('Android ekran kaydı izni isteyecek; onayla.');
-    const r = await nativeDo(id => NV.recScreen(id, APPS.recSes !== false), 90000);
+  if (NV && NV.recApp){   // görüntü uygulamanın içinden kaydedilir (ekran kaydı değil); müzik için Android yalnız ses iznini sorar
+    if (APPS.recSes !== false) toast('Müziği de kaydetmek için Android bir izin soracak; onayla. Görüntü uygulamanın içinden alınır.');
+    const r = await nativeDo(id => NV.recApp(id, APPS.recSes !== false), 90000);
     if (r.status === 200){ yerel = (r.text || '').includes('v'); ses = (r.text || '').includes('a'); }
-    if (!yerel){ toast('Ekran kaydı başlatılamadı; yedek yöntemle kaydedilecek (dosya bazı telefonlarda oynamayabilir).'); await new Promise(q => setTimeout(q, 2600)); }
+    if (!yerel){ toast('Uygulama içi kayıt başlatılamadı; yedek yöntemle kaydedilecek (dosya bazı telefonlarda oynamayabilir).'); await new Promise(q => setTimeout(q, 2600)); }
   } else if (NV && NV.recAudio && APPS.recSes !== false){
     toast('Müzik için Android ekran kaydı izni isteyecek; onayla.');
     ses = (await nativeDo(id => NV.recAudio(id), 90000)).status === 200;
@@ -419,7 +419,7 @@ async function recordClip(a, b){
     if (yarida){ birak(); return toast('Kayıt yarıda kesildi.'); }
     toast('Video kaydediliyor…');
     const r = await nativeDo(id => NV.recFinish(id, recAd() + '.mp4'), 240000), [h, sesli, bilgi] = (r.text || '').split('|');
-    APPS.sonKayit = 'ekran kaydı · ' + r.status + ' · ' + (r.text || ''); appSave();
+    APPS.sonKayit = 'uygulama içi kayıt · ' + r.status + ' · ' + (r.text || ''); appSave();
     if (r.status === 200) toast((sesli !== '1' && APPS.recSes !== false ? 'Video sessiz kaydedildi (ses eklenemedi)' : 'Video kaydedildi') + ' · MP4, ' + (bilgi || '') + ': Filmler › Kinetik Klip', 'Paylaş', () => { try { NV.share(h); } catch(e){} });
     else toast('Video kaydedilemedi' + (r.text ? ': ' + r.text : '.'));
     return;
@@ -593,7 +593,7 @@ function renderLib(){
   } else if (v.k === 'rec'){
     head('Video kaydet', {t: 'Vazgeç', fn: () => { closeSheets(); }});
     const sesVar = !!(NV && NV.recAudio);
-    note('Şarkının seçtiğin iki an arasındaki bölümü dikey video olarak kaydedilir. Android her kayıtta ekran kaydı izni sorar' + (sesVar ? '; müzik de eklenir.' : '.') + ' Kayıt sırasında ekran olduğu gibi kaydedilir: telefonu çevirme, bildirim çekmecesini açma. Erken bitirmek için ekrana dokun.');
+    note('Şarkının seçtiğin iki an arasındaki bölümü dikey video olarak kaydedilir. Görüntü uygulamanın içinden alınır; bildirimler ve başka uygulamalar videoya girmez.' + (sesVar ? ' Müzik açıksa Android her kayıtta bir izin sorar (yalnız ses için).' : '') + ' Kayıt boyunca uygulamadan çıkma. Erken bitirmek için ekrana dokun.');
     if (sesVar){
       const row = document.createElement('label'); row.className = 'set';
       const nm = document.createElement('span'); nm.textContent = 'Müziği de kaydet'; row.appendChild(nm);
