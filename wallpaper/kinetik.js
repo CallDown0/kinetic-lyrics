@@ -3177,7 +3177,7 @@ function fxUpdate(T, dt){
   B3.noise.blendMode.opacity.value = .12 * a; B3.vig.darkness = .5 * a;
   if (B3.scr){
     const U = B3.scr.uniforms, sm = (k, tg, sp) => { const u = U.get(k); u.value += (tg - u.value) * Math.min(1, dt * sp); return u.value; };
-    const dOn = S.distort && !REDUCED;
+    const dOn = S.distort && !REDUCED && !SEH.cur;   // mekân sahnesinde ekran bükülmez (kaleydoskop, yırtılma ve bas dalgası orada aynalanma hatası gibi görünüyor)
     // glitch: büyük düşüşten sonraki 0.35 sn; kaleydoskop: nakarata girişin ilk 0.5 sn'si (yarım sinüs); bas dalgası: güçlü basta
     let gl = 0, kal = 0;
     const drS = L.drops.length ? L.drops[L.drops.length - 1] : null;
