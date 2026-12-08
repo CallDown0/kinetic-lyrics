@@ -17,7 +17,7 @@ const S = { theme:'oto', res:1, cat:'', move:.7, shake:.5, rot:.55, upper:true, 
   // ai: yerel yapay zeka servisi (kelime senkronu); Wallpaper Engine'de "yapayzeka" özelliğiyle gelir, varsayılanı orada kapalı
   // diag: tanı kayıtları (kkdiag, kkhb); "tani" özelliğiyle açılır
   // spec: ses spektrumu (kapali | tel | izler | cetvel | yarimton | halka), specSize: boyut çarpanı; record: şarkı kartındaki kapak plak gibi döner
-  sehMix:false, sehRenk:true, ai:true, diag:false, spec:'tel', specSize:1, record:true, bloom:true, beatflash:true, clockKind:'dijital', weather:true, depth:true, distort:true, filter:'kapali' };
+  sehMix:true, sehRenk:true, ai:true, diag:false, spec:'tel', specSize:1, record:true, bloom:true, beatflash:true, clockKind:'dijital', weather:true, depth:true, distort:true, filter:'kapali' };
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (REDUCED) S.shake = 0;
 let UPL = 'tr'; // sözlerin dili (büyük/küçük harf kuralı); setMode sözlerden tahmin eder
@@ -45,7 +45,7 @@ let aspClass = '', relayoutHook = null; // relayout aşağıda tanımlanınca ba
 function resize(){
   // 4K ve üstünde tuval en çok 3840×2160 piksel (yazı keskin kalır, kare süresi patlamaz)
   // telefonda tuval CSS pikselinin en çok 1.25 katı (yazılar büyük, keskin kalır; kare süresi yarıya iner)
-  let d = Math.min(devicePixelRatio || 1, APP ? 1.25 : 1.5) * S.res;
+  let d = Math.min(devicePixelRatio || 1, APP ? (window.KK.dpr || 1.25) : 1.5) * S.res; // KK.dpr: uygulama video kaydı sırasında tuvali büyütür
   d = Math.min(d, Math.sqrt(3840 * 2160 / Math.max(1, innerWidth * innerHeight)));
   cv.width = Math.round(innerWidth * d); cv.height = Math.round(innerHeight * d); snapCam = true;
   // ekran oranı sınıfı değişince (dikey ↔ yatay ↔ ultra geniş) satırlar yeniden dizilir
