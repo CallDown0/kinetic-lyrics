@@ -135,41 +135,6 @@ const ok = (c, msg) => { if (!c) throw new Error(msg); };
     const fe = await o.p.evaluate(() => JSON.parse(localStorage.getItem('kkdiag') || '[]').filter(d => d.k === 'err').map(d => d.m));
     ok(!fe.length, 'kare hatası: ' + fe[0]); return o;
   });
-  await test('karışık düzen: sis yalnız kelimelerin arasında kapanıp açılır, dönülen mekân satırı sisten önce hazırdır', async () => {
-    // ELRC: satırlar 3 sn arayla, kelimeler +0 / +.5 / +1.2 (satır arası boşluk geçişe yeter)
-    const o = await open({arkaplan: {value: '3d-sehir'}, mekankarma: {value: true}, stil: {value: 'sade'}, tani: {value: true}, parcacik: {value: false}, hava: {value: false}, spektrum: {value: 'kapali'}}, ELRC);
-    ok(await lyricsUp(o), 'sözler gelmedi'); await wait(o, 3000);
-    const hb = () => o.p.evaluate(() => JSON.parse(localStorage.getItem('kkhb') || '{}'));
-    const v = await o.p.evaluate(() => (JSON.parse(localStorage.getItem('kkdiag') || '[]').filter(d => d.k === 'kmp').pop() || {}).v || []);
-    ok(v.length > 0, 'ana sahne bölümü kurulmadı');
-    for (const [liM, liE, r0, r1, f0, f1] of v){
-      if (liM > 0) ok(r0 >= (liM - 1) * 3 + 1.2 + .25 - .01, 'sis son mekân kelimesi söylenirken kapanıyor (satır ' + liM + ')');
-      if (f1 < 0) continue;
-      ok(f0 >= liE * 3 + 1.2 + .35 - .01, 'sis ana sahnenin son kelimesi söylenirken açılıyor (satır ' + liE + ')');
-      ok(f1 <= (liE + 1) * 3 - .3, 'sis mekân satırı başlarken hâlâ açılıyor (satır ' + (liE + 1) + ')');
-      ok(r1 <= f0 + .01, 'sis tam kapanmadan açılıyor (satır ' + liM + ')');
-    }
-    const [liM, liE, , , , f1] = v[0], go = t => o.p.evaluate(t => window.__L.MediaTimeline({position: t, duration: 60}), t);
-    await go(liM * 3 + .2); await wait(o, 2600); let h = await hb();
-    ok(h.st && h.st !== 'sehir', 'ana sahne satırı mekân stiliyle geldi'); ok(h.kv > .9, 'ana sahne satırında sis kapalı değil: ' + h.kv);
-    ok(await inked(o) > 20, 'ana sahne satırında 2D yazı yok');
-    if (f1 >= 0){
-      await go((liE + 1) * 3 - 1.2); await wait(o, 2400); h = await hb();
-      ok(h.st === 'sehir', 'dönülen satır mekân stilinde değil: ' + h.st); ok(h.kv <= .02, 'mekân satırı söylenirken sis açık değil: ' + h.kv);
-    }
-    const fe = await o.p.evaluate(() => JSON.parse(localStorage.getItem('kkdiag') || '[]').filter(d => d.k === 'err').map(d => d.m));
-    ok(!fe.length, 'kare hatası: ' + fe[0]); return o;
-  });
-  await test('karışık düzen: satırlar arasında boşluk yoksa geçiş kurulmaz (bütün satırlar mekânda kalır)', async () => {
-    const SIKI = Array.from({length: 30}, (_, i) => `[${f(i * 2)}] <${f(i * 2)}> bir <${f(i * 2 + .45)}> iki <${f(i * 2 + .9)}> uc <${f(i * 2 + 1.35)}> satir${i} <${f(i * 2 + 1.8)}>`).join('\n');
-    const o = await open({arkaplan: {value: '3d-sehir'}, mekankarma: {value: true}, stil: {value: 'sade'}, tani: {value: true}, parcacik: {value: false}, hava: {value: false}, spektrum: {value: 'kapali'}}, SIKI);
-    ok(await lyricsUp(o), 'sözler gelmedi'); await wait(o, 3000);
-    const v = await o.p.evaluate(() => (JSON.parse(localStorage.getItem('kkdiag') || '[]').filter(d => d.k === 'kmp').pop() || {v: null}).v);
-    ok(v && v.length === 0, 'boşluksuz sözlerde geçiş kuruldu: ' + JSON.stringify(v));
-    await o.p.evaluate(() => window.__L.MediaTimeline({position: 40, duration: 60})); await wait(o, 2500);
-    const h = await o.p.evaluate(() => JSON.parse(localStorage.getItem('kkhb') || '{}'));
-    ok(h.st === 'sehir', 'satır mekânda değil: ' + h.st); ok(h.kv === 0, 'sis açık değil: ' + h.kv); return o;
-  });
   await browser.close();
   console.log(failed ? failed + ' test kaldı.' : 'Bütün testler geçti.');
   process.exit(failed ? 1 : 0);

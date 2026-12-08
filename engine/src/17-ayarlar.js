@@ -59,7 +59,7 @@ window.wallpaperPropertyListener = {
     if (p.kelimekarma) S.wordMix = !!p.kelimekarma.value;
     if (p.dizilis) S.layout = p.dizilis.value || 'oto';
     if (p.mekanrenk) S.sehRenk = !!p.mekanrenk.value; // mekânlarda doğal renkler (kapalıyken tek renk tonları)
-    if (p.mekankarma){ S.sehMix = !!p.mekankarma.value; lay = true; } // mekân sahnelerinde satırların bir kısmı ana sahnede (varsayılan kapalı; ayar listesinden kaldırıldı)
+    // mekankarma (mekân ↔ ana sahne karışık düzeni) kaldırıldı: eski kayıtlı ayar gelse de yok sayılır
     if (p.saat){ S.clock = !!p.saat.value; if (mode === 'idle') setMode('idle'); }
     if (p.fare) S.mouse = !!p.fare.value;
     if (p.cikis){ S.exit = p.cikis.value || 'oto'; lay = true; }
