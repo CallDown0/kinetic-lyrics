@@ -163,7 +163,12 @@ public class MainActivity extends Activity {
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
             Uri u = r.getUrl();
-            if (!HOST.equals(u.getHost())) return null;
+            if (!HOST.equals(u.getHost())) {
+                String up = u.getPath();
+                if (!r.isForMainFrame() && "GET".equals(r.getMethod()) && "https".equals(u.getScheme()) && up != null && up.startsWith("/embed/")
+                    && ("www.youtube.com".equals(u.getHost()) || "www.youtube-nocookie.com".equals(u.getHost()))) return tapEmbed(r);
+                return null;
+            }
             String p = u.getPath() == null ? "" : u.getPath();
             if (p.startsWith("/app/") && !p.contains("..")) {
                 try {
@@ -180,6 +185,61 @@ public class MainActivity extends Activity {
             return !HOST.equals(r.getUrl().getHost());      // ana sayfa uygulamadan dışarı çıkmaz
         }
     }
+
+    /* Gömülü çaların sayfası uygulama tarafından indirilir ve içine küçük bir betik eklenir: video kaydı sırasında çaların sesi
+       doğrudan çalardan okunur (Android'in ekran kaydı izni gerekmez). Bir şey ters giderse sayfa olağan yoldan yüklenir. */
+    private static final String TAP_JS = "(function(){if(window.__kkTap)return;window.__kkTap=1;var ctx,src,node,on=false;"
+        + "function setup(){var N=window.KKNative,v=document.querySelector('video');if(!N||!N.tapPcm||!v)return 0;"
+        + "if(src&&src.mediaElement===v)return 1;var u=v.currentSrc||v.src||'';if(u.indexOf('blob:')!==0)return 0;"
+        + "try{ctx=ctx||new AudioContext({sampleRate:44100});src=ctx.createMediaElementSource(v);src.connect(ctx.destination);"
+        + "node=ctx.createScriptProcessor(4096,2,2);var z=ctx.createGain();z.gain.value=0;src.connect(node);node.connect(z);z.connect(ctx.destination);"
+        + "node.onaudioprocess=function(e){if(!on)return;var a=e.inputBuffer.getChannelData(0),b=e.inputBuffer.numberOfChannels>1?e.inputBuffer.getChannelData(1):a,n=a.length,o=new Uint8Array(n*4),i,x,y,s='';"
+        + "for(i=0;i<n;i++){x=Math.max(-1,Math.min(1,a[i]))*32767|0;y=Math.max(-1,Math.min(1,b[i]))*32767|0;o[i*4]=x&255;o[i*4+1]=x>>8&255;o[i*4+2]=y&255;o[i*4+3]=y>>8&255;}"
+        + "for(i=0;i<o.length;i+=8192)s+=String.fromCharCode.apply(null,o.subarray(i,i+8192));try{N.tapPcm(btoa(s));}catch(_){}};return 1;}catch(_){return 0;}}"
+        + "window.addEventListener('message',function(e){var d=e.data;if(d==='kk-tap-prep'){var ok=setup();try{if(ctx)ctx.resume();}catch(_){}"
+        + "try{parent.postMessage({kkTap:ok},'*');}catch(_){}}else if(d==='kk-tap-go'){on=!!src;}else if(d==='kk-tap-off'){on=false;}});})();";
+
+    private WebResourceResponse tapEmbed(WebResourceRequest r) {
+        HttpURLConnection c = null;
+        try {
+            String url = r.getUrl().toString();
+            c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(8000); c.setReadTimeout(12000); c.setInstanceFollowRedirects(false);
+            boolean ref = false;
+            Map<String, String> rh = r.getRequestHeaders();
+            if (rh != null) for (Map.Entry<String, String> e : rh.entrySet()) {
+                String k = e.getKey(); if (k == null || k.equalsIgnoreCase("Accept-Encoding") || k.equalsIgnoreCase("Cookie")) continue;
+                if (k.equalsIgnoreCase("Referer")) ref = true;
+                c.setRequestProperty(k, e.getValue());
+            }
+            if (!ref) c.setRequestProperty("Referer", "https://" + HOST + "/");
+            String ck = CookieManager.getInstance().getCookie(url);
+            if (ck != null && !ck.isEmpty()) c.setRequestProperty("Cookie", ck);
+            if (c.getResponseCode() != 200) return null;
+            String ct = c.getContentType();
+            if (ct == null || !ct.startsWith("text/html")) return null;
+            String html = new String(readAll(c.getInputStream()), "UTF-8");
+            int at = html.indexOf("<head>");
+            if (at < 0) return null;
+            html = html.substring(0, at + 6) + "<script>" + TAP_JS + "</script>" + html.substring(at + 6);
+            Map<String, String> out = new HashMap<>();
+            for (Map.Entry<String, java.util.List<String>> e : c.getHeaderFields().entrySet()) {
+                String k = e.getKey(); if (k == null || e.getValue() == null) continue;
+                if (k.equalsIgnoreCase("Set-Cookie")) { for (String v : e.getValue()) CookieManager.getInstance().setCookie(url, v); continue; }
+                String lk = k.toLowerCase();
+                if (lk.startsWith("content-security-policy") || lk.equals("content-encoding") || lk.equals("content-length") || lk.equals("transfer-encoding") || lk.equals("content-type")) continue;
+                if (!e.getValue().isEmpty()) out.put(k, e.getValue().get(0));
+            }
+            return new WebResourceResponse("text/html", "utf-8", 200, "OK", out, new ByteArrayInputStream(html.getBytes("UTF-8")));
+        } catch (Throwable e) { return null; }
+        finally { if (c != null) c.disconnect(); }
+    }
+
+    /* çalardan okunan ham ses (44,1 kHz, stereo, 16 bit) kayıt boyunca dosyaya eklenir */
+    private OutputStream tapOut; private volatile long tapBytes;
+    private synchronized void tapOpen() { tapClose(); tapBytes = 0; try { pcmFile().delete(); tapOut = new java.io.BufferedOutputStream(new FileOutputStream(pcmFile()), 65536); } catch (Throwable e) { tapOut = null; } }
+    private synchronized void tapWrite(byte[] b) { if (tapOut == null) return; try { tapOut.write(b); tapBytes += b.length; } catch (Throwable ignored) { } }
+    private synchronized void tapClose() { try { if (tapOut != null) tapOut.close(); } catch (Throwable ignored) { } tapOut = null; }
 
     static byte[] readAll(InputStream in) throws Exception {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -660,6 +720,12 @@ public class MainActivity extends Activity {
 
         /* Video kaydı tam şu an başladı: ses bu andan itibaren dosyaya yazılır */
         @JavascriptInterface
+        public void tapBegin() { tapOpen(); }
+        /* gömülü çaların çerçevesinden gelir: bir parça ham ses */
+        @JavascriptInterface
+        public void tapPcm(String b64) { if (tapOut == null || b64 == null || b64.length() > 400000) return; try { tapWrite(Base64.decode(b64, Base64.DEFAULT)); } catch (Throwable ignored) { } }
+
+        @JavascriptInterface
         public void recMark() { PlayService.mark(); runOnUiThread(new Runnable() { @Override public void run() { appStart(); } }); }
 
         /* Uygulama içi kayda hazırlan (ekran kaydı kullanılmaz). Müzik istenirse yalnız ses için Android'in izni sorulur.
@@ -701,7 +767,7 @@ public class MainActivity extends Activity {
         public void recFinish(final String id, final String name) {
             io.execute(new Runnable() {
                 @Override public void run() {
-                    boolean hadAudio = capOn; final boolean app = appUsed; appUsed = false;
+                    tapClose(); boolean hadAudio = capOn || tapBytes > 20000; tapBytes = 0; final boolean app = appUsed; appUsed = false;
                     if (app) appStop();
                     stopCapture();
                     File video = scrFile(), mixed = new File(recDir(), "ekran-sesli.mp4");
@@ -725,7 +791,7 @@ public class MainActivity extends Activity {
 
         /* Kayıt kaydedilmeden bitti: ses yakalamayı bırak */
         @JavascriptInterface
-        public void recStop() { io.execute(new Runnable() { @Override public void run() { if (appUsed) { appUsed = false; appStop(); scrFile().delete(); } stopCapture(); pcmFile().delete(); } }); }
+        public void recStop() { io.execute(new Runnable() { @Override public void run() { tapClose(); tapBytes = 0; if (appUsed) { appUsed = false; appStop(); scrFile().delete(); } stopCapture(); pcmFile().delete(); } }); }
 
         /* Kaydedilen videoyu paylaşım menüsüne ver */
         @JavascriptInterface

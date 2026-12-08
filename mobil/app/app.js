@@ -388,10 +388,10 @@ async function recordClip(a, b){
   if (b - a > 300) b = a + 300;
   closeSheets();
   let yerel = false, ses = false;
-  if (NV && NV.recApp){   // görüntü uygulamanın içinden kaydedilir (ekran kaydı değil); müzik için Android yalnız ses iznini sorar
-    if (APPS.recSes !== false) toast('Müziği de kaydetmek için Android bir izin soracak; onayla. Görüntü uygulamanın içinden alınır.');
-    const r = await nativeDo(id => NV.recApp(id, APPS.recSes !== false), 90000);
-    if (r.status === 200){ yerel = (r.text || '').includes('v'); ses = (r.text || '').includes('a'); }
+  if (NV && NV.recApp){   // görüntü uygulamanın içinden, ses doğrudan çalardan alınır: Android izni sorulmaz
+    const r = await nativeDo(id => NV.recApp(id, false), 20000);
+    if (r.status === 200) yerel = (r.text || '').includes('v');
+    if (yerel && APPS.recSes !== false && NV.tapBegin){ ses = await tapHazir(); if (ses) try { NV.tapBegin(); } catch(e){ ses = false; } }
     if (!yerel){ toast('Uygulama içi kayıt başlatılamadı; yedek yöntemle kaydedilecek (dosya bazı telefonlarda oynamayabilir).'); await new Promise(q => setTimeout(q, 2600)); }
   } else if (NV && NV.recAudio && APPS.recSes !== false){
     toast('Müzik için Android ekran kaydı izni isteyecek; onayla.');
@@ -413,8 +413,9 @@ async function recordClip(a, b){
   const bitti = () => { let t = b; try { t = yt.getCurrentTime(); } catch(e){} return rec.stop || !cur || t >= b || t < a - 2 || performance.now() - w0 > (b - a) * 1600 + 8000; };
   const w0 = performance.now();
   if (yerel){
+    if (ses) tapMsg('kk-tap-go');
     try { NV.recMark(); } catch(e){}
-    await bekle(bitti, 1e9);
+    await bekle(bitti, 1e9); tapMsg('kk-tap-off');
     const yarida = !cur; recEnd();
     if (yarida){ birak(); return toast('Kayıt yarıda kesildi.'); }
     toast('Video kaydediliyor…');
@@ -457,6 +458,16 @@ async function recordClip(a, b){
     else toast(r.status === 403 ? 'Video kaydedilemedi: depolama izni verilmedi.' : 'Video kaydedilemedi.');
   };
   $('recbar').hidden = false; mr.start(1000); if (ses) try { NV.recMark(); } catch(e){} rec.raf = requestAnimationFrame(draw);
+}
+// çaların çerçevesine haber: ses oradan okunur (uygulama kabuğu çerçeveye küçük bir betik ekler)
+const tapMsg = m => { try { yt.getIframe().contentWindow.postMessage(m, '*'); } catch(e){} };
+function tapHazir(){
+  return new Promise(res => {
+    const son = ok => { removeEventListener('message', f); clearTimeout(t); res(ok); };
+    const f = e => { if (e.data && typeof e.data === 'object' && 'kkTap' in e.data) son(!!e.data.kkTap); };
+    const t = setTimeout(() => son(false), 2500);
+    addEventListener('message', f); tapMsg('kk-tap-prep');
+  });
 }
 function recEnd(){
   if (rec && rec.raf) cancelAnimationFrame(rec.raf);
@@ -593,7 +604,7 @@ function renderLib(){
   } else if (v.k === 'rec'){
     head('Video kaydet', {t: 'Vazgeç', fn: () => { closeSheets(); }});
     const sesVar = !!(NV && NV.recAudio);
-    note('Şarkının seçtiğin iki an arasındaki bölümü dikey video olarak kaydedilir. Görüntü uygulamanın içinden alınır; bildirimler ve başka uygulamalar videoya girmez.' + (sesVar ? ' Müzik açıksa Android her kayıtta bir izin sorar (yalnız ses için).' : '') + ' Kayıt boyunca uygulamadan çıkma. Erken bitirmek için ekrana dokun.');
+    note('Şarkının seçtiğin iki an arasındaki bölümü dikey video olarak kaydedilir. Görüntü ve müzik uygulamanın içinden alınır; Android izin sormaz, bildirimler ve başka uygulamalar videoya girmez.' + ' Kayıt boyunca uygulamadan çıkma. Erken bitirmek için ekrana dokun.');
     if (sesVar){
       const row = document.createElement('label'); row.className = 'set';
       const nm = document.createElement('span'); nm.textContent = 'Müziği de kaydet'; row.appendChild(nm);
