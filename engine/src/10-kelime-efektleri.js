@@ -163,7 +163,7 @@ function breathe(w, cx){
   if (!S.breath || w.small || F.f === 'Instrument Serif') return false;
   // temanın kendi kalınlığı çevresinde (sessizde biraz incelir, vokal/basta kalınlaşır); yüklenen aralık 400–900
   const wt = Math.round(clamp(F.w - 160 + 300 * BRE, 400, 900) / 10) * 10;
-  const f2 = (F.it ? 'italic ' : '') + wt + ' 100px "' + F.f + '", "Arial Narrow", Impact, sans-serif';
+  const f2 = msFont(wt);
   if (!w.adv) w.adv = g.measureText(w.text).width; // g.font şu an kelimenin kendi yazı tipi
   g.font = f2; const nw = g.measureText(w.text).width || w.adv;
   g.save(); g.translate(cx, 0); g.scale(w.adv / nw, 1); g.translate(-cx, 0); g.fillText(w.text, 0, 0); g.restore();
