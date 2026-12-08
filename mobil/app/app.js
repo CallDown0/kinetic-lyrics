@@ -657,7 +657,12 @@ async function search(q){
 const SK = 'kkm-settings', SKIP = new Set(['senkronsifirla', 'yapayzeka', 'tani', 'fare']);
 async function buildSettings(){
   let props;
-  try { props = (await (await fetch('project.json')).json()).general.properties; } catch(e){ return; }
+  try {
+    const gen = (await (await fetch('project.json')).json()).general; props = gen.properties;
+    // ayar metinleri dil tablosundan çözülür (uygulamanın arayüzü Türkçe)
+    const dil = (gen.localization || {})['tr-tr'] || {}, coz = t => dil[t] || t;
+    for (const k in props){ const q = props[k]; q.text = coz(q.text); (q.options || []).forEach(o => { o.label = coz(o.label); }); }
+  } catch(e){ return; }
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(SK)) || {}; } catch(e){}
   const el = $('setp'), all = {};
   const h = document.createElement('h3'); h.textContent = 'Ayarlar'; el.appendChild(h);
