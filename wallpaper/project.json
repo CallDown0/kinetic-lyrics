@@ -365,12 +365,6 @@
 					}
 				]
 			},
-			"mekankarma": {
-				"order": 135,
-				"text": "Mekân sahnelerinde ana sahneyle karışık (bir bölüm yüzeylerde, bir bölüm kinetik yazı; arada sis geçişi)",
-				"type": "bool",
-				"value": true
-			},
 			"mekanrenk": {
 				"order": 136,
 				"text": "Mekânlarda doğal renkler (deniz mavi, çim yeşil…; kapalıyken tek renk tonları)",

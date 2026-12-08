@@ -410,7 +410,7 @@ function sehText(sf, l){
   for (const o of sf.ts){ sf.grp.remove(o.m); o.m.dispose(); }
   sf.ts = []; if (!l) return;
   const font = fontStr(false); g.font = font;
-  const ws = l.lw.map(w => ({w, wd: Math.max(1, g.measureText(w.text).width)})), SP = 26, LH = 96, [fa] = fbMet(font), W0 = sf.lw;
+  const ws = l.lw.map(w => ({w, wd: Math.max(1, g.measureText(w.text).width)})), SP = 26, LH = 96, [fa] = fbMet(font), W0 = sf.lw * .9;   // kenarlarda pay kalır
   let best = null;
   for (let rows = 1; rows <= Math.min(sf.rows, ws.length); rows++){ // kayan yazı tek satırdır: genişliğe değil yüksekliğe sığar, taşan kısım kayar
     const tot = ws.reduce((q, x) => q + x.wd, 0) + SP * (ws.length - 1), out = [[]]; let run = 0;
@@ -434,6 +434,22 @@ function sehText(sf, l){
       x += (o.wd + SP) * sc;
     }
   });
+}
+
+// Uzun satır yüzeye küçücük sığdırılmaz: yüzeyin satır sayısına tam boyda sığan kelime gruplarına ("sayfa") bölünür,
+// her sayfa kendi kelimeleri söylenirken yüzeyi doldurur. Sayfa, ilk kelimesinden hemen önce değişir.
+function sehPages(sf, l){
+  const font = fontStr(false), ck = sf.k + '|' + sf.lw + '|' + l.lw.length + '|' + font;
+  if (l._pg && l._pg.k === ck) return l._pg.p;
+  g.font = font;
+  const SP = 26, LH = 96, rowMax = sf.lw * .9 * LH * sf.rows / sf.h, P = [[]]; let rows = 1, run = 0;
+  for (const w of l.lw){
+    const wd = Math.max(1, g.measureText(w.text).width), cur = P[P.length - 1];
+    if (cur.length && run + SP + wd > rowMax){ if (rows >= sf.rows){ P.push([]); rows = 1; } else rows++; run = 0; }
+    P[P.length - 1].push(w); run += (run ? SP : 0) + wd;
+  }
+  const p = P.map((ws, i) => ({ws, t: i ? ws[0].t - Math.min(.18, Math.max(0, ws[0].t - P[i - 1][P[i - 1].length - 1].t) * .5) : -1e9}));
+  l._pg = {k: ck, p}; return p;
 }
 
 // tema fontu arka planda önceden işlenir (ilk satırın yazısı font hazırlanırken geç gelmesin)
@@ -486,8 +502,10 @@ function sehUpdate(T, dt, P){
   // yüzeyler: gösterilecek satır (hareketli nesneler ve kamera duruşu buna bağlı olduğu için önce bu)
   for (const sf of W.surf){
     let cur = null; for (const l of sf.lines){ if (l.tSwap <= T) cur = l; else break; }
-    sf.cur = cur; sf.lw = port ? sf.wp : sf.w; const key = cur ? cur.li + '|' + cur.lw.length : '';
-    if (key !== sf.key){ sf.key = key; sehText(sf, cur); }
+    sf.cur = cur; sf.lw = port ? sf.wp : sf.w;
+    const pg = cur ? sehPages(sf, cur) : null; let pi = 0; if (pg) for (let i = 1; i < pg.length; i++) if (T + EARLY >= pg[i].t) pi = i;
+    const key = cur ? cur.li + '|' + cur.lw.length + '|' + pi + '|' + sf.lw : '';
+    if (key !== sf.key){ sf.key = key; sehText(sf, cur ? {lw: pg[pi].ws} : null); }
   }
   // mekânın hareketlileri: trafik, gemi, uçak, tren… (duraklatınca serbest süre yavaşlar)
   const tt = nowS(); SEH.ct += dt * (M.playing === false ? .25 : 1);
