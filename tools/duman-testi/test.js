@@ -137,7 +137,7 @@ const ok = (c, msg) => { if (!c) throw new Error(msg); };
   });
   await test('karışık düzen: sis yalnız kelimelerin arasında kapanıp açılır, dönülen mekân satırı sisten önce hazırdır', async () => {
     // ELRC: satırlar 3 sn arayla, kelimeler +0 / +.5 / +1.2 (satır arası boşluk geçişe yeter)
-    const o = await open({arkaplan: {value: '3d-sehir'}, stil: {value: 'sade'}, tani: {value: true}, parcacik: {value: false}, hava: {value: false}, spektrum: {value: 'kapali'}}, ELRC);
+    const o = await open({arkaplan: {value: '3d-sehir'}, mekankarma: {value: true}, stil: {value: 'sade'}, tani: {value: true}, parcacik: {value: false}, hava: {value: false}, spektrum: {value: 'kapali'}}, ELRC);
     ok(await lyricsUp(o), 'sözler gelmedi'); await wait(o, 3000);
     const hb = () => o.p.evaluate(() => JSON.parse(localStorage.getItem('kkhb') || '{}'));
     const v = await o.p.evaluate(() => (JSON.parse(localStorage.getItem('kkdiag') || '[]').filter(d => d.k === 'kmp').pop() || {}).v || []);
@@ -162,7 +162,7 @@ const ok = (c, msg) => { if (!c) throw new Error(msg); };
   });
   await test('karışık düzen: satırlar arasında boşluk yoksa geçiş kurulmaz (bütün satırlar mekânda kalır)', async () => {
     const SIKI = Array.from({length: 30}, (_, i) => `[${f(i * 2)}] <${f(i * 2)}> bir <${f(i * 2 + .45)}> iki <${f(i * 2 + .9)}> uc <${f(i * 2 + 1.35)}> satir${i} <${f(i * 2 + 1.8)}>`).join('\n');
-    const o = await open({arkaplan: {value: '3d-sehir'}, stil: {value: 'sade'}, tani: {value: true}, parcacik: {value: false}, hava: {value: false}, spektrum: {value: 'kapali'}}, SIKI);
+    const o = await open({arkaplan: {value: '3d-sehir'}, mekankarma: {value: true}, stil: {value: 'sade'}, tani: {value: true}, parcacik: {value: false}, hava: {value: false}, spektrum: {value: 'kapali'}}, SIKI);
     ok(await lyricsUp(o), 'sözler gelmedi'); await wait(o, 3000);
     const v = await o.p.evaluate(() => (JSON.parse(localStorage.getItem('kkdiag') || '[]').filter(d => d.k === 'kmp').pop() || {v: null}).v);
     ok(v && v.length === 0, 'boşluksuz sözlerde geçiş kuruldu: ' + JSON.stringify(v));
