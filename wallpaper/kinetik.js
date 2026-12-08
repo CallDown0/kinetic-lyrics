@@ -24,7 +24,7 @@ const S = { theme:'oto', res:1, cat:'', move:.7, shake:.5, rot:.55, upper:true, 
   // ai: yerel yapay zeka servisi (kelime senkronu); Wallpaper Engine'de "yapayzeka" özelliğiyle gelir, varsayılanı orada kapalı
   // diag: tanı kayıtları (kkdiag, kkhb); "tani" özelliğiyle açılır
   // spec: ses spektrumu (kapali | tel | izler | cetvel | yarimton | halka), specSize: boyut çarpanı; record: şarkı kartındaki kapak plak gibi döner
-  sehMix:false, sehRenk:true, ai:true, diag:false, spec:'tel', specSize:1, record:true, bloom:true, beatflash:true, clockKind:'dijital', weather:true, depth:true, distort:true, filter:'kapali' };
+  sehMix:true, sehRenk:true, ai:true, diag:false, spec:'tel', specSize:1, record:true, bloom:true, beatflash:true, clockKind:'dijital', weather:true, depth:true, distort:true, filter:'kapali' };
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (REDUCED) S.shake = 0;
 let UPL = 'tr'; // sözlerin dili (büyük/küçük harf kuralı); setMode sözlerden tahmin eder
@@ -4619,13 +4619,13 @@ function sehIsPlace(li){ return sehMix()[li] !== false; }
 const sehSm = x => { x = clamp(x, 0, 1); return x * x * x * (x * (6 * x - 15) + 10); };
 function sehVeil(T){
   let v = 0;
-  for (const q of SEH.plan.veils){ if (T < q.r0) break; v = Math.max(v, Math.min(sehSm((T - q.r0) / (q.r1 - q.r0)), 1 - sehSm((T - q.f0) / (q.f1 - q.f0)))); }
+  for (const q of SEH.plan.veils){ if (T < q.r1) break; if (T < q.f0) v = 1; }   // geçiş efekti yok: mekân ↔ ana sahne arası doğrudan kesme
   return v;
 }
 // ana sahnenin yazısının görünürlüğü: mekâna dönülürken sis açıldıkça söner (mekânın yazısıyla üst üste binmez)
 function sehOut(T){
   if (!SEH.cur || !SEH.plan) return 1;
-  for (const q of SEH.plan.veils) if (T >= q.f0 && T <= q.b + 1.2) return 1 - sehSm((T - q.f0) / ((q.f1 - q.f0) * .7));
+  for (const q of SEH.plan.veils) if (T >= q.f0 && T <= q.b + 1.2) return 0;
   return 1;
 }
 // geçişte renkler: sis kapanırken mekân, gelen ana sahne satırının renklerine; açılırken dönülen mekân satırının renklerine
@@ -4804,7 +4804,7 @@ function sehUpdate(T, dt, P){
   SEH.veil = sehVeil(T);
   // güvence: plan ne derse desin, ekranda ana sahne (kinetik) satırı çiziliyorsa sis kapalıdır; mekân ile kinetik yazı asla üst üste binmez
   { const need = SEH.ana > .3 && sehOut(T) > .999 ? 1 : 0; SEH.ana = 0; if (sehOut(T) < .999) SEH.anaV = 0;   // planlı açılışa (mekâna dönüş) karışmaz
-    SEH.anaV = SEH.snap ? need : clamp(SEH.anaV + (need ? 1 : -1) * dt * (need ? 7 : 2.5), 0, 1); if (SEH.anaV > SEH.veil) SEH.veil = SEH.anaV; }
+    SEH.anaV = need; if (SEH.anaV > SEH.veil) SEH.veil = SEH.anaV; }
   if (S.sehRenk && W.gok !== false) B3.bgCol = mixHex(sehTint(P.bg, '#9fd0ee', .9, dark ? .3 : .62), P.bg, SEH.veil);   // açık havada gökyüzü mavisi (ana sahne bölümünde tema rengine döner)
   SEH.fog.density = lerp(W.fogD, W.veilD || .022, Math.pow(SEH.veil, 1.5)); // ana sahne bölümünde sis perdesi
   { const k = sehSm((SEH.veil - .5) / .45); SEH.fog.density += .5 * k * k; }                              // perde kapanırken yakındaki nesneler de (kalabalık, insanlar, ağaçlar) tümüyle siste kaybolur
