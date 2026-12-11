@@ -68,7 +68,8 @@ public class MainActivity extends Activity {
     private static final String YTM = "https://music.youtube.com/youtubei/v1/";
     static final String UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
     private static final int BG = Color.parseColor("#0E0F12");
-    private static final int REQ_AUDIO = 11, REQ_NOTIF = 12, REQ_STORE = 13, REQ_REC_AUDIO = 14, REQ_PROJ = 15;
+    private static final int REQ_AUDIO = 11, REQ_NOTIF = 12, REQ_STORE = 13, REQ_REC_AUDIO = 14, REQ_PROJ = 15, REQ_FILE = 16;
+    private android.webkit.ValueCallback<Uri[]> fileCb;
 
     static MainActivity inst;          // bildirim düğmeleri sayfaya buradan ulaşır
     private BgWebView web;
@@ -113,6 +114,14 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new WebChromeClient() {
             @Override public Bitmap getDefaultVideoPoster() { return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888); }
+            // ayarlardaki fotoğraf seçimi: telefonun galeri/dosya seçicisi açılır
+            @Override public boolean onShowFileChooser(WebView v, android.webkit.ValueCallback<Uri[]> cb, FileChooserParams fp) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                try { Intent i = new Intent(Intent.ACTION_GET_CONTENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("image/*");
+                    startActivityForResult(Intent.createChooser(i, "Fotoğraf seç"), REQ_FILE); return true; }
+                catch (Throwable e) { fileCb = null; return false; }
+            }
         });
         web.loadUrl(HOME);
     }
@@ -466,6 +475,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == REQ_FILE) {
+            if (fileCb != null) { Uri u = res == RESULT_OK && data != null ? data.getData() : null; fileCb.onReceiveValue(u != null ? new Uri[]{u} : null); fileCb = null; }
+            return;
+        }
         if (req != REQ_PROJ) return;
         if (res != RESULT_OK || data == null) { captureReady(false); return; }
         try { pcmFile().delete(); scrFile().delete(); PlayService.startCapture(this, res, data, pcmFile(), wantScreen ? scrFile() : null, wantAudio && granted(Manifest.permission.RECORD_AUDIO)); }
