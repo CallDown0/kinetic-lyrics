@@ -140,6 +140,7 @@ function renderHist(){
 /* ---------- ayarlar: WE'nin project.json özelliklerinden menü ---------- */
 const SK = 'kl-settings';
 // dosya ayarı (fotoğraf): seçilen resim 1600 piksele küçültülüp JPEG olarak saklanır ve motora verilir
+const clamp01 = x => Math.max(0, Math.min(1, x || 0));
 function fotoAyar(k, v, saved, SK, apply){
   const box = document.createElement('span'); box.style.cssText = 'display:flex;gap:6px;align-items:center';
   const pick = document.createElement('input'); pick.type = 'file'; pick.accept = 'image/*'; pick.style.cssText = 'max-width:150px';
@@ -176,6 +177,15 @@ async function buildSettings(){
     const name = document.createElement('span'); name.textContent = p.text.replace(/<[^>]+>/g, ''); row.appendChild(name);
     let inp;
     if (p.type === 'file'){ row.appendChild(fotoAyar(k, v, saved, SK, val => { window.wallpaperPropertyListener && window.wallpaperPropertyListener.applyUserProperties({[k]: {value: val}}); })); el.appendChild(row); return; }
+    if (p.type === 'color'){   // renk: WE biçimi "r g b" (0–1) ↔ #rrggbb
+      const ci = document.createElement('input'); ci.type = 'color';
+      const toHex = t => '#' + String(t || '0 0 0').trim().split(/\s+/).slice(0, 3).map(x => Math.round(clamp01(+x) * 255).toString(16).padStart(2, '0')).join('');
+      ci.value = toHex(v);
+      ci.addEventListener('input', () => { const h = ci.value, val = [1, 3, 5].map(i => (parseInt(h.slice(i, i + 2), 16) / 255).toFixed(3)).join(' ');
+        saved[k] = val; try { localStorage.setItem(SK, JSON.stringify(saved)); } catch(e){}
+        window.wallpaperPropertyListener && window.wallpaperPropertyListener.applyUserProperties({[k]: {value: val}}); });
+      row.appendChild(ci); el.appendChild(row); return;
+    }
     if (p.type === 'combo'){ inp = document.createElement('select'); p.options.forEach(o => { const op = document.createElement('option'); op.value = o.value; op.textContent = o.label; inp.appendChild(op); }); inp.value = v; }
     else if (p.type === 'bool'){ inp = document.createElement('input'); inp.type = 'checkbox'; inp.checked = !!v; }
     else if (p.type === 'slider'){ inp = document.createElement('input'); inp.type = 'range'; inp.min = p.min; inp.max = p.max; inp.step = p.step || (p.fraction ? .1 : 1); inp.value = v; }
