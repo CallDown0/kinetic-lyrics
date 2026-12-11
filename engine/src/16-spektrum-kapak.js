@@ -176,6 +176,7 @@ function filmImage(){
   return FILM.im;
 }
 function drawFilmBg(T, P, VW, VH, li){
+  if (TH.mod){ filmImage(); drawModBg(T, P, VW, VH, li); return; }   // polaroid / gazete / altyazı (16-tarzlar.js)
   const im = filmImage(), m = Math.max(VW, VH);
   if (li !== FILM.li){
     FILM.li = li; FILM.tLi = T; if (li >= 0 && isChorusLi(li) && !isChorusLi(li - 1)) FILM.flash = 1;
@@ -260,7 +261,7 @@ function drawFilmBg(T, P, VW, VH, li){
 }
 // film yazısı: harfler sırayla bulanıklıktan netleşip hafifçe yerine oturur; gelecek kelimeler görünmez
 function drawFilm(b, w, age, P, st, a, U, V, anchor){
-  if (st === 0 || age <= 0) return;
+  if (TH.mod || st === 0 || age <= 0) return;
   const A = w.asc, D = w.desc, H = A + D, n = w.chars.length, cy = (D - A) / 2;
   const scr = setXform(anchor, U, V, w.s, w.w100 / 2, cy); if (!scr) return;
   g.font = w.font;
