@@ -141,7 +141,12 @@ function renderHist(){
 const SK = 'kl-settings';
 async function buildSettings(){
   let props;
-  try { props = (await (await fetch('project.json')).json()).general.properties; } catch(e){ return; }
+  try {
+    const gen = (await (await fetch('project.json')).json()).general; props = gen.properties;
+    // ayar metinleri dil tablosundan çözülür (tarayıcı dili Türkçe değilse İngilizce)
+    const tb = gen.localization || {}, dil = (/^tr/i.test(navigator.language || 'tr') ? tb['tr-tr'] : tb['en-us']) || tb['tr-tr'] || {}, coz = t => dil[t] || t;
+    for (const k in props){ const q = props[k]; q.text = coz(q.text); (q.options || []).forEach(o => { o.label = coz(o.label); }); }
+  } catch(e){ return; }
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(SK)) || {}; } catch(e){}
   const el = $('kl-set'), all = {};
   Object.entries(props).sort((a, b) => (a[1].order || 0) - (b[1].order || 0)).forEach(([k, p]) => {
