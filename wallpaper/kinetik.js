@@ -28,7 +28,7 @@ const S = { theme:'oto', res:1, cat:'', move:.7, shake:.5, rot:.55, upper:true, 
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (REDUCED) S.shake = 0;
 let UPL = 'tr'; // sözlerin dili (büyük/küçük harf kuralı); setMode sözlerden tahmin eder
-const up = s => S.upper ? s.toLocaleUpperCase(UPL) : s;
+const up = s => typeof TH !== 'undefined' && TH.film ? s.toLocaleLowerCase(UPL) : S.upper ? s.toLocaleUpperCase(UPL) : s;   // film teması hep küçük harf
 // Türkçeye özgü harf yoksa ve İngilizce sık kelimeler varsa İngilizce say
 function guessLang(text){
   const t = (text || '').toLowerCase(), tr = (t.match(/[çğışöü]/g) || []).length, en = (t.match(/\b(the|you|and|i|i'm|me|my|your|to|it|is|don't|can't|won't|of|in|on|we|love|baby|never|know)\b/g) || []).length;
@@ -41,7 +41,7 @@ const cv = $('cv'), g = cv.getContext('2d');
 const HAS_G3 = !!(window.gsap && window.THREE && window.PP && window.TT && window.KKFONTS);
 // 2D yazı da gömülü fontları kullanır (fonts.js): tema fontları için internet gerekmez. Tarayıcı fontu ilk istendiğinde çözer.
 if (window.KKFONTS && window.FontFace){
-  const FAM = {anybody: 'Anybody', bigshouldersdisplay: 'Big Shoulders Display', instrumentserif: 'Instrument Serif', unbounded: 'Unbounded'};
+  const FAM = {gloock: 'Gloock', anybody: 'Anybody', bigshouldersdisplay: 'Big Shoulders Display', instrumentserif: 'Instrument Serif', unbounded: 'Unbounded'};
   for (const k in window.KKFONTS){
     const m = /^(.+)-(\d+)(-i)?$/.exec(k), fam = m && FAM[m[1]]; if (!fam) continue;
     try { document.fonts.add(new FontFace(fam, 'url(' + window.KKFONTS[k] + ')', {weight: m[2], style: m[3] ? 'italic' : 'normal'})); } catch(_){}
@@ -714,6 +714,9 @@ const THEMES = {
   asit:     {bg:['#C6FF3D'], fg:['#0A0A0A'], ac:['#5B21FF'], big:{f:'Big Shoulders Display', w:900}, small:{f:'Big Shoulders Display', w:500}}
 };
 const THEME_KEYS = Object.keys(THEMES);
+// film teması (otomatik seçime girmez): kapak fotoğrafı tam ekranda, üstünde küçük harfli kalın serif (Gloock) yazı; harfler
+// bulanıklıktan tek tek belirir, satır pas rengiyle krem arasında yumuşak geçişli boyanır, yazı fotoğrafa yarı saydam karışır
+THEMES.film = {bg:['#17100D'], fg:['#F0E0CC'], ac:['#C2562C'], big:{f:'Gloock', w:400}, small:{f:'Gloock', w:400}, film: true};
 // özel tema (ayar tema = ozel): renkler ve yazı tipi ayarlardan gelir; otomatik seçime girmez
 const OZEL_FONTS = {
   bigshoulders: [{f:'Big Shoulders Display', w:900}, {f:'Big Shoulders Display', w:500}],
@@ -751,13 +754,13 @@ function isChorusLi(li){ const lw = lineWords[li]; if (!lw) return false; if (lw
 function invPal(p){ return {bg: p.fg, fg: p.bg, ac: contrast(p.ac, p.fg) >= 2 ? p.ac : p.bg}; }
 function pal(li){
   const p = basePal(li);
-  return S.wipe && mode === 'lyrics' && li != null && isChorusLi(li) ? invPal(p) : p;
+  return S.wipe && !TH.film && mode === 'lyrics' && li != null && isChorusLi(li) ? invPal(p) : p;   // film: nakarat ters renge dönmez
 }
 const pre = () => pal(curLine);
 // yazı tipi sabit: Big Shoulders Display (manşet fontu; 400/500/800/900 gömülü). Tema yalnız kalınlığı belirler; eğik ve karışık font kullanılmaz.
 const bsW = w => w >= 850 ? 900 : w >= 650 ? 800 : w >= 450 ? 500 : 400;
 const msFont = w => bsW(w) + ' 100px "Big Shoulders Display", "Arial Narrow", Impact, sans-serif';
-const fontStr = sm => msFont(sm ? 500 : 900);
+const fontStr = sm => TH.film ? '400 100px "Gloock", Georgia, "Times New Roman", serif' : msFont(sm ? 500 : 900);
 const fontList = () => [fontStr(false), fontStr(true)];
 
 /* ---------- müzik enerjisi (uzun pencere, şarkının kendi aralığına göre 0–1) ---------- */
@@ -819,6 +822,7 @@ const STYLES = {
   arazi:   {tier: 1, tier2: 0, dom: true, bg: 'zemin', noIcon: true}, // kelimeler zeminde yatık, sırası gelen kalkar; kamera kelimeden kelimeye ileri uçar
   // mekân sahneleri (arka plan 'sehir', 'liman', 'stadyum', 'otoyol', 'metro'): satır mekânın bir yüzeyine yazılır; 2D tuvalde ve yazı katmanında çizilmez (bkz. 14-sehir.js)
   sehir:   {tier: 1, dom: true, city: true, bg: 'sehir', auto: false, noIcon: true},
+  film:    {tier: 0, auto: false}, // film teması: harfler bulanıklıktan tek tek belirir (bkz. drawFilm)
   rap:     {tier: 2, single: true, auto: false} // hızlı satır: kelimeler tek tek sert kesmeyle çakılır (otomatik algılanır)
 };
 if (!HAS_G3) for (const k in STYLES) if (STYLES[k].dom) STYLES[k].auto = false;
@@ -843,6 +847,7 @@ function chooseStyle(li, lw, isChorus){
   if (useKey !== M.key){ useKey = M.key; USE = {}; CHS = {}; } // yeni şarkıda sayaç sıfırlanır
   const seh = sehirOn();
   if (seh && sehIsPlace(li)) return 'sehir'; // mekân sahnesi açıkken satır mekânın yüzeyinde (karışık düzende yalnız mekân bölümlerinin satırları)
+  if (TH.film) return 'film';
   // rap modu: satırda kelimeler saniyede ~4'ten sık geliyorsa okunur kalsın diye tek tek sert kesme
   if (S.rap && mode !== 'idle' && lw.length >= 4){ const iv = (lw[lw.length - 1].t - lw[0].t) / (lw.length - 1); if (iv > 0 && iv < .24) return 'rap'; }
   const lk = isChorus && mode !== 'idle' ? lineKey(lw) : '';
@@ -908,6 +913,7 @@ function measureWords(lw, noSmall){
    Dönük kelimenin kutusu (lx, y, w, h) dönmemiş hâlidir; dönüş kutunun merkezi etrafında çizimde uygulanır (w.rot, WR). */
 let prevLayout = '';
 function pickLayout(style, lw){
+  if (style === 'film') return 'satir';
   if (lw.length < 2 || STYLES[style].single || STYLES[style].whole || style === 'kilit' || style === 'bukum' || style === 'tekrar') return 'satir';
   const n = lw.length, iv = (lw[n - 1].t - lw[0].t) / (n - 1), camOk = iv >= .45 && n <= 6;
   const tot = lw.reduce((a, w) => a + w.w100, 0), mx = Math.max(...lw.map(w => w.w100));
@@ -1194,6 +1200,24 @@ function ensureBlock(li){
     lw.forEach(w => { w.s = Math.min(W / w.w100, 4.2); w.w = w.w100 * w.s; w.h = (w.asc + w.desc) * w.s; hmax = Math.max(hmax, w.h); });
     lw.forEach(w => { w.lx = (W - w.w) / 2; w.y = (hmax - w.h) / 2; w.base = w.y + w.asc * w.s; w.row = 0; });
     h = hmax;
+  } else if (style === 'film'){
+    // film: kelimeler eşit boyda, ortalı sıralar (dikey ekranda 2–4, yatayda 1–3 sıra); sıralar sıkı aralıklı
+    measureWords(lw, true);
+    const sp = 30, tot = lw.reduce((q, w) => q + w.w100, 0) + sp * (lw.length - 1), asp = cv.width / Math.max(1, cv.height);
+    const nr = clamp(Math.ceil(tot / (asp < .9 ? 480 : asp < 1.4 ? 900 : 1250)), 1, Math.min(4, lw.length)), lim = tot / nr * 1.12, rows = [];
+    let cur = [], cw = 0;
+    lw.forEach(w => { const add = (cur.length ? sp : 0) + w.w100; if (cur.length && cw + add > lim && rows.length < nr - 1){ rows.push(cur); cur = []; cw = 0; } cw += (cur.length ? sp : 0) + w.w100; cur.push(w); });
+    rows.push(cur);
+    const rwOf = rw => rw.reduce((q, w) => q + w.w100, 0) + sp * (rw.length - 1), s = Math.min(W * .9 / Math.max(...rows.map(rwOf)), 2.6);
+    let y = 0;
+    rows.forEach((rw, ri) => {
+      const asc = Math.max(...rw.map(w => w.asc)), desc = Math.max(...rw.map(w => w.desc));
+      if (ri) y -= (asc + desc) * s * .03;
+      let x = (W - rwOf(rw) * s) / 2;
+      rw.forEach(w => { w.s = s; w.lx = x; w.y = y; w.base = y + asc * s; w.h = (asc + desc) * s; w.w = w.w100 * s; w.row = ri; x += (w.w100 + sp) * s; });
+      y += (asc + desc) * s;
+    });
+    h = y; lay = 'satir';
   } else if (!STYLES[style].whole && style !== 'bukum'){
     lay = pickLayout(style, lw); h = composeLine(lw, lay, rnd, style); prevLayout = lay;
   } else {
@@ -1231,14 +1255,15 @@ function ensureBlock(li){
   if (S.wordMix && STYLES[style].dom && style !== 'kup' && style !== 'sarmal'){ let pv = ''; lw.forEach(w => { const c = G3ENTER.filter(k => k !== pv); w.g3a = pv = c[Math.floor(rnd() * c.length)]; }); }
   // yön: düz ya da ±90° (klasik çevirme); hafif 3D eğim ve derinlik farkı
   let rot = 0;
-  if (blocks[li - 1] && rnd() < S.rot * .55) rot = (rnd() < .5 ? -1 : 1) * Math.PI / 2;
+  const fr = TH.film ? .15 : 1;   // film: düz, sakin kadraj
+  if (!TH.film && blocks[li - 1] && rnd() < S.rot * .55) rot = (rnd() < .5 ? -1 : 1) * Math.PI / 2;
   if (rot && Math.abs(rot - LS.prevRot) < .01) rot = -rot;
-  const yaw = (rnd() - .5) * .45 * S.rot, pitch = (rnd() - .5) * .25 * S.rot;
+  const yaw = (rnd() - .5) * .45 * S.rot * fr, pitch = (rnd() - .5) * .25 * S.rot * fr;
   const cs = Math.cos(rot), sn = Math.sin(rot);
   const hw = (Math.abs(cs) * W + Math.abs(sn) * h) / 2, hh = (Math.abs(sn) * W + Math.abs(cs) * h) / 2;
   let cx = 0, cy = 0;
   const pb = blocks[li - 1];
-  if (pb){
+  if (pb && !TH.film){   // film: bütün satırlar aynı yerde, kamera yerinde kalır (satır yerinde değişir)
     const gap = W * .25, side = rnd() < .5 ? 1 : -1, tall = cv.height > cv.width * 1.1;
     // dikey ekran: satırlar alt alta akar (ekranın yüksekliği kullanılır)
     if (tall && Math.abs(Math.sin(LS.heading)) < .5) LS.heading = Math.PI / 2;
@@ -1261,7 +1286,7 @@ function ensureBlock(li){
   let U = [cs, sn, 0], V = [-sn, cs, 0], N = [0, 0, 1];
   if (yaw){ U = vrot(U, V, yaw); N = vrot(N, V, yaw); }
   if (pitch){ V = vrot(V, U, pitch); N = vrot(N, U, pitch); }
-  const C = [cx, cy, (rnd() - .5) * W * .5 * S.rot];
+  const C = [cx, cy, (rnd() - .5) * W * .5 * S.rot * fr];
   return blocks[li] = {li, style, words: lw, t0: lw[0].t, h, cx, cy, hw, hh, C, U, V, N, chorus: isChorus, cap, layout: lay, exit: lw.some(w => w.rot) ? '' : exitKind(style, rot)};
 }
 // çıkış efekti: satır biterken kum gibi savrulur, erir, domino gibi devrilir ya da cam gibi kırılır
@@ -1269,6 +1294,7 @@ let prevExit = '';
 function exitKind(style, rot){
   if (STYLES[style].whole || STYLES[style].dom) return ''; // DOM stillerinin çıkışı kendi çizelgesinde
   if (S.exit === 'yok') return '';
+  if (style === 'film') return S.exit === 'oto' ? 'buhar' : S.exit;   // film: satır buharlaşarak söner
   // 90° dönük satırda erime ve domino yazının kendi "aşağısına", yani ekranda yana akar: yerine ekran yerçekimli kırılma
   if (S.exit !== 'oto') return rot && (S.exit === 'erime' || S.exit === 'domino') ? 'kirilma' : S.exit;
   // otomatik: art arda aynısı gelmez; sakin bölümde erime/kum, enerjik bölümde kırılma/domino öne çıkar; arada düz sönme
@@ -1313,7 +1339,7 @@ function camGoal(T, VW, VH){
   let ai = frontIdx(T); { const a0 = activeIndex(T), nx = words[a0 + 1]; if (a0 >= 0 && nx && nx.li === words[a0].li && T >= nx.t - CAMLEAD) ai = a0 + 1; }
   const w = words[ai], b = ensureBlock(w.li);
   const single = STYLES[b.style].single || STYLES[b.style].whole || STYLES[b.style].dom || b.style === 'kilit';
-  let f = mode === 'idle' || single ? 0 : .15 + .35 * S.move, fk = .5, dW = W / 2;
+  let f = mode === 'idle' || single || b.style === 'film' ? 0 : .15 + .35 * S.move, fk = .5, dW = W / 2;   // film: kamera bütün satırı tutar
   // kelime kelime kamera: her kelimeye tam odak; satırın son kelimesinden biraz sonra geri çekilip bütün kompozisyon
   CAMK = b.layout === 'kamera' && mode !== 'idle' ? 2.2 : 1.45; // okunurluk: kamera kelimeye/satıra çabuk varır
   if (b.layout === 'kamera' && mode !== 'idle'){ f = w.wi === b.words.length - 1 && T - w.t > .7 ? 0 : 1; fk = 1; dW = Math.max(w.w * .62, W * .2); }
@@ -1334,9 +1360,9 @@ function camGoal(T, VW, VH){
   // etkin kamera: satır boyunca yavaşça yaklaşır (itme), her kelimede hafif eğik açı (Hollanda açısı) ve yörünge
   const nb = lineWords[b.li + 1], span = Math.max(.8, (nb && nb[0] ? nb[0].t : b.words[b.words.length - 1].t + 1.5) - b.t0);
   if (mode !== 'idle' && b.layout !== 'kamera') d *= 1 - (b.layout === 'merdiven' ? .1 : .06) * S.move * easeOut(clamp((T - b.t0) / span, 0, 1)); // bütün blok kadrajda kalacak kadar
-  const dutch = mode === 'idle' ? 0 : (hash01(w.idx * 2654435761 + 7) - .5) * .13 * S.move * (b.chorus ? 1.4 : 1);
+  const dutch = mode === 'idle' || TH.film ? 0 : (hash01(w.idx * 2654435761 + 7) - .5) * .13 * S.move * (b.chorus ? 1.4 : 1);
   // sürekli hafif yörünge (3D parallax), enerjiyle büyür
-  const e = energy(), yo = Math.sin(T * .21) * (.09 + .16 * e) * S.rot, po = Math.sin(T * .16 + 1) * (.06 + .1 * e) * S.rot;
+  const e = energy(), fk2 = TH.film ? .25 : 1, yo = Math.sin(T * .21) * (.09 + .16 * e) * S.rot * fk2, po = Math.sin(T * .16 + 1) * (.06 + .1 * e) * S.rot * fk2;
   let back = vmul(b.N, -1); back = vrot(back, b.V, yo); back = vrot(back, b.U, po);
   return {p: vadd(tgt, vmul(back, d)), t: tgt, u: vrot(vmul(b.V, -1), b.N, ROLLS * roll + dutch)};
 }
@@ -1544,6 +1570,7 @@ function drawWord0(b, w, T, P, st, alpha, e, kick, swing){
   let col = w.colk != null ? mcol(P, w.colk) : active && contrast(P.ac, P.bg) >= 2.5 ? P.ac : P.fg;
   // frekans tepkisi: vokal (orta bant) yükselince söylenen kelimenin rengi parlar (koyu zeminde beyaza, açıkta siyaha doğru)
   if (active && S.freq && FQ.mi > .55) col = mixHex(col, lum(P.bg) < .4 ? '#FFFFFF' : '#000000', Math.min(.4, (FQ.mi - .55) * .7));
+  if (style === 'film'){ drawFilm(b, w, age, P, st, a, U, V, anchor); return; }
   // anlamlı kelime (düş, uç, dön, kırıl, yan…): stilin girişi yerine anlamını taşıyan hareket
   if (w.sem === undefined) w.sem = semOf(w.raw);
   if (w.sem && S.semantic && !future && !STYLES[style].whole && style !== 'kilit' && style !== 'rap'){
@@ -2295,6 +2322,7 @@ function beatCut(T, ai){
 }
 function lineChange(pb, cb, T){
   if (BC.cut === cb.li) snapCam = true; // vuruşa kesme
+  if (TH.film){ if (SPL && SPL.endT == null) SPL.endT = T; return; }   // film: satır yerinde değişir; ekran geçişi, bölünmüş ekran, renk bloğu yok
   // düet/arka vokal: bölünmüş ekran (renk bloğundan önce gelir; nakarat sınırına denk gelse de konuşan değişimi gösterilir)
   if (splitWanted(pb, cb, T)){ SPL = {a: pb.li, b: cb.li, t0: SPL && SPL.endT == null ? SPL.t0 : T, endT: null}; SPLlast = T; return; }
   // karışık düzen: mekân ↔ ana sahne geçişinde renk değişimini sis taşır (renk bloğu süpürmesi araya girmez)
@@ -3077,6 +3105,7 @@ function b3SpStep(dt){
 // arka plan 'Otomatik' ise her şarkıda yarı yarıya 3D sahne ya da 2D efekt
 function bg3Want(){
   if (S.bg3 === 'kapali' || (mode === 'idle' && S.clock) || !bg3Init() || B3.lost) return false;
+  if (TH.film && !(SEH_KINDS.includes(S.bg3) || S.bg3 === 'mekan')) return false;   // film teması: arkada kapak fotoğrafı (3D yalnız mekân seçiliyse)
   if (S.bg3 !== 'oto') return true;
   if (B3.autoKey !== M.key){ B3.autoKey = M.key; B3.auto = Math.random() < .5; }
   return B3.auto;
@@ -3180,7 +3209,7 @@ function fxUpdate(T, dt){
   B3.noise.blendMode.opacity.value = .12 * a; B3.vig.darkness = .5 * a;
   if (B3.scr){
     const U = B3.scr.uniforms, sm = (k, tg, sp) => { const u = U.get(k); u.value += (tg - u.value) * Math.min(1, dt * sp); return u.value; };
-    const dOn = S.distort && !REDUCED && !SEH.cur;   // mekân sahnesinde ekran bükülmez (kaleydoskop, yırtılma ve bas dalgası orada aynalanma hatası gibi görünüyor)
+    const dOn = S.distort && !REDUCED && !SEH.cur && !TH.film;   // mekân sahnesinde ekran bükülmez (kaleydoskop, yırtılma ve bas dalgası orada aynalanma hatası gibi görünüyor)
     // glitch: büyük düşüşten sonraki 0.35 sn; kaleydoskop: nakarata girişin ilk 0.5 sn'si (yarım sinüs); bas dalgası: güçlü basta
     let gl = 0, kal = 0;
     const drS = L.drops.length ? L.drops[L.drops.length - 1] : null;
@@ -3292,7 +3321,7 @@ function render(T, dt){
   if (!words.length || !cb){ drawTranslation(T, ai, P, VW, VH); return; }
   // şarkı sonu posteri: son sözden 3 sn sonra (en az 3 satır kurulduysa)
   const lastT = words[words.length - 1].t;
-  POSTER = S.poster && mode === 'lyrics' && ai === words.length - 1 && blocks.filter(Boolean).length >= 3 ? clamp((T - lastT - 3) / 1.5, 0, 1) : 0;
+  POSTER = S.poster && !TH.film && mode === 'lyrics' && ai === words.length - 1 && blocks.filter(Boolean).length >= 3 ? clamp((T - lastT - 3) / 1.5, 0, 1) : 0;
   SPLS = POSTER > 0 ? 0 : splitAmt(T); VOX = SPLS * VW / 4;
   const trOn = S.translate && TR && TR.key === M.key && mode === 'lyrics'; VOY = trOn ? -VH * .06 : 0;
   camStep(T, dt, VW, VH);
@@ -3319,7 +3348,7 @@ function render(T, dt){
     if (POSTER > 0 && back > 1){ if (!STYLES[b.style].whole && !STYLES[b.style].dom) drawPosterBlock(b, T, TH.perLine ? pal(b.li) : Pd, e); continue; }
     // önceki satır son kelimesi bitene dek tam görünür; yeni satır başlayınca 1 sn içinde söner (kamera yoldayken ikisi de görünür)
     // dikey ekranda önceki satır tamamen sönmez, soluk kalarak üst boşluğu doldurur
-    let ba = Math.max(POSTER, back === 0 ? 1 : Math.max(VH > VW * 1.1 ? .22 : 0, 1 - clamp((T - cb.t0) / 1, 0, 1)));
+    let ba = Math.max(POSTER, back === 0 ? 1 : b.style === 'film' ? 1 - clamp((T - cb.t0) / .3, 0, 1) : Math.max(VH > VW * 1.1 ? .22 : 0, 1 - clamp((T - cb.t0) / 1, 0, 1)));
     // karışık düzen: mekâna dönülürken ana sahnenin yazısı sis açıldıkça söner
     if (SEH.cur && !STYLES[b.style].city) ba *= sehOut(T);
     // mekân açıkken kinetik stille kurulmuş satır kalmışsa (3D katman geç hazır olduysa, ekran kartı bağlamı gidip geldiyse) satırlar mekân stiliyle yeniden kurulur
@@ -3333,7 +3362,7 @@ function render(T, dt){
     // çıkış efekti: yeni satırın ilk kelimesi gelince eski satır gösteriyle gider (dikey ekranda soluk kalma sürer)
     // kamera kalkmadan görünsün diye sıradaki satırdan EXL sn önce başlar (uzatılan son hecenin sonuna denk gelir)
     const nb = blocks[b.li + 1], es = nb ? nb.t0 - EXL : 1e9;
-    if (POSTER === 0 && b.exit && T >= es && VH <= VW * 1.1 && !(b.style === 'rap')){ const q = (T - es) / EXD; if (q < 1) drawExit(b, T, q, Pb); continue; }
+    if (POSTER === 0 && b.exit && T >= es && (VH <= VW * 1.1 || b.style === 'film') && !(b.style === 'rap')){ const q = (T - es) / EXD; if (q < 1) drawExit(b, T, q, Pb); continue; }
     let swing = null;
     if (b.style === 'perspektif'){
       // geriye yatma: dik başlar, okunur ama belirgin bir eğimde kalır
@@ -3412,6 +3441,7 @@ function wordHoles(b, pad){
   return out;
 }
 function bgKind(){
+  if (TH.film) return 'film';   // film teması: kapak fotoğrafı tam ekran
   if (S.bg !== 'oto') return S.bg;
   // otomatik: şarkı değişince rastgele yeni tür (bir önceki şarkınınkinden farklı)
   if (BR.key !== M.key){ BR.key = M.key; const c = BG_KINDS.filter(k => k !== BR.kind); BR.kind = c[Math.floor(Math.random() * c.length)]; BR.list.length = 0; BR.timer = .3; }
@@ -5002,6 +5032,7 @@ function drawIdleClock(T, dt, P, VW, VH){
 function drawBackground(T, dt, P, VW, VH, li, cb, e){
   const kind = bgKind(); if (kind === 'yok') return;
   if (kind === 'kapak'){ drawCover(T, P, VW, VH); return; }
+  if (kind === 'film'){ drawFilmBg(T, P, VW, VH, li); return; }
   BR.t += dt * (1 + e * 1.5);
   const m = Math.min(VW, VH), holes = []; for (const b of [blocks[li - 1], cb]) if (b) holes.push(...wordHoles(b, .28));
   const beat = L.beatN !== BR.beatN; BR.beatN = L.beatN;
@@ -5364,6 +5395,84 @@ setInterval(() => {
   if (has) $('pgi').style.width = (clamp(songT() / M.dur, 0, 1) * 100).toFixed(2) + '%';
   im.classList.toggle('plak', !!S.record); im.classList.toggle('dur', !M.playing);
 }, 500);
+
+/* ---------- film teması ----------
+   Arka plan: kapak fotoğrafı ekranı kaplar (kırpılarak), sıcak renk tonlaması, kenar kararması, çok yavaş yaklaşma.
+   Satır değişince pozlama kısa bir an kıpırdar, nakarat girişinde ışık patlar (eski film makarası gibi). Kapak yoksa koyu, sıcak bir ışık lekesi.
+   Yazı (drawFilm): kelimenin harfleri bulanıklıktan sırayla netleşir; renk satır boyunca pas renginden kreme kayar; yazı fotoğrafa yarı saydam karışır.
+   Bazı satırların sonunda küçük bir yıldız çıkartması belirir. */
+const FILM = {src: '', im: null, li: -1, tLi: 0, flash: 0};
+function filmImage(){
+  if (!M.thumb){ FILM.src = ''; FILM.im = null; return null; }
+  if (FILM.src !== M.thumb){
+    const src = FILM.src = M.thumb; FILM.im = null;
+    const im = new Image();
+    im.onload = () => { if (FILM.src === src){ FILM.im = im; FILM.t0 = nowS(); } };
+    im.src = src.startsWith('data:') || /^https?:/.test(src) ? src : 'data:image/png;base64,' + src;
+  }
+  return FILM.im;
+}
+function drawFilmBg(T, P, VW, VH, li){
+  const im = filmImage(), m = Math.max(VW, VH);
+  if (li !== FILM.li){ FILM.li = li; FILM.tLi = T; if (li >= 0 && isChorusLi(li) && !isChorusLi(li - 1)) FILM.flash = 1; }
+  const since = T - FILM.tLi;
+  g.fillStyle = P.bg; g.fillRect(0, 0, VW, VH);
+  if (im){
+    const a = clamp((nowS() - FILM.t0) / 1.5, 0, 1), iw = im.naturalWidth || 1, ih = im.naturalHeight || 1;
+    // YouTube kapaklarındaki siyah bantlar kırpılır (16:9 içinde kare kapak)
+    let sx = 0, sy = 0, sw = iw, sh = ih; if (iw / ih > 1.6){ sh = ih * .75; sy = ih * .125; }
+    const k = Math.max(VW / sw, VH / sh) * (1.06 + .04 * Math.sin(T * .045) + since * .004);
+    g.save(); g.globalAlpha = a; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.translate(VW / 2 + Math.sin(T * .06) * VW * .012, VH / 2 + Math.cos(T * .05) * VH * .012);
+    g.drawImage(im, sx, sy, sw, sh, -sw * k / 2, -sh * k / 2, sw * k, sh * k);
+    g.restore();
+    // sıcak tonlama (sepya/pas) ve hafif soluklaştırma: fotoğraf yazının arkasında kalır
+    g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = .35 * a; g.fillStyle = '#c98a5a'; g.fillRect(0, 0, VW, VH); g.restore();
+    g.globalAlpha = .18 * a; g.fillStyle = P.bg; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1;
+  } else {
+    const r = g.createRadialGradient(VW * .38, VH * .4, 0, VW * .38, VH * .4, m * .75);
+    r.addColorStop(0, '#6b3a24'); r.addColorStop(.45, '#2e1a12'); r.addColorStop(1, P.bg);
+    g.fillStyle = r; g.fillRect(0, 0, VW, VH);
+  }
+  // pozlama: satır başında kısa kıpırtı (bir an açılıp kapanır), vuruşta çok hafif nefes
+  const flick = Math.exp(-since * 5) * .14 + (S.beatflash ? L.beat * .05 : 0);
+  FILM.flash = Math.max(0, FILM.flash - (1 / 60) * 1.4);
+  const fl = Math.max(flick, FILM.flash * FILM.flash * .85);
+  if (fl > .005){ g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = fl; g.fillStyle = '#ffe9cf'; g.fillRect(0, 0, VW, VH); g.restore(); }
+  // kenar kararması
+  const v = g.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * .3, VW / 2, VH / 2, m * .75);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(10,5,3,.62)');
+  g.fillStyle = v; g.fillRect(0, 0, VW, VH);
+}
+// film yazısı: harfler sırayla bulanıklıktan netleşip hafifçe yerine oturur; gelecek kelimeler görünmez
+function drawFilm(b, w, age, P, st, a, U, V, anchor){
+  if (st === 0 || age <= 0) return;
+  const A = w.asc, D = w.desc, H = A + D, n = w.chars.length, cy = (D - A) / 2;
+  const scr = setXform(anchor, U, V, w.s, w.w100 / 2, cy); if (!scr) return;
+  g.font = w.font;
+  const dir = hash01(w.li * 7 + 3) < .5, ph = hash01(w.li * 13 + 1), blurOk = 'filter' in g, dpr = window.KK && window.KK.dpr || devicePixelRatio || 1;
+  const lag = Math.min(.06, .5 / Math.max(1, n));
+  for (let i = 0; i < n; i++){
+    const q = clamp((age - i * lag) / .6, 0, 1); if (q <= 0) break;
+    const eq = easeOut(q), ad = (i + 1 < n ? w.offs[i + 1] : w.w100) - w.offs[i];
+    let t = clamp((w.lx + (w.offs[i] + ad / 2) * w.s) / W, 0, 1); if (!dir) t = 1 - t;
+    g.fillStyle = mixHex(P.ac, P.fg, clamp(t * 1.5 - .35 + (ph - .5) * .5, 0, 1));
+    const bl = (1 - eq) * 16 * dpr;
+    if (blurOk) g.filter = bl > .4 ? 'blur(' + bl.toFixed(1) + 'px)' : 'none';
+    g.globalAlpha = a * .86 * Math.min(1, eq * 1.3);
+    g.fillText(w.chars[i], w.offs[i], (1 - eq) * H * .08);
+  }
+  if (blurOk) g.filter = 'none';
+  // yıldız çıkartması: bazı satırların son kelimesinin ardında, kelime söylendikten sonra döne döne belirir
+  const lw = lineWords[w.li];
+  if (lw && w === lw[lw.length - 1] && hash01(w.li * 29 + 5) < .28){
+    const q = easeOut(clamp((age - .5) / .5, 0, 1)); if (q <= 0) return;
+    const r = H * .32, x = w.w100 + r * 1.7, y = -A * .1 + (hash01(w.li * 3) - .5) * H * .5, rot = (1 - q) * 2 + age * .25;
+    g.save(); g.translate(x, y); g.rotate(rot); g.scale(q, q); g.beginPath();
+    for (let k = 0; k < 10; k++){ const rr = k % 2 ? r * .45 : r, an = -Math.PI / 2 + k * Math.PI / 5; g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); }
+    g.closePath(); g.globalAlpha = a * .9; g.fillStyle = P.ac; g.fill(); g.restore();
+  }
+}
 
 // ===== src/16-yeni-efektler.js =====
 /* ---------- hava olayları, toz, konfeti, şimşek, ışık sızıntısı (ekran uzayında; ayar hava / parlama) ----------

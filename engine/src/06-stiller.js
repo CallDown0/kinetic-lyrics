@@ -41,6 +41,9 @@ const THEMES = {
   asit:     {bg:['#C6FF3D'], fg:['#0A0A0A'], ac:['#5B21FF'], big:{f:'Big Shoulders Display', w:900}, small:{f:'Big Shoulders Display', w:500}}
 };
 const THEME_KEYS = Object.keys(THEMES);
+// film teması (otomatik seçime girmez): kapak fotoğrafı tam ekranda, üstünde küçük harfli kalın serif (Gloock) yazı; harfler
+// bulanıklıktan tek tek belirir, satır pas rengiyle krem arasında yumuşak geçişli boyanır, yazı fotoğrafa yarı saydam karışır
+THEMES.film = {bg:['#17100D'], fg:['#F0E0CC'], ac:['#C2562C'], big:{f:'Gloock', w:400}, small:{f:'Gloock', w:400}, film: true};
 // özel tema (ayar tema = ozel): renkler ve yazı tipi ayarlardan gelir; otomatik seçime girmez
 const OZEL_FONTS = {
   bigshoulders: [{f:'Big Shoulders Display', w:900}, {f:'Big Shoulders Display', w:500}],
@@ -78,13 +81,13 @@ function isChorusLi(li){ const lw = lineWords[li]; if (!lw) return false; if (lw
 function invPal(p){ return {bg: p.fg, fg: p.bg, ac: contrast(p.ac, p.fg) >= 2 ? p.ac : p.bg}; }
 function pal(li){
   const p = basePal(li);
-  return S.wipe && mode === 'lyrics' && li != null && isChorusLi(li) ? invPal(p) : p;
+  return S.wipe && !TH.film && mode === 'lyrics' && li != null && isChorusLi(li) ? invPal(p) : p;   // film: nakarat ters renge dönmez
 }
 const pre = () => pal(curLine);
 // yazı tipi sabit: Big Shoulders Display (manşet fontu; 400/500/800/900 gömülü). Tema yalnız kalınlığı belirler; eğik ve karışık font kullanılmaz.
 const bsW = w => w >= 850 ? 900 : w >= 650 ? 800 : w >= 450 ? 500 : 400;
 const msFont = w => bsW(w) + ' 100px "Big Shoulders Display", "Arial Narrow", Impact, sans-serif';
-const fontStr = sm => msFont(sm ? 500 : 900);
+const fontStr = sm => TH.film ? '400 100px "Gloock", Georgia, "Times New Roman", serif' : msFont(sm ? 500 : 900);
 const fontList = () => [fontStr(false), fontStr(true)];
 
 /* ---------- müzik enerjisi (uzun pencere, şarkının kendi aralığına göre 0–1) ---------- */
@@ -146,6 +149,7 @@ const STYLES = {
   arazi:   {tier: 1, tier2: 0, dom: true, bg: 'zemin', noIcon: true}, // kelimeler zeminde yatık, sırası gelen kalkar; kamera kelimeden kelimeye ileri uçar
   // mekân sahneleri (arka plan 'sehir', 'liman', 'stadyum', 'otoyol', 'metro'): satır mekânın bir yüzeyine yazılır; 2D tuvalde ve yazı katmanında çizilmez (bkz. 14-sehir.js)
   sehir:   {tier: 1, dom: true, city: true, bg: 'sehir', auto: false, noIcon: true},
+  film:    {tier: 0, auto: false}, // film teması: harfler bulanıklıktan tek tek belirir (bkz. drawFilm)
   rap:     {tier: 2, single: true, auto: false} // hızlı satır: kelimeler tek tek sert kesmeyle çakılır (otomatik algılanır)
 };
 if (!HAS_G3) for (const k in STYLES) if (STYLES[k].dom) STYLES[k].auto = false;
@@ -170,6 +174,7 @@ function chooseStyle(li, lw, isChorus){
   if (useKey !== M.key){ useKey = M.key; USE = {}; CHS = {}; } // yeni şarkıda sayaç sıfırlanır
   const seh = sehirOn();
   if (seh && sehIsPlace(li)) return 'sehir'; // mekân sahnesi açıkken satır mekânın yüzeyinde (karışık düzende yalnız mekân bölümlerinin satırları)
+  if (TH.film) return 'film';
   // rap modu: satırda kelimeler saniyede ~4'ten sık geliyorsa okunur kalsın diye tek tek sert kesme
   if (S.rap && mode !== 'idle' && lw.length >= 4){ const iv = (lw[lw.length - 1].t - lw[0].t) / (lw.length - 1); if (iv > 0 && iv < .24) return 'rap'; }
   const lk = isChorus && mode !== 'idle' ? lineKey(lw) : '';

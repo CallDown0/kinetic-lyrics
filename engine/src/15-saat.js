@@ -121,6 +121,7 @@ function drawIdleClock(T, dt, P, VW, VH){
 function drawBackground(T, dt, P, VW, VH, li, cb, e){
   const kind = bgKind(); if (kind === 'yok') return;
   if (kind === 'kapak'){ drawCover(T, P, VW, VH); return; }
+  if (kind === 'film'){ drawFilmBg(T, P, VW, VH, li); return; }
   BR.t += dt * (1 + e * 1.5);
   const m = Math.min(VW, VH), holes = []; for (const b of [blocks[li - 1], cb]) if (b) holes.push(...wordHoles(b, .28));
   const beat = L.beatN !== BR.beatN; BR.beatN = L.beatN;

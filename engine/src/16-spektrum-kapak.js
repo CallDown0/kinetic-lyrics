@@ -152,3 +152,81 @@ setInterval(() => {
   if (has) $('pgi').style.width = (clamp(songT() / M.dur, 0, 1) * 100).toFixed(2) + '%';
   im.classList.toggle('plak', !!S.record); im.classList.toggle('dur', !M.playing);
 }, 500);
+
+/* ---------- film teması ----------
+   Arka plan: kapak fotoğrafı ekranı kaplar (kırpılarak), sıcak renk tonlaması, kenar kararması, çok yavaş yaklaşma.
+   Satır değişince pozlama kısa bir an kıpırdar, nakarat girişinde ışık patlar (eski film makarası gibi). Kapak yoksa koyu, sıcak bir ışık lekesi.
+   Yazı (drawFilm): kelimenin harfleri bulanıklıktan sırayla netleşir; renk satır boyunca pas renginden kreme kayar; yazı fotoğrafa yarı saydam karışır.
+   Bazı satırların sonunda küçük bir yıldız çıkartması belirir. */
+const FILM = {src: '', im: null, li: -1, tLi: 0, flash: 0};
+function filmImage(){
+  if (!M.thumb){ FILM.src = ''; FILM.im = null; return null; }
+  if (FILM.src !== M.thumb){
+    const src = FILM.src = M.thumb; FILM.im = null;
+    const im = new Image();
+    im.onload = () => { if (FILM.src === src){ FILM.im = im; FILM.t0 = nowS(); } };
+    im.src = src.startsWith('data:') || /^https?:/.test(src) ? src : 'data:image/png;base64,' + src;
+  }
+  return FILM.im;
+}
+function drawFilmBg(T, P, VW, VH, li){
+  const im = filmImage(), m = Math.max(VW, VH);
+  if (li !== FILM.li){ FILM.li = li; FILM.tLi = T; if (li >= 0 && isChorusLi(li) && !isChorusLi(li - 1)) FILM.flash = 1; }
+  const since = T - FILM.tLi;
+  g.fillStyle = P.bg; g.fillRect(0, 0, VW, VH);
+  if (im){
+    const a = clamp((nowS() - FILM.t0) / 1.5, 0, 1), iw = im.naturalWidth || 1, ih = im.naturalHeight || 1;
+    // YouTube kapaklarındaki siyah bantlar kırpılır (16:9 içinde kare kapak)
+    let sx = 0, sy = 0, sw = iw, sh = ih; if (iw / ih > 1.6){ sh = ih * .75; sy = ih * .125; }
+    const k = Math.max(VW / sw, VH / sh) * (1.06 + .04 * Math.sin(T * .045) + since * .004);
+    g.save(); g.globalAlpha = a; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.translate(VW / 2 + Math.sin(T * .06) * VW * .012, VH / 2 + Math.cos(T * .05) * VH * .012);
+    g.drawImage(im, sx, sy, sw, sh, -sw * k / 2, -sh * k / 2, sw * k, sh * k);
+    g.restore();
+    // sıcak tonlama (sepya/pas) ve hafif soluklaştırma: fotoğraf yazının arkasında kalır
+    g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = .35 * a; g.fillStyle = '#c98a5a'; g.fillRect(0, 0, VW, VH); g.restore();
+    g.globalAlpha = .18 * a; g.fillStyle = P.bg; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1;
+  } else {
+    const r = g.createRadialGradient(VW * .38, VH * .4, 0, VW * .38, VH * .4, m * .75);
+    r.addColorStop(0, '#6b3a24'); r.addColorStop(.45, '#2e1a12'); r.addColorStop(1, P.bg);
+    g.fillStyle = r; g.fillRect(0, 0, VW, VH);
+  }
+  // pozlama: satır başında kısa kıpırtı (bir an açılıp kapanır), vuruşta çok hafif nefes
+  const flick = Math.exp(-since * 5) * .14 + (S.beatflash ? L.beat * .05 : 0);
+  FILM.flash = Math.max(0, FILM.flash - (1 / 60) * 1.4);
+  const fl = Math.max(flick, FILM.flash * FILM.flash * .85);
+  if (fl > .005){ g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = fl; g.fillStyle = '#ffe9cf'; g.fillRect(0, 0, VW, VH); g.restore(); }
+  // kenar kararması
+  const v = g.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * .3, VW / 2, VH / 2, m * .75);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(10,5,3,.62)');
+  g.fillStyle = v; g.fillRect(0, 0, VW, VH);
+}
+// film yazısı: harfler sırayla bulanıklıktan netleşip hafifçe yerine oturur; gelecek kelimeler görünmez
+function drawFilm(b, w, age, P, st, a, U, V, anchor){
+  if (st === 0 || age <= 0) return;
+  const A = w.asc, D = w.desc, H = A + D, n = w.chars.length, cy = (D - A) / 2;
+  const scr = setXform(anchor, U, V, w.s, w.w100 / 2, cy); if (!scr) return;
+  g.font = w.font;
+  const dir = hash01(w.li * 7 + 3) < .5, ph = hash01(w.li * 13 + 1), blurOk = 'filter' in g, dpr = window.KK && window.KK.dpr || devicePixelRatio || 1;
+  const lag = Math.min(.06, .5 / Math.max(1, n));
+  for (let i = 0; i < n; i++){
+    const q = clamp((age - i * lag) / .6, 0, 1); if (q <= 0) break;
+    const eq = easeOut(q), ad = (i + 1 < n ? w.offs[i + 1] : w.w100) - w.offs[i];
+    let t = clamp((w.lx + (w.offs[i] + ad / 2) * w.s) / W, 0, 1); if (!dir) t = 1 - t;
+    g.fillStyle = mixHex(P.ac, P.fg, clamp(t * 1.5 - .35 + (ph - .5) * .5, 0, 1));
+    const bl = (1 - eq) * 16 * dpr;
+    if (blurOk) g.filter = bl > .4 ? 'blur(' + bl.toFixed(1) + 'px)' : 'none';
+    g.globalAlpha = a * .86 * Math.min(1, eq * 1.3);
+    g.fillText(w.chars[i], w.offs[i], (1 - eq) * H * .08);
+  }
+  if (blurOk) g.filter = 'none';
+  // yıldız çıkartması: bazı satırların son kelimesinin ardında, kelime söylendikten sonra döne döne belirir
+  const lw = lineWords[w.li];
+  if (lw && w === lw[lw.length - 1] && hash01(w.li * 29 + 5) < .28){
+    const q = easeOut(clamp((age - .5) / .5, 0, 1)); if (q <= 0) return;
+    const r = H * .32, x = w.w100 + r * 1.7, y = -A * .1 + (hash01(w.li * 3) - .5) * H * .5, rot = (1 - q) * 2 + age * .25;
+    g.save(); g.translate(x, y); g.rotate(rot); g.scale(q, q); g.beginPath();
+    for (let k = 0; k < 10; k++){ const rr = k % 2 ? r * .45 : r, an = -Math.PI / 2 + k * Math.PI / 5; g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); }
+    g.closePath(); g.globalAlpha = a * .9; g.fillStyle = P.ac; g.fill(); g.restore();
+  }
+}

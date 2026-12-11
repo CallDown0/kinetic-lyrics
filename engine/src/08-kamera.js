@@ -27,7 +27,7 @@ function camGoal(T, VW, VH){
   let ai = frontIdx(T); { const a0 = activeIndex(T), nx = words[a0 + 1]; if (a0 >= 0 && nx && nx.li === words[a0].li && T >= nx.t - CAMLEAD) ai = a0 + 1; }
   const w = words[ai], b = ensureBlock(w.li);
   const single = STYLES[b.style].single || STYLES[b.style].whole || STYLES[b.style].dom || b.style === 'kilit';
-  let f = mode === 'idle' || single ? 0 : .15 + .35 * S.move, fk = .5, dW = W / 2;
+  let f = mode === 'idle' || single || b.style === 'film' ? 0 : .15 + .35 * S.move, fk = .5, dW = W / 2;   // film: kamera bütün satırı tutar
   // kelime kelime kamera: her kelimeye tam odak; satırın son kelimesinden biraz sonra geri çekilip bütün kompozisyon
   CAMK = b.layout === 'kamera' && mode !== 'idle' ? 2.2 : 1.45; // okunurluk: kamera kelimeye/satıra çabuk varır
   if (b.layout === 'kamera' && mode !== 'idle'){ f = w.wi === b.words.length - 1 && T - w.t > .7 ? 0 : 1; fk = 1; dW = Math.max(w.w * .62, W * .2); }
@@ -48,9 +48,9 @@ function camGoal(T, VW, VH){
   // etkin kamera: satır boyunca yavaşça yaklaşır (itme), her kelimede hafif eğik açı (Hollanda açısı) ve yörünge
   const nb = lineWords[b.li + 1], span = Math.max(.8, (nb && nb[0] ? nb[0].t : b.words[b.words.length - 1].t + 1.5) - b.t0);
   if (mode !== 'idle' && b.layout !== 'kamera') d *= 1 - (b.layout === 'merdiven' ? .1 : .06) * S.move * easeOut(clamp((T - b.t0) / span, 0, 1)); // bütün blok kadrajda kalacak kadar
-  const dutch = mode === 'idle' ? 0 : (hash01(w.idx * 2654435761 + 7) - .5) * .13 * S.move * (b.chorus ? 1.4 : 1);
+  const dutch = mode === 'idle' || TH.film ? 0 : (hash01(w.idx * 2654435761 + 7) - .5) * .13 * S.move * (b.chorus ? 1.4 : 1);
   // sürekli hafif yörünge (3D parallax), enerjiyle büyür
-  const e = energy(), yo = Math.sin(T * .21) * (.09 + .16 * e) * S.rot, po = Math.sin(T * .16 + 1) * (.06 + .1 * e) * S.rot;
+  const e = energy(), fk2 = TH.film ? .25 : 1, yo = Math.sin(T * .21) * (.09 + .16 * e) * S.rot * fk2, po = Math.sin(T * .16 + 1) * (.06 + .1 * e) * S.rot * fk2;
   let back = vmul(b.N, -1); back = vrot(back, b.V, yo); back = vrot(back, b.U, po);
   return {p: vadd(tgt, vmul(back, d)), t: tgt, u: vrot(vmul(b.V, -1), b.N, ROLLS * roll + dutch)};
 }
