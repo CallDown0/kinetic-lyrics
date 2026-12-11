@@ -166,7 +166,7 @@ const FILM_G = [{w: .35, s: 0, d: .18, l: 0, c: '#5a2716'}, {w: .05, s: .6, d: .
 const filmSm = q => q * q * (3 - 2 * q), filmIO = q => q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;   // yumuşak / sinematik (kübik) eğri
 const filmMask = x => x < 0 ? 0 : x < 1.2 ? filmSm(x / 1.2) : x < 2.2 ? 1 : x < 4.4 ? 1 - filmSm((x - 2.2) / 2.2) : 0;   // yavaş: yazı okunur kalsın
 function filmImage(){
-  const s0 = S.foto || M.thumb;   // seçilen fotoğraf varsa kapak yerine o
+  const s0 = S.foto || '';   // yalnız seçilen fotoğraf; albüm kapağı kullanılmaz (fotoğraf yoksa düz zemin)
   if (!s0){ FILM.src = ''; FILM.im = null; return null; }
   if (FILM.src !== s0){
     const src = FILM.src = s0; FILM.im = null;
