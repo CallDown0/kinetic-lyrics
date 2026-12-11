@@ -43,7 +43,7 @@ const THEMES = {
 const THEME_KEYS = Object.keys(THEMES);
 // film teması (otomatik seçime girmez): kapak fotoğrafı tam ekranda, üstünde küçük harfli kalın serif (Gloock) yazı; harfler
 // bulanıklıktan tek tek belirir, satır pas rengiyle krem arasında yumuşak geçişli boyanır, yazı fotoğrafa yarı saydam karışır
-THEMES.film = {bg:['#17100D'], fg:['#F0E0CC'], ac:['#C2562C'], big:{f:'Gloock', w:400}, small:{f:'Gloock', w:400}, film: true};
+THEMES.film = {bg:['#17100D'], fg:['#EDE8E1'], ac:['#C2562C'], big:{f:'Gloock', w:400}, small:{f:'Gloock', w:400}, film: true};
 // özel tema (ayar tema = ozel): renkler ve yazı tipi ayarlardan gelir; otomatik seçime girmez
 const OZEL_FONTS = {
   bigshoulders: [{f:'Big Shoulders Display', w:900}, {f:'Big Shoulders Display', w:500}],

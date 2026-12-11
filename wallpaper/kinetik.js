@@ -716,7 +716,7 @@ const THEMES = {
 const THEME_KEYS = Object.keys(THEMES);
 // film teması (otomatik seçime girmez): kapak fotoğrafı tam ekranda, üstünde küçük harfli kalın serif (Gloock) yazı; harfler
 // bulanıklıktan tek tek belirir, satır pas rengiyle krem arasında yumuşak geçişli boyanır, yazı fotoğrafa yarı saydam karışır
-THEMES.film = {bg:['#17100D'], fg:['#F0E0CC'], ac:['#C2562C'], big:{f:'Gloock', w:400}, small:{f:'Gloock', w:400}, film: true};
+THEMES.film = {bg:['#17100D'], fg:['#EDE8E1'], ac:['#C2562C'], big:{f:'Gloock', w:400}, small:{f:'Gloock', w:400}, film: true};
 // özel tema (ayar tema = ozel): renkler ve yazı tipi ayarlardan gelir; otomatik seçime girmez
 const OZEL_FONTS = {
   bigshoulders: [{f:'Big Shoulders Display', w:900}, {f:'Big Shoulders Display', w:500}],
@@ -5478,7 +5478,7 @@ function drawFilm(b, w, age, P, st, a, U, V, anchor){
   const A = w.asc, D = w.desc, H = A + D, n = w.chars.length, cy = (D - A) / 2;
   const scr = setXform(anchor, U, V, w.s, w.w100 / 2, cy); if (!scr) return;
   g.font = w.font;
-  const dir = hash01(w.li * 7 + 3) < .5, ph = hash01(w.li * 13 + 1), blurOk = 'filter' in g, dpr = window.KK && window.KK.dpr || devicePixelRatio || 1;
+  const blurOk = 'filter' in g, dpr = window.KK && window.KK.dpr || devicePixelRatio || 1;
   const lag = Math.min(.06, .5 / Math.max(1, n));
   // renk değişirken yazı maske gibi arkadaki fotoğrafı gösterir (desen ekran piksellerine hizalanır)
   let pat = FILM.pat && FILM.m > .02 ? FILM.pat : null;
@@ -5486,8 +5486,7 @@ function drawFilm(b, w, age, P, st, a, U, V, anchor){
   for (let i = 0; i < n; i++){
     const q = clamp((age - i * lag) / .6, 0, 1); if (q <= 0) break;
     const eq = easeOut(q), ad = (i + 1 < n ? w.offs[i + 1] : w.w100) - w.offs[i];
-    let t = clamp((w.lx + (w.offs[i] + ad / 2) * w.s) / W, 0, 1); if (!dir) t = 1 - t;
-    g.fillStyle = mixHex(P.ac, P.fg, clamp(t * 1.5 - .35 + (ph - .5) * .5, 0, 1));
+    g.fillStyle = P.fg;   // tek renk: soluk beyaz
     const bl = (1 - eq) * 16 * dpr;
     if (blurOk) g.filter = bl > .4 ? 'blur(' + bl.toFixed(1) + 'px)' : 'none';
     const al = a * .86 * Math.min(1, eq * 1.3), y = (1 - eq) * H * .08, mk = pat ? FILM.m : 0;
@@ -5502,7 +5501,7 @@ function drawFilm(b, w, age, P, st, a, U, V, anchor){
     const r = H * .32, x = w.w100 + r * 1.7, y = -A * .1 + (hash01(w.li * 3) - .5) * H * .5, rot = (1 - q) * 2 + age * .25;
     g.save(); g.translate(x, y); g.rotate(rot); g.scale(q, q); g.beginPath();
     for (let k = 0; k < 10; k++){ const rr = k % 2 ? r * .45 : r, an = -Math.PI / 2 + k * Math.PI / 5; g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); }
-    g.closePath(); g.globalAlpha = a * .9; g.fillStyle = P.ac; g.fill(); g.restore();
+    g.closePath(); g.globalAlpha = a * .8; g.fillStyle = P.fg; g.fill(); g.restore();
   }
 }
 // film: satır, son kelimesi söylendikten sonra sıradaki satır gelmeden yavaşça söner (sıradaki satırdan en geç 1 sn önce başlar)
