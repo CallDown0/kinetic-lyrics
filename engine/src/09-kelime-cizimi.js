@@ -127,6 +127,7 @@ function drawWord0(b, w, T, P, st, alpha, e, kick, swing){
   let col = w.colk != null ? mcol(P, w.colk) : active && contrast(P.ac, P.bg) >= 2.5 ? P.ac : P.fg;
   // frekans tepkisi: vokal (orta bant) yükselince söylenen kelimenin rengi parlar (koyu zeminde beyaza, açıkta siyaha doğru)
   if (active && S.freq && FQ.mi > .55) col = mixHex(col, lum(P.bg) < .4 ? '#FFFFFF' : '#000000', Math.min(.4, (FQ.mi - .55) * .7));
+  if (style === 'film'){ drawFilm(b, w, age, P, st, a, U, V, anchor); return; }
   // anlamlı kelime (düş, uç, dön, kırıl, yan…): stilin girişi yerine anlamını taşıyan hareket
   if (w.sem === undefined) w.sem = semOf(w.raw);
   if (w.sem && S.semantic && !future && !STYLES[style].whole && style !== 'kilit' && style !== 'rap'){

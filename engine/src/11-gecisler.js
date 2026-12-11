@@ -173,6 +173,7 @@ function beatCut(T, ai){
 }
 function lineChange(pb, cb, T){
   if (BC.cut === cb.li) snapCam = true; // vuruşa kesme
+  if (TH.film){ if (SPL && SPL.endT == null) SPL.endT = T; return; }   // film: satır yerinde değişir; ekran geçişi, bölünmüş ekran, renk bloğu yok
   // düet/arka vokal: bölünmüş ekran (renk bloğundan önce gelir; nakarat sınırına denk gelse de konuşan değişimi gösterilir)
   if (splitWanted(pb, cb, T)){ SPL = {a: pb.li, b: cb.li, t0: SPL && SPL.endT == null ? SPL.t0 : T, endT: null}; SPLlast = T; return; }
   // karışık düzen: mekân ↔ ana sahne geçişinde renk değişimini sis taşır (renk bloğu süpürmesi araya girmez)

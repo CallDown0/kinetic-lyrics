@@ -36,6 +36,7 @@ function measureWords(lw, noSmall){
    Dönük kelimenin kutusu (lx, y, w, h) dönmemiş hâlidir; dönüş kutunun merkezi etrafında çizimde uygulanır (w.rot, WR). */
 let prevLayout = '';
 function pickLayout(style, lw){
+  if (style === 'film') return 'satir';
   if (lw.length < 2 || STYLES[style].single || STYLES[style].whole || style === 'kilit' || style === 'bukum' || style === 'tekrar') return 'satir';
   const n = lw.length, iv = (lw[n - 1].t - lw[0].t) / (n - 1), camOk = iv >= .45 && n <= 6;
   const tot = lw.reduce((a, w) => a + w.w100, 0), mx = Math.max(...lw.map(w => w.w100));
@@ -322,6 +323,24 @@ function ensureBlock(li){
     lw.forEach(w => { w.s = Math.min(W / w.w100, 4.2); w.w = w.w100 * w.s; w.h = (w.asc + w.desc) * w.s; hmax = Math.max(hmax, w.h); });
     lw.forEach(w => { w.lx = (W - w.w) / 2; w.y = (hmax - w.h) / 2; w.base = w.y + w.asc * w.s; w.row = 0; });
     h = hmax;
+  } else if (style === 'film'){
+    // film: kelimeler eşit boyda, ortalı sıralar (dikey ekranda 2–4, yatayda 1–3 sıra); sıralar sıkı aralıklı
+    measureWords(lw, true);
+    const sp = 30, tot = lw.reduce((q, w) => q + w.w100, 0) + sp * (lw.length - 1), asp = cv.width / Math.max(1, cv.height);
+    const nr = clamp(Math.ceil(tot / (asp < .9 ? 480 : asp < 1.4 ? 900 : 1250)), 1, Math.min(4, lw.length)), lim = tot / nr * 1.12, rows = [];
+    let cur = [], cw = 0;
+    lw.forEach(w => { const add = (cur.length ? sp : 0) + w.w100; if (cur.length && cw + add > lim && rows.length < nr - 1){ rows.push(cur); cur = []; cw = 0; } cw += (cur.length ? sp : 0) + w.w100; cur.push(w); });
+    rows.push(cur);
+    const rwOf = rw => rw.reduce((q, w) => q + w.w100, 0) + sp * (rw.length - 1), s = Math.min(W * .9 / Math.max(...rows.map(rwOf)), 2.6);
+    let y = 0;
+    rows.forEach((rw, ri) => {
+      const asc = Math.max(...rw.map(w => w.asc)), desc = Math.max(...rw.map(w => w.desc));
+      if (ri) y -= (asc + desc) * s * .03;
+      let x = (W - rwOf(rw) * s) / 2;
+      rw.forEach(w => { w.s = s; w.lx = x; w.y = y; w.base = y + asc * s; w.h = (asc + desc) * s; w.w = w.w100 * s; w.row = ri; x += (w.w100 + sp) * s; });
+      y += (asc + desc) * s;
+    });
+    h = y; lay = 'satir';
   } else if (!STYLES[style].whole && style !== 'bukum'){
     lay = pickLayout(style, lw); h = composeLine(lw, lay, rnd, style); prevLayout = lay;
   } else {
@@ -359,14 +378,15 @@ function ensureBlock(li){
   if (S.wordMix && STYLES[style].dom && style !== 'kup' && style !== 'sarmal'){ let pv = ''; lw.forEach(w => { const c = G3ENTER.filter(k => k !== pv); w.g3a = pv = c[Math.floor(rnd() * c.length)]; }); }
   // yön: düz ya da ±90° (klasik çevirme); hafif 3D eğim ve derinlik farkı
   let rot = 0;
-  if (blocks[li - 1] && rnd() < S.rot * .55) rot = (rnd() < .5 ? -1 : 1) * Math.PI / 2;
+  const fr = TH.film ? .15 : 1;   // film: düz, sakin kadraj
+  if (!TH.film && blocks[li - 1] && rnd() < S.rot * .55) rot = (rnd() < .5 ? -1 : 1) * Math.PI / 2;
   if (rot && Math.abs(rot - LS.prevRot) < .01) rot = -rot;
-  const yaw = (rnd() - .5) * .45 * S.rot, pitch = (rnd() - .5) * .25 * S.rot;
+  const yaw = (rnd() - .5) * .45 * S.rot * fr, pitch = (rnd() - .5) * .25 * S.rot * fr;
   const cs = Math.cos(rot), sn = Math.sin(rot);
   const hw = (Math.abs(cs) * W + Math.abs(sn) * h) / 2, hh = (Math.abs(sn) * W + Math.abs(cs) * h) / 2;
   let cx = 0, cy = 0;
   const pb = blocks[li - 1];
-  if (pb){
+  if (pb && !TH.film){   // film: bütün satırlar aynı yerde, kamera yerinde kalır (satır yerinde değişir)
     const gap = W * .25, side = rnd() < .5 ? 1 : -1, tall = cv.height > cv.width * 1.1;
     // dikey ekran: satırlar alt alta akar (ekranın yüksekliği kullanılır)
     if (tall && Math.abs(Math.sin(LS.heading)) < .5) LS.heading = Math.PI / 2;
@@ -389,7 +409,7 @@ function ensureBlock(li){
   let U = [cs, sn, 0], V = [-sn, cs, 0], N = [0, 0, 1];
   if (yaw){ U = vrot(U, V, yaw); N = vrot(N, V, yaw); }
   if (pitch){ V = vrot(V, U, pitch); N = vrot(N, U, pitch); }
-  const C = [cx, cy, (rnd() - .5) * W * .5 * S.rot];
+  const C = [cx, cy, (rnd() - .5) * W * .5 * S.rot * fr];
   return blocks[li] = {li, style, words: lw, t0: lw[0].t, h, cx, cy, hw, hh, C, U, V, N, chorus: isChorus, cap, layout: lay, exit: lw.some(w => w.rot) ? '' : exitKind(style, rot)};
 }
 // çıkış efekti: satır biterken kum gibi savrulur, erir, domino gibi devrilir ya da cam gibi kırılır
@@ -397,6 +417,7 @@ let prevExit = '';
 function exitKind(style, rot){
   if (STYLES[style].whole || STYLES[style].dom) return ''; // DOM stillerinin çıkışı kendi çizelgesinde
   if (S.exit === 'yok') return '';
+  if (style === 'film') return S.exit === 'oto' ? '' : S.exit;   // film: varsayılan çıkış yavaş sönme (satır sonu efekti seçilirse o)
   // 90° dönük satırda erime ve domino yazının kendi "aşağısına", yani ekranda yana akar: yerine ekran yerçekimli kırılma
   if (S.exit !== 'oto') return rot && (S.exit === 'erime' || S.exit === 'domino') ? 'kirilma' : S.exit;
   // otomatik: art arda aynısı gelmez; sakin bölümde erime/kum, enerjik bölümde kırılma/domino öne çıkar; arada düz sönme

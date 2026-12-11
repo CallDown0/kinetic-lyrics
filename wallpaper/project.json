@@ -104,6 +104,22 @@
 						"value": "asit"
 					},
 					{
+						"label": "ui_kk_114",
+						"value": "film"
+					},
+					{
+						"label": "ui_kk_115",
+						"value": "polaroid"
+					},
+					{
+						"label": "ui_kk_116",
+						"value": "gazete"
+					},
+					{
+						"label": "ui_kk_117",
+						"value": "altyazi"
+					},
+					{
 						"label": "ui_kk_013",
 						"value": "ozel"
 					}
@@ -714,7 +730,11 @@
 				"ui_kk_110": "Turkish translation for foreign lyrics",
 				"ui_kk_111": "Shift lyrics (sec, + is earlier)",
 				"ui_kk_112": "Reset click sync for this song",
-				"ui_kk_113": "Diagnostic logs (turn on when troubleshooting)"
+				"ui_kk_113": "Diagnostic logs (turn on when troubleshooting)",
+				"ui_kk_114": "Film (serif lyrics over the cover photo)",
+				"ui_kk_115": "Polaroid (photo album, handwriting)",
+				"ui_kk_116": "Newspaper cut-out (ransom letters)",
+				"ui_kk_117": "Cinema subtitles (letterbox bars)"
 			},
 			"tr-tr": {
 				"ui_kk_001": "Tema",
@@ -829,7 +849,11 @@
 				"ui_kk_110": "Yabancı sözlerde Türkçe çeviri",
 				"ui_kk_111": "Sözleri kaydır (sn, + öne alır)",
 				"ui_kk_112": "Bu şarkının tıklama senkronunu sıfırla",
-				"ui_kk_113": "Tanı kayıtları (sorun ararken aç)"
+				"ui_kk_113": "Tanı kayıtları (sorun ararken aç)",
+				"ui_kk_114": "Film (kapak fotoğrafı üstünde serif yazı)",
+				"ui_kk_115": "Polaroid (anı albümü, el yazısı)",
+				"ui_kk_116": "Gazete kesiği (kesilmiş harfler)",
+				"ui_kk_117": "Sinema altyazısı (siyah bantlar)"
 			}
 		}
 	},
