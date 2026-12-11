@@ -5422,6 +5422,9 @@ function drawFilmBg(T, P, VW, VH, li){
   if (li !== FILM.li){
     FILM.li = li; FILM.tLi = T; if (li >= 0 && isChorusLi(li) && !isChorusLi(li - 1)) FILM.flash = 1;
     let k = li < 0 ? 0 : strHash((M.key || '') + li) % FILM_G.length; if (k === FILM.gi) k = (k + 1) % FILM_G.length; FILM.gi = k;
+    // bazı renk geçişleri şekille gelir: 1 yıldız dönerek büyür, 2 daire açılır, 3 perde soldan/sağdan süpürür; 0 düz sönme
+    const hh = strHash((M.key || '') + 'g' + li);
+    FILM.ak = li < 0 ? 0 : [1, 1, 2, 3, 0, 0, 0][hh % 7]; FILM.ax = .3 + (hh >> 3) % 40 / 100; FILM.ay = .3 + (hh >> 9) % 40 / 100; FILM.ad = (hh >> 15) % 2 ? 1 : -1;
   }
   const now = nowS(), fdt = clamp(now - (FILM.t || now), 0, .1); FILM.t = now;
   { const G = FILM.g, Z = FILM_G[FILM.gi], kk = 1 - Math.exp(-fdt * 1.6); let ds = 0; for (const q in G){ if (q === 'c') continue; G[q] += (Z[q] - G[q]) * kk; ds = Math.max(ds, Math.abs(Z[q] - G[q])); } FILM.dist = ds; }   // ~1,5 sn'lik yumuşak geçiş
@@ -5438,7 +5441,8 @@ function drawFilmBg(T, P, VW, VH, li){
       c.drawImage(im, sx, sy, sw, sh, -sw * k / 2, -sh * k / 2, sw * k, sh * k); c.restore(); };
     photo(g, a);
     // maske katmanı: renk değişirken yazı, fotoğrafın tonlanmamış (biraz aydınlatılmış) hâlini gösterir
-    FILM.m = (li >= 0 && mode === 'lyrics' ? filmMask(since) : 0) * a;
+    { const q = clamp(since / .75, 0, 1); FILM.p = FILM.ak ? (q < .5 ? 2 * q * q : 1 - 2 * (1 - q) * (1 - q)) : 1; }   // şeklin ekranı kaplama oranı
+    FILM.m = (li >= 0 && mode === 'lyrics' ? (FILM.ak ? (since < 1.3 ? 1 : filmMask(since)) * Math.min(1, FILM.p * 1.15) : filmMask(since)) : 0) * a;
     if (FILM.m > .02){
       const cw = cv.width, ch = cv.height;
       if (!FILM.mc || FILM.mc.width !== cw || FILM.mc.height !== ch){ FILM.mc = document.createElement('canvas'); FILM.mc.width = cw; FILM.mc.height = ch; }
@@ -5466,7 +5470,22 @@ function drawFilmBg(T, P, VW, VH, li){
   const fl = Math.max(flick, FILM.flash * FILM.flash * .85);
   if (fl > .005){ g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = fl; g.fillStyle = '#ffe9cf'; g.fillRect(0, 0, VW, VH); g.restore(); }
   // maske anı: zemin satırın tonunun düz rengine boyanır (fotoğraf yalnız yazının içinden görünür)
-  if (FILM.m > .01){ g.globalAlpha = FILM.m * .9; g.fillStyle = FILM_G[FILM.gi].c; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; }
+  if (FILM.m > .01){
+    const ak = FILM.ak, p = FILM.p, cx = VW * FILM.ax, cy = VH * FILM.ay, dg = Math.hypot(Math.max(cx, VW - cx), Math.max(cy, VH - cy));
+    g.save(); g.fillStyle = FILM_G[FILM.gi].c; g.globalAlpha = (ak && p < 1 ? 1 : FILM.m) * .9;
+    if (ak && p < 1){
+      g.beginPath();
+      if (ak === 1){   // yıldız: iç yarıçapı ekranı kaplayana dek dönerek büyür
+        const R = p * dg / .42, rot = (1 - p) * 2.4 * FILM.ad;
+        for (let i = 0; i < 10; i++){ const r = i % 2 ? R * .45 : R, an = -Math.PI / 2 + rot + i * Math.PI / 5; g.lineTo(cx + Math.cos(an) * r, cy + Math.sin(an) * r); }
+        g.closePath();
+      } else if (ak === 2) g.arc(cx, cy, p * dg * 1.02, 0, Math.PI * 2);
+      else { const x = FILM.ad > 0 ? -VW * .2 : VW * 1.2, x2 = x + FILM.ad * p * VW * 1.4; g.moveTo(x, -10); g.lineTo(x2 + FILM.ad * VW * .2, -10); g.lineTo(x2, VH + 10); g.lineTo(x, VH + 10); g.closePath(); }
+      g.fill();
+      if (ak === 1 && p > .02){ g.globalAlpha = .55 * (1 - p); g.strokeStyle = P.fg; g.lineWidth = Math.max(2, VW * .004); g.stroke(); }
+    } else g.fillRect(0, 0, VW, VH);
+    g.restore();
+  }
   // kenar kararması
   const v = g.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * .3, VW / 2, VH / 2, m * .75);
   v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(10,5,3,.62)');
