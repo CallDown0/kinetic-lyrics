@@ -417,7 +417,7 @@ let prevExit = '';
 function exitKind(style, rot){
   if (STYLES[style].whole || STYLES[style].dom) return ''; // DOM stillerinin çıkışı kendi çizelgesinde
   if (S.exit === 'yok') return '';
-  if (style === 'film') return S.exit === 'oto' ? 'buhar' : S.exit;   // film: satır buharlaşarak söner
+  if (style === 'film') return S.exit === 'oto' ? '' : S.exit;   // film: varsayılan çıkış yavaş sönme (satır sonu efekti seçilirse o)
   // 90° dönük satırda erime ve domino yazının kendi "aşağısına", yani ekranda yana akar: yerine ekran yerçekimli kırılma
   if (S.exit !== 'oto') return rot && (S.exit === 'erime' || S.exit === 'domino') ? 'kirilma' : S.exit;
   // otomatik: art arda aynısı gelmez; sakin bölümde erime/kum, enerjik bölümde kırılma/domino öne çıkar; arada düz sönme

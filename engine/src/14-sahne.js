@@ -77,7 +77,7 @@ function render(T, dt){
     if (POSTER > 0 && back > 1){ if (!STYLES[b.style].whole && !STYLES[b.style].dom) drawPosterBlock(b, T, TH.perLine ? pal(b.li) : Pd, e); continue; }
     // önceki satır son kelimesi bitene dek tam görünür; yeni satır başlayınca 1 sn içinde söner (kamera yoldayken ikisi de görünür)
     // dikey ekranda önceki satır tamamen sönmez, soluk kalarak üst boşluğu doldurur
-    let ba = Math.max(POSTER, back === 0 ? 1 : b.style === 'film' ? 1 - clamp((T - cb.t0) / .3, 0, 1) : Math.max(VH > VW * 1.1 ? .22 : 0, 1 - clamp((T - cb.t0) / 1, 0, 1)));
+    let ba = Math.max(POSTER, back === 0 ? (b.style === 'film' ? filmFade(b, T) : 1) : b.style === 'film' ? 0 : Math.max(VH > VW * 1.1 ? .22 : 0, 1 - clamp((T - cb.t0) / 1, 0, 1)));
     // karışık düzen: mekâna dönülürken ana sahnenin yazısı sis açıldıkça söner
     if (SEH.cur && !STYLES[b.style].city) ba *= sehOut(T);
     // mekân açıkken kinetik stille kurulmuş satır kalmışsa (3D katman geç hazır olduysa, ekran kartı bağlamı gidip geldiyse) satırlar mekân stiliyle yeniden kurulur

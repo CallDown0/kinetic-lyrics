@@ -1294,7 +1294,7 @@ let prevExit = '';
 function exitKind(style, rot){
   if (STYLES[style].whole || STYLES[style].dom) return ''; // DOM stillerinin çıkışı kendi çizelgesinde
   if (S.exit === 'yok') return '';
-  if (style === 'film') return S.exit === 'oto' ? 'buhar' : S.exit;   // film: satır buharlaşarak söner
+  if (style === 'film') return S.exit === 'oto' ? '' : S.exit;   // film: varsayılan çıkış yavaş sönme (satır sonu efekti seçilirse o)
   // 90° dönük satırda erime ve domino yazının kendi "aşağısına", yani ekranda yana akar: yerine ekran yerçekimli kırılma
   if (S.exit !== 'oto') return rot && (S.exit === 'erime' || S.exit === 'domino') ? 'kirilma' : S.exit;
   // otomatik: art arda aynısı gelmez; sakin bölümde erime/kum, enerjik bölümde kırılma/domino öne çıkar; arada düz sönme
@@ -3348,7 +3348,7 @@ function render(T, dt){
     if (POSTER > 0 && back > 1){ if (!STYLES[b.style].whole && !STYLES[b.style].dom) drawPosterBlock(b, T, TH.perLine ? pal(b.li) : Pd, e); continue; }
     // önceki satır son kelimesi bitene dek tam görünür; yeni satır başlayınca 1 sn içinde söner (kamera yoldayken ikisi de görünür)
     // dikey ekranda önceki satır tamamen sönmez, soluk kalarak üst boşluğu doldurur
-    let ba = Math.max(POSTER, back === 0 ? 1 : b.style === 'film' ? 1 - clamp((T - cb.t0) / .3, 0, 1) : Math.max(VH > VW * 1.1 ? .22 : 0, 1 - clamp((T - cb.t0) / 1, 0, 1)));
+    let ba = Math.max(POSTER, back === 0 ? (b.style === 'film' ? filmFade(b, T) : 1) : b.style === 'film' ? 0 : Math.max(VH > VW * 1.1 ? .22 : 0, 1 - clamp((T - cb.t0) / 1, 0, 1)));
     // karışık düzen: mekâna dönülürken ana sahnenin yazısı sis açıldıkça söner
     if (SEH.cur && !STYLES[b.style].city) ba *= sehOut(T);
     // mekân açıkken kinetik stille kurulmuş satır kalmışsa (3D katman geç hazır olduysa, ekran kartı bağlamı gidip geldiyse) satırlar mekân stiliyle yeniden kurulur
@@ -5472,6 +5472,13 @@ function drawFilm(b, w, age, P, st, a, U, V, anchor){
     for (let k = 0; k < 10; k++){ const rr = k % 2 ? r * .45 : r, an = -Math.PI / 2 + k * Math.PI / 5; g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); }
     g.closePath(); g.globalAlpha = a * .9; g.fillStyle = P.ac; g.fill(); g.restore();
   }
+}
+// film: satır, son kelimesi söylendikten sonra sıradaki satır gelmeden yavaşça söner (sıradaki satırdan en geç 1 sn önce başlar)
+function filmFade(b, T){
+  const nx = lineWords[b.li + 1], lw = lineWords[b.li]; if (!nx || !nx.length || !lw) return 1;
+  const t1 = nx[0].t - EARLY, f0 = Math.max(lw[lw.length - 1].t + .5, t1 - 1);
+  if (T <= f0) return 1;
+  const q = clamp((T - f0) / Math.max(.3, t1 - f0), 0, 1); return 1 - q * q * (3 - 2 * q);
 }
 
 // ===== src/16-yeni-efektler.js =====

@@ -230,3 +230,10 @@ function drawFilm(b, w, age, P, st, a, U, V, anchor){
     g.closePath(); g.globalAlpha = a * .9; g.fillStyle = P.ac; g.fill(); g.restore();
   }
 }
+// film: satır, son kelimesi söylendikten sonra sıradaki satır gelmeden yavaşça söner (sıradaki satırdan en geç 1 sn önce başlar)
+function filmFade(b, T){
+  const nx = lineWords[b.li + 1], lw = lineWords[b.li]; if (!nx || !nx.length || !lw) return 1;
+  const t1 = nx[0].t - EARLY, f0 = Math.max(lw[lw.length - 1].t + .5, t1 - 1);
+  if (T <= f0) return 1;
+  const q = clamp((T - f0) / Math.max(.3, t1 - f0), 0, 1); return 1 - q * q * (3 - 2 * q);
+}
