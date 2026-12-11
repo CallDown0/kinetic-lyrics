@@ -139,6 +139,26 @@ function renderHist(){
 
 /* ---------- ayarlar: WE'nin project.json özelliklerinden menü ---------- */
 const SK = 'kl-settings';
+// dosya ayarı (fotoğraf): seçilen resim 1600 piksele küçültülüp JPEG olarak saklanır ve motora verilir
+function fotoAyar(k, v, saved, SK, apply){
+  const box = document.createElement('span'); box.style.cssText = 'display:flex;gap:6px;align-items:center';
+  const pick = document.createElement('input'); pick.type = 'file'; pick.accept = 'image/*'; pick.style.cssText = 'max-width:150px';
+  const clr = document.createElement('button'); clr.type = 'button'; clr.textContent = 'Kaldır'; clr.hidden = !v;
+  pick.addEventListener('change', () => {
+    const f = pick.files && pick.files[0]; if (!f) return;
+    const img = new Image(), u = URL.createObjectURL(f);
+    img.onload = () => {
+      const k2 = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k2); c.height = Math.round(img.naturalHeight * k2); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u); const val = c.toDataURL('image/jpeg', .85);
+      saved[k] = val; try { localStorage.setItem(SK, JSON.stringify(saved)); } catch(e){}
+      clr.hidden = false; apply(val);
+    };
+    img.src = u;
+  });
+  clr.addEventListener('click', e => { e.preventDefault(); delete saved[k]; try { localStorage.setItem(SK, JSON.stringify(saved)); } catch(_){} pick.value = ''; clr.hidden = true; apply(''); });
+  box.append(pick, clr); return box;
+}
 async function buildSettings(){
   let props;
   try {
@@ -155,6 +175,7 @@ async function buildSettings(){
     const row = document.createElement('label'); row.className = 'kl-row';
     const name = document.createElement('span'); name.textContent = p.text.replace(/<[^>]+>/g, ''); row.appendChild(name);
     let inp;
+    if (p.type === 'file'){ row.appendChild(fotoAyar(k, v, saved, SK, val => { window.wallpaperPropertyListener && window.wallpaperPropertyListener.applyUserProperties({[k]: {value: val}}); })); el.appendChild(row); return; }
     if (p.type === 'combo'){ inp = document.createElement('select'); p.options.forEach(o => { const op = document.createElement('option'); op.value = o.value; op.textContent = o.label; inp.appendChild(op); }); inp.value = v; }
     else if (p.type === 'bool'){ inp = document.createElement('input'); inp.type = 'checkbox'; inp.checked = !!v; }
     else if (p.type === 'slider'){ inp = document.createElement('input'); inp.type = 'range'; inp.min = p.min; inp.max = p.max; inp.step = p.step || (p.fraction ? .1 : 1); inp.value = v; }
