@@ -5466,10 +5466,18 @@ function drawFilmBg(T, P, VW, VH, li){
       g.globalAlpha = G.s * .35 * a; g.fillStyle = '#9aa6aa'; g.fillRect(0, 0, VW, VH); }
     g.globalAlpha = G.d * a; g.fillStyle = P.bg; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1;
   } else {
-    FILM.m = 0; FILM.pat = null;
-    const r = g.createRadialGradient(VW * .38, VH * .4, 0, VW * .38, VH * .4, m * .75);
-    r.addColorStop(0, '#6b3a24'); r.addColorStop(.45, '#2e1a12'); r.addColorStop(1, P.bg);
-    g.fillStyle = r; g.fillRect(0, 0, VW, VH);
+    // fotoğraf yok: sıcak ışık lekeli zemin; maske anında yazının içi bu zeminin parlak hâlini gösterir
+    const glow = (c, k) => { const x = VW * (.38 + .06 * Math.sin(T * .05)), y = VH * (.4 + .05 * Math.cos(T * .04)), r = c.createRadialGradient(x, y, 0, x, y, m * .75 * k);
+      r.addColorStop(0, k > 1 ? '#e8b48a' : '#6b3a24'); r.addColorStop(.45, k > 1 ? '#a05a36' : '#2e1a12'); r.addColorStop(1, k > 1 ? '#4a2a1c' : P.bg); c.fillStyle = r; c.fillRect(0, 0, VW, VH); };
+    glow(g, 1);
+    FILM.p = FILM.ak ? filmIO(clamp(since / 2, 0, 1)) : 1;
+    FILM.m = li >= 0 && mode === 'lyrics' ? (FILM.ak ? (since < 2.2 ? 1 : filmMask(since)) * filmSm(Math.min(1, FILM.p * 1.1)) : filmMask(since)) : 0;
+    if (FILM.m > .02){
+      const cw = cv.width, ch = cv.height;
+      if (!FILM.mc || FILM.mc.width !== cw || FILM.mc.height !== ch){ FILM.mc = document.createElement('canvas'); FILM.mc.width = cw; FILM.mc.height = ch; }
+      const mx = FILM.mc.getContext('2d'); mx.setTransform(1, 0, 0, 1, 0, 0); mx.clearRect(0, 0, cw, ch); mx.setTransform(g.getTransform()); glow(mx, 1.3);
+      FILM.pat = g.createPattern(FILM.mc, 'no-repeat');
+    } else FILM.pat = null;
     if (G.s > .01){ g.globalAlpha = G.s * .4; g.fillStyle = '#7d8a90'; g.fillRect(0, 0, VW, VH); }
     g.globalAlpha = G.d * .8; g.fillStyle = '#000'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1;
   }
