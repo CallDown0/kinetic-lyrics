@@ -175,7 +175,7 @@ function drawAltyazi(T, P, VW, VH, li, im){
     v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = v; g.fillRect(0, top, VW, ih);
     g.restore();
   } else { const r = g.createLinearGradient(0, top, 0, top + ih); r.addColorStop(0, '#10181c'); r.addColorStop(1, '#2a1c14'); g.fillStyle = r; g.fillRect(0, top, VW, ih); }
-  if (lw){ const cut = since < .45 ? 1 - modEase(clamp(since / .45, 0, 1)) : 0; if (cut > .01){ g.globalAlpha = cut; g.fillStyle = '#000'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; } }
+  if (lw){ const cut = since < .9 ? 1 - modEase(clamp(since / .9, 0, 1)) : 0; if (cut > .01){ g.globalAlpha = cut; g.fillStyle = '#000'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; } }
   if (FILM.gr && !REDUCED){ g.save(); g.globalAlpha = .05; g.translate(FILM.gx || 0, FILM.gy || 0); g.fillStyle = FILM.gr; g.fillRect(-160, -160, VW + 320, VH + 320); g.restore(); }
   g.fillStyle = '#000'; g.fillRect(0, 0, VW, bar); g.fillRect(0, VH - bar, VW, bar);
   // açılış: şarkı adı ortada, aralıklı ince harflerle

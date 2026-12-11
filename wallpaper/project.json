@@ -4,13 +4,13 @@
 	"general": {
 		"properties": {
 			"parlama": {
-				"order": 234,
+				"order": 235,
 				"text": "ui_kk_080",
 				"type": "bool",
 				"value": true
 			},
 			"spektrum": {
-				"order": 245,
+				"order": 246,
 				"text": "ui_kk_089",
 				"type": "combo",
 				"value": "tel",
@@ -42,13 +42,13 @@
 				]
 			},
 			"plak": {
-				"order": 415,
+				"order": 416,
 				"text": "ui_kk_106",
 				"type": "bool",
 				"value": true
 			},
 			"tani": {
-				"order": 530,
+				"order": 531,
 				"text": "ui_kk_113",
 				"type": "bool",
 				"value": false
@@ -126,7 +126,7 @@
 				]
 			},
 			"stil": {
-				"order": 110,
+				"order": 111,
 				"text": "ui_kk_017",
 				"type": "combo",
 				"value": "oto",
@@ -158,7 +158,7 @@
 				]
 			},
 			"dizilis": {
-				"order": 120,
+				"order": 121,
 				"text": "ui_kk_024",
 				"type": "combo",
 				"value": "oto",
@@ -186,7 +186,7 @@
 				]
 			},
 			"arkaplan": {
-				"order": 130,
+				"order": 131,
 				"text": "ui_kk_030",
 				"type": "combo",
 				"value": "oto",
@@ -294,7 +294,7 @@
 				]
 			},
 			"gecis": {
-				"order": 140,
+				"order": 141,
 				"text": "ui_kk_057",
 				"type": "combo",
 				"value": "oto",
@@ -338,7 +338,7 @@
 				]
 			},
 			"cikis": {
-				"order": 150,
+				"order": 151,
 				"text": "ui_kk_066",
 				"type": "combo",
 				"value": "oto",
@@ -382,43 +382,43 @@
 				]
 			},
 			"mekanrenk": {
-				"order": 136,
+				"order": 137,
 				"text": "ui_kk_056",
 				"type": "bool",
 				"value": true
 			},
 			"kelimekarma": {
-				"order": 200,
+				"order": 201,
 				"text": "ui_kk_074",
 				"type": "bool",
 				"value": true
 			},
 			"muzik": {
-				"order": 210,
+				"order": 211,
 				"text": "ui_kk_075",
 				"type": "bool",
 				"value": true
 			},
 			"anlam": {
-				"order": 220,
+				"order": 221,
 				"text": "ui_kk_076",
 				"type": "bool",
 				"value": true
 			},
 			"sahnefx": {
-				"order": 230,
+				"order": 231,
 				"text": "ui_kk_077",
 				"type": "bool",
 				"value": true
 			},
 			"sinema": {
-				"order": 232,
+				"order": 233,
 				"text": "ui_kk_078",
 				"type": "bool",
 				"value": true
 			},
 			"sinemasiddet": {
-				"order": 233,
+				"order": 234,
 				"text": "ui_kk_079",
 				"type": "slider",
 				"value": 60,
@@ -430,19 +430,19 @@
 				"condition": "sinema.value == true"
 			},
 			"parcacik": {
-				"order": 240,
+				"order": 241,
 				"text": "ui_kk_087",
 				"type": "bool",
 				"value": true
 			},
 			"fare": {
-				"order": 250,
+				"order": 251,
 				"text": "ui_kk_095",
 				"type": "bool",
 				"value": true
 			},
 			"takip": {
-				"order": 300,
+				"order": 301,
 				"text": "ui_kk_096",
 				"type": "slider",
 				"min": 0,
@@ -451,7 +451,7 @@
 				"value": 70
 			},
 			"sarsinti": {
-				"order": 310,
+				"order": 311,
 				"text": "ui_kk_097",
 				"type": "slider",
 				"min": 0,
@@ -460,7 +460,7 @@
 				"value": 50
 			},
 			"donus": {
-				"order": 320,
+				"order": 321,
 				"text": "ui_kk_098",
 				"type": "slider",
 				"min": 0,
@@ -469,43 +469,43 @@
 				"value": 55
 			},
 			"saat": {
-				"order": 400,
+				"order": 401,
 				"text": "ui_kk_099",
 				"type": "bool",
 				"value": true
 			},
 			"sarkibilgisi": {
-				"order": 410,
+				"order": 411,
 				"text": "ui_kk_105",
 				"type": "bool",
 				"value": true
 			},
 			"durum": {
-				"order": 420,
+				"order": 421,
 				"text": "ui_kk_107",
 				"type": "bool",
 				"value": true
 			},
 			"buyukharf": {
-				"order": 430,
+				"order": 431,
 				"text": "ui_kk_108",
 				"type": "bool",
 				"value": true
 			},
 			"yapayzeka": {
-				"order": 490,
+				"order": 491,
 				"text": "ui_kk_109",
 				"type": "bool",
 				"value": false
 			},
 			"ceviri": {
-				"order": 500,
+				"order": 501,
 				"text": "ui_kk_110",
 				"type": "bool",
 				"value": false
 			},
 			"sozkaydir": {
-				"order": 510,
+				"order": 511,
 				"text": "ui_kk_111",
 				"type": "slider",
 				"min": -3,
@@ -516,34 +516,34 @@
 				"value": 0
 			},
 			"senkronsifirla": {
-				"order": 520,
+				"order": 521,
 				"text": "ui_kk_112",
 				"type": "bool",
 				"value": false
 			},
 			"ozelzemin": {
-				"order": 101,
+				"order": 102,
 				"text": "ui_kk_014",
 				"type": "color",
 				"value": "0.055 0.059 0.071",
 				"condition": "tema.value == 'ozel'"
 			},
 			"ozelyazi": {
-				"order": 102,
+				"order": 103,
 				"text": "ui_kk_015",
 				"type": "color",
 				"value": "0.925 0.914 0.886",
 				"condition": "tema.value == 'ozel'"
 			},
 			"ozelvurgu": {
-				"order": 103,
+				"order": 104,
 				"text": "ui_kk_016",
 				"type": "color",
 				"value": "0.910 0.333 0.227",
 				"condition": "tema.value == 'ozel'"
 			},
 			"saatturu": {
-				"order": 401,
+				"order": 402,
 				"text": "ui_kk_100",
 				"type": "combo",
 				"value": "dijital",
@@ -568,7 +568,7 @@
 				]
 			},
 			"filtre": {
-				"order": 235,
+				"order": 236,
 				"text": "ui_kk_081",
 				"type": "combo",
 				"value": "kapali",
@@ -588,31 +588,38 @@
 				]
 			},
 			"bozulma": {
-				"order": 236,
+				"order": 237,
 				"text": "ui_kk_085",
 				"type": "bool",
 				"value": true
 			},
 			"derinlik": {
-				"order": 237,
+				"order": 238,
 				"text": "ui_kk_086",
 				"type": "bool",
 				"value": true
 			},
 			"hava": {
-				"order": 241,
+				"order": 242,
 				"text": "ui_kk_088",
 				"type": "bool",
 				"value": true
 			},
 			"spektrumboy": {
-				"order": 246,
+				"order": 247,
 				"text": "ui_kk_094",
 				"type": "slider",
 				"min": 50,
 				"max": 200,
 				"step": 5,
 				"value": 100
+			},
+			"arkafoto": {
+				"order": 101,
+				"text": "Fotoğraflı temalarda arka plan fotoğrafı (boşsa albüm kapağı) · Background photo for photo themes (empty = album cover)",
+				"type": "file",
+				"fileType": "image",
+				"value": ""
 			}
 		},
 		"supportsaudioprocessing": true,
