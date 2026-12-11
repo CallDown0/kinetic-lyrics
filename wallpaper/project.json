@@ -4,13 +4,13 @@
 	"general": {
 		"properties": {
 			"parlama": {
-				"order": 235,
+				"order": 237,
 				"text": "ui_kk_080",
 				"type": "bool",
 				"value": true
 			},
 			"spektrum": {
-				"order": 246,
+				"order": 248,
 				"text": "ui_kk_089",
 				"type": "combo",
 				"value": "tel",
@@ -42,13 +42,13 @@
 				]
 			},
 			"plak": {
-				"order": 416,
+				"order": 418,
 				"text": "ui_kk_106",
 				"type": "bool",
 				"value": true
 			},
 			"tani": {
-				"order": 531,
+				"order": 533,
 				"text": "ui_kk_113",
 				"type": "bool",
 				"value": false
@@ -126,7 +126,7 @@
 				]
 			},
 			"stil": {
-				"order": 111,
+				"order": 113,
 				"text": "ui_kk_017",
 				"type": "combo",
 				"value": "oto",
@@ -158,7 +158,7 @@
 				]
 			},
 			"dizilis": {
-				"order": 121,
+				"order": 123,
 				"text": "ui_kk_024",
 				"type": "combo",
 				"value": "oto",
@@ -186,7 +186,7 @@
 				]
 			},
 			"arkaplan": {
-				"order": 131,
+				"order": 133,
 				"text": "ui_kk_030",
 				"type": "combo",
 				"value": "oto",
@@ -294,7 +294,7 @@
 				]
 			},
 			"gecis": {
-				"order": 141,
+				"order": 143,
 				"text": "ui_kk_057",
 				"type": "combo",
 				"value": "oto",
@@ -338,7 +338,7 @@
 				]
 			},
 			"cikis": {
-				"order": 151,
+				"order": 153,
 				"text": "ui_kk_066",
 				"type": "combo",
 				"value": "oto",
@@ -382,43 +382,43 @@
 				]
 			},
 			"mekanrenk": {
-				"order": 137,
+				"order": 139,
 				"text": "ui_kk_056",
 				"type": "bool",
 				"value": true
 			},
 			"kelimekarma": {
-				"order": 201,
+				"order": 203,
 				"text": "ui_kk_074",
 				"type": "bool",
 				"value": true
 			},
 			"muzik": {
-				"order": 211,
+				"order": 213,
 				"text": "ui_kk_075",
 				"type": "bool",
 				"value": true
 			},
 			"anlam": {
-				"order": 221,
+				"order": 223,
 				"text": "ui_kk_076",
 				"type": "bool",
 				"value": true
 			},
 			"sahnefx": {
-				"order": 231,
+				"order": 233,
 				"text": "ui_kk_077",
 				"type": "bool",
 				"value": true
 			},
 			"sinema": {
-				"order": 233,
+				"order": 235,
 				"text": "ui_kk_078",
 				"type": "bool",
 				"value": true
 			},
 			"sinemasiddet": {
-				"order": 234,
+				"order": 236,
 				"text": "ui_kk_079",
 				"type": "slider",
 				"value": 60,
@@ -430,19 +430,19 @@
 				"condition": "sinema.value == true"
 			},
 			"parcacik": {
-				"order": 241,
+				"order": 243,
 				"text": "ui_kk_087",
 				"type": "bool",
 				"value": true
 			},
 			"fare": {
-				"order": 251,
+				"order": 253,
 				"text": "ui_kk_095",
 				"type": "bool",
 				"value": true
 			},
 			"takip": {
-				"order": 301,
+				"order": 303,
 				"text": "ui_kk_096",
 				"type": "slider",
 				"min": 0,
@@ -451,7 +451,7 @@
 				"value": 70
 			},
 			"sarsinti": {
-				"order": 311,
+				"order": 313,
 				"text": "ui_kk_097",
 				"type": "slider",
 				"min": 0,
@@ -460,7 +460,7 @@
 				"value": 50
 			},
 			"donus": {
-				"order": 321,
+				"order": 323,
 				"text": "ui_kk_098",
 				"type": "slider",
 				"min": 0,
@@ -469,43 +469,43 @@
 				"value": 55
 			},
 			"saat": {
-				"order": 401,
+				"order": 403,
 				"text": "ui_kk_099",
 				"type": "bool",
 				"value": true
 			},
 			"sarkibilgisi": {
-				"order": 411,
+				"order": 413,
 				"text": "ui_kk_105",
 				"type": "bool",
 				"value": true
 			},
 			"durum": {
-				"order": 421,
+				"order": 423,
 				"text": "ui_kk_107",
 				"type": "bool",
 				"value": true
 			},
 			"buyukharf": {
-				"order": 431,
+				"order": 433,
 				"text": "ui_kk_108",
 				"type": "bool",
 				"value": true
 			},
 			"yapayzeka": {
-				"order": 491,
+				"order": 493,
 				"text": "ui_kk_109",
 				"type": "bool",
 				"value": false
 			},
 			"ceviri": {
-				"order": 501,
+				"order": 503,
 				"text": "ui_kk_110",
 				"type": "bool",
 				"value": false
 			},
 			"sozkaydir": {
-				"order": 511,
+				"order": 513,
 				"text": "ui_kk_111",
 				"type": "slider",
 				"min": -3,
@@ -516,34 +516,34 @@
 				"value": 0
 			},
 			"senkronsifirla": {
-				"order": 521,
+				"order": 523,
 				"text": "ui_kk_112",
 				"type": "bool",
 				"value": false
 			},
 			"ozelzemin": {
-				"order": 102,
+				"order": 104,
 				"text": "ui_kk_014",
 				"type": "color",
 				"value": "0.055 0.059 0.071",
 				"condition": "tema.value == 'ozel'"
 			},
 			"ozelyazi": {
-				"order": 103,
+				"order": 105,
 				"text": "ui_kk_015",
 				"type": "color",
 				"value": "0.925 0.914 0.886",
 				"condition": "tema.value == 'ozel'"
 			},
 			"ozelvurgu": {
-				"order": 104,
+				"order": 106,
 				"text": "ui_kk_016",
 				"type": "color",
 				"value": "0.910 0.333 0.227",
 				"condition": "tema.value == 'ozel'"
 			},
 			"saatturu": {
-				"order": 402,
+				"order": 404,
 				"text": "ui_kk_100",
 				"type": "combo",
 				"value": "dijital",
@@ -568,7 +568,7 @@
 				]
 			},
 			"filtre": {
-				"order": 236,
+				"order": 238,
 				"text": "ui_kk_081",
 				"type": "combo",
 				"value": "kapali",
@@ -588,25 +588,25 @@
 				]
 			},
 			"bozulma": {
-				"order": 237,
+				"order": 239,
 				"text": "ui_kk_085",
 				"type": "bool",
 				"value": true
 			},
 			"derinlik": {
-				"order": 238,
+				"order": 240,
 				"text": "ui_kk_086",
 				"type": "bool",
 				"value": true
 			},
 			"hava": {
-				"order": 242,
+				"order": 244,
 				"text": "ui_kk_088",
 				"type": "bool",
 				"value": true
 			},
 			"spektrumboy": {
-				"order": 247,
+				"order": 249,
 				"text": "ui_kk_094",
 				"type": "slider",
 				"min": 50,
@@ -620,6 +620,45 @@
 				"type": "file",
 				"fileType": "image",
 				"value": ""
+			},
+			"gecisrenk": {
+				"order": 102,
+				"text": "Renk geçişlerinin rengi · Transition colour",
+				"type": "combo",
+				"value": "oto",
+				"options": [
+					{
+						"label": "Karışık · Mixed",
+						"value": "oto"
+					},
+					{
+						"label": "Sıcak pas · Warm rust",
+						"value": "sicak"
+					},
+					{
+						"label": "Soğuk gri-mavi · Cool grey-blue",
+						"value": "soguk"
+					},
+					{
+						"label": "Karanlık · Dark",
+						"value": "karanlik"
+					},
+					{
+						"label": "Açık krem · Light cream",
+						"value": "acik"
+					},
+					{
+						"label": "Özel (aşağıdaki renk) · Custom (colour below)",
+						"value": "ozel"
+					}
+				]
+			},
+			"gecisozel": {
+				"order": 103,
+				"text": "Özel geçiş rengi · Custom transition colour",
+				"type": "color",
+				"value": "0.35 0.15 0.09",
+				"condition": "gecisrenk.value == 'ozel'"
 			}
 		},
 		"supportsaudioprocessing": true,

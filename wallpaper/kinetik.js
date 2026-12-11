@@ -5428,7 +5428,9 @@ function drawFilmBg(T, P, VW, VH, li){
   const im = filmImage(), m = Math.max(VW, VH);
   if (li !== FILM.li){
     FILM.li = li; FILM.tLi = T; if (li >= 0 && isChorusLi(li) && !isChorusLi(li - 1)) FILM.flash = 1;
-    let k = li < 0 ? 0 : strHash((M.key || '') + li) % FILM_G.length; if (k === FILM.gi) k = (k + 1) % FILM_G.length; FILM.gi = k;
+    let k = li < 0 ? 0 : strHash((M.key || '') + li) % FILM_G.length; if (k === FILM.gi) k = (k + 1) % FILM_G.length;
+    const sab = {sicak: 0, soguk: 1, karanlik: 2, acik: 3, ozel: 0}[S.gecis]; if (sab !== undefined) k = sab;   // ayardan sabit geçiş rengi
+    FILM.gi = k;
     // bazı renk geçişleri şekille gelir: 1 yıldız dönerek büyür, 2 daire açılır, 3 perde soldan/sağdan süpürür; 0 düz sönme
     const hh = strHash((M.key || '') + 'g' + li);
     FILM.ak = li < 0 ? 0 : [1, 1, 2, 3, 0, 0, 0][hh % 7]; FILM.ax = .3 + (hh >> 3) % 40 / 100; FILM.ay = .3 + (hh >> 9) % 40 / 100; FILM.ad = (hh >> 15) % 2 ? 1 : -1;
@@ -5479,7 +5481,7 @@ function drawFilmBg(T, P, VW, VH, li){
   // maske anı: zemin satırın tonunun düz rengine boyanır (fotoğraf yalnız yazının içinden görünür)
   if (FILM.m > .01){
     const ak = FILM.ak, p = FILM.p, cx = VW * FILM.ax, cy = VH * FILM.ay, dg = Math.hypot(Math.max(cx, VW - cx), Math.max(cy, VH - cy));
-    g.save(); g.fillStyle = FILM_G[FILM.gi].c; g.globalAlpha = (ak && p < 1 ? 1 : FILM.m) * .8;
+    g.save(); g.fillStyle = S.gecis === 'ozel' && S.gecisRenk ? S.gecisRenk : FILM_G[FILM.gi].c; g.globalAlpha = (ak && p < 1 ? 1 : FILM.m) * .8;
     if (ak && p < 1){
       if ('filter' in g) g.filter = 'blur(' + (Math.min(VW, VH) * (.012 + .03 * p)).toFixed(1) + 'px)';   // yumuşak kenar
       g.beginPath();
@@ -5954,6 +5956,8 @@ window.wallpaperPropertyListener = {
     if (p.gecis) S.trans = p.gecis.value || 'oto';
     if (p.kelimekarma) S.wordMix = !!p.kelimekarma.value;
     if (p.dizilis) S.layout = p.dizilis.value || 'oto';
+    if (p.gecisrenk) S.gecis = p.gecisrenk.value || 'oto';   // fotoğraflı temalarda renk geçişlerinin rengi
+    if (p.gecisozel){ const h = weHex(p.gecisozel.value); if (h) S.gecisRenk = h; }
     if (p.arkafoto){ const v = p.arkafoto.value || ''; S.foto = !v ? '' : /^(data:|blob:|https?:|file:)/.test(v) ? v : 'file:///' + v; }   // fotoğraflı temalarda albüm kapağı yerine kendi fotoğrafın
     if (p.mekanrenk) S.sehRenk = !!p.mekanrenk.value; // mekânlarda doğal renkler (kapalıyken tek renk tonları)
     // mekankarma (mekân ↔ ana sahne karışık düzeni) kaldırıldı: eski kayıtlı ayar gelse de yok sayılır
