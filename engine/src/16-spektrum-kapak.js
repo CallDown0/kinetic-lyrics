@@ -179,7 +179,7 @@ function drawFilmBg(T, P, VW, VH, li){
     let k = li < 0 ? 0 : strHash((M.key || '') + li) % FILM_G.length; if (k === FILM.gi) k = (k + 1) % FILM_G.length; FILM.gi = k;
   }
   const now = nowS(), fdt = clamp(now - (FILM.t || now), 0, .1); FILM.t = now;
-  { const G = FILM.g, Z = FILM_G[FILM.gi], kk = 1 - Math.exp(-fdt * 1.6); for (const q in G) G[q] += (Z[q] - G[q]) * kk; }   // ~1,5 sn'lik yumuşak geçiş
+  { const G = FILM.g, Z = FILM_G[FILM.gi], kk = 1 - Math.exp(-fdt * 1.6); let ds = 0; for (const q in G){ G[q] += (Z[q] - G[q]) * kk; ds = Math.max(ds, Math.abs(Z[q] - G[q])); } FILM.dist = ds; }   // ~1,5 sn'lik yumuşak geçiş
   const G = FILM.g;
   const since = T - FILM.tLi;
   g.fillStyle = P.bg; g.fillRect(0, 0, VW, VH);
@@ -188,16 +188,27 @@ function drawFilmBg(T, P, VW, VH, li){
     // YouTube kapaklarındaki siyah bantlar kırpılır (16:9 içinde kare kapak)
     let sx = 0, sy = 0, sw = iw, sh = ih; if (iw / ih > 1.6){ sh = ih * .75; sy = ih * .125; }
     const k = Math.max(VW / sw, VH / sh) * (1.06 + .04 * Math.sin(T * .045) + since * .004);
-    g.save(); g.globalAlpha = a; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-    g.translate(VW / 2 + Math.sin(T * .06) * VW * .012, VH / 2 + Math.cos(T * .05) * VH * .012);
-    g.drawImage(im, sx, sy, sw, sh, -sw * k / 2, -sh * k / 2, sw * k, sh * k);
-    g.restore();
+    const photo = (c, al) => { c.save(); c.globalAlpha = al; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      c.translate(VW / 2 + Math.sin(T * .06) * VW * .012, VH / 2 + Math.cos(T * .05) * VH * .012);
+      c.drawImage(im, sx, sy, sw, sh, -sw * k / 2, -sh * k / 2, sw * k, sh * k); c.restore(); };
+    photo(g, a);
+    // maske katmanı: renk değişirken yazı, fotoğrafın tonlanmamış (biraz aydınlatılmış) hâlini gösterir
+    FILM.m = clamp(FILM.dist * 2.2, 0, 1) * a;
+    if (FILM.m > .02){
+      const cw = cv.width, ch = cv.height;
+      if (!FILM.mc || FILM.mc.width !== cw || FILM.mc.height !== ch){ FILM.mc = document.createElement('canvas'); FILM.mc.width = cw; FILM.mc.height = ch; }
+      const mx = FILM.mc.getContext('2d'); mx.setTransform(1, 0, 0, 1, 0, 0); mx.clearRect(0, 0, cw, ch); mx.setTransform(g.getTransform());
+      photo(mx, 1);
+      mx.save(); mx.globalCompositeOperation = 'screen'; mx.globalAlpha = .34; mx.fillStyle = '#fff1e0'; mx.fillRect(0, 0, VW, VH); mx.restore();
+      FILM.pat = g.createPattern(FILM.mc, 'no-repeat');
+    } else FILM.pat = null;
     // sıcak tonlama (sepya/pas) ve hafif soluklaştırma: fotoğraf yazının arkasında kalır
     g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = G.w * a; g.fillStyle = '#c98a5a'; g.fillRect(0, 0, VW, VH); g.restore();
     if (G.s > .01){ g.save(); g.globalCompositeOperation = 'saturation'; g.globalAlpha = G.s * a; g.fillStyle = '#808080'; g.fillRect(0, 0, VW, VH); g.restore();
       g.globalAlpha = G.s * .35 * a; g.fillStyle = '#9aa6aa'; g.fillRect(0, 0, VW, VH); }
     g.globalAlpha = G.d * a; g.fillStyle = P.bg; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1;
   } else {
+    FILM.m = 0; FILM.pat = null;
     const r = g.createRadialGradient(VW * .38, VH * .4, 0, VW * .38, VH * .4, m * .75);
     r.addColorStop(0, '#6b3a24'); r.addColorStop(.45, '#2e1a12'); r.addColorStop(1, P.bg);
     g.fillStyle = r; g.fillRect(0, 0, VW, VH);
@@ -222,6 +233,9 @@ function drawFilm(b, w, age, P, st, a, U, V, anchor){
   g.font = w.font;
   const dir = hash01(w.li * 7 + 3) < .5, ph = hash01(w.li * 13 + 1), blurOk = 'filter' in g, dpr = window.KK && window.KK.dpr || devicePixelRatio || 1;
   const lag = Math.min(.06, .5 / Math.max(1, n));
+  // renk değişirken yazı maske gibi arkadaki fotoğrafı gösterir (desen ekran piksellerine hizalanır)
+  let pat = FILM.pat && FILM.m > .02 ? FILM.pat : null;
+  if (pat){ try { pat.setTransform(g.getTransform().invertSelf()); } catch(_){ pat = null; } }
   for (let i = 0; i < n; i++){
     const q = clamp((age - i * lag) / .6, 0, 1); if (q <= 0) break;
     const eq = easeOut(q), ad = (i + 1 < n ? w.offs[i + 1] : w.w100) - w.offs[i];
@@ -229,8 +243,9 @@ function drawFilm(b, w, age, P, st, a, U, V, anchor){
     g.fillStyle = mixHex(P.ac, P.fg, clamp(t * 1.5 - .35 + (ph - .5) * .5, 0, 1));
     const bl = (1 - eq) * 16 * dpr;
     if (blurOk) g.filter = bl > .4 ? 'blur(' + bl.toFixed(1) + 'px)' : 'none';
-    g.globalAlpha = a * .86 * Math.min(1, eq * 1.3);
-    g.fillText(w.chars[i], w.offs[i], (1 - eq) * H * .08);
+    const al = a * .86 * Math.min(1, eq * 1.3), y = (1 - eq) * H * .08, mk = pat ? FILM.m : 0;
+    if (mk < .98){ g.globalAlpha = al * (1 - mk); g.fillText(w.chars[i], w.offs[i], y); }
+    if (mk > .02){ const fs = g.fillStyle; g.fillStyle = pat; g.globalAlpha = Math.min(1, al * 1.15) * mk; g.fillText(w.chars[i], w.offs[i], y); g.fillStyle = fs; }
   }
   if (blurOk) g.filter = 'none';
   // yıldız çıkartması: bazı satırların son kelimesinin ardında, kelime söylendikten sonra döne döne belirir
