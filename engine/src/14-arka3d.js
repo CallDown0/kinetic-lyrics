@@ -227,6 +227,7 @@ function b3SpStep(dt){
 // arka plan 'Otomatik' ise her şarkıda yarı yarıya 3D sahne ya da 2D efekt
 function bg3Want(){
   if (S.bg3 === 'kapali' || (mode === 'idle' && S.clock) || !bg3Init() || B3.lost) return false;
+  if (TH.film && !(SEH_KINDS.includes(S.bg3) || S.bg3 === 'mekan')) return false;   // film teması: arkada kapak fotoğrafı (3D yalnız mekân seçiliyse)
   if (S.bg3 !== 'oto') return true;
   if (B3.autoKey !== M.key){ B3.autoKey = M.key; B3.auto = Math.random() < .5; }
   return B3.auto;
@@ -330,7 +331,7 @@ function fxUpdate(T, dt){
   B3.noise.blendMode.opacity.value = .12 * a; B3.vig.darkness = .5 * a;
   if (B3.scr){
     const U = B3.scr.uniforms, sm = (k, tg, sp) => { const u = U.get(k); u.value += (tg - u.value) * Math.min(1, dt * sp); return u.value; };
-    const dOn = S.distort && !REDUCED && !SEH.cur;   // mekân sahnesinde ekran bükülmez (kaleydoskop, yırtılma ve bas dalgası orada aynalanma hatası gibi görünüyor)
+    const dOn = S.distort && !REDUCED && !SEH.cur && !TH.film;   // mekân sahnesinde ekran bükülmez (kaleydoskop, yırtılma ve bas dalgası orada aynalanma hatası gibi görünüyor)
     // glitch: büyük düşüşten sonraki 0.35 sn; kaleydoskop: nakarata girişin ilk 0.5 sn'si (yarım sinüs); bas dalgası: güçlü basta
     let gl = 0, kal = 0;
     const drS = L.drops.length ? L.drops[L.drops.length - 1] : null;

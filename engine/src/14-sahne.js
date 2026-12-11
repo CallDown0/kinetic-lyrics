@@ -50,7 +50,7 @@ function render(T, dt){
   if (!words.length || !cb){ drawTranslation(T, ai, P, VW, VH); return; }
   // şarkı sonu posteri: son sözden 3 sn sonra (en az 3 satır kurulduysa)
   const lastT = words[words.length - 1].t;
-  POSTER = S.poster && mode === 'lyrics' && ai === words.length - 1 && blocks.filter(Boolean).length >= 3 ? clamp((T - lastT - 3) / 1.5, 0, 1) : 0;
+  POSTER = S.poster && !TH.film && mode === 'lyrics' && ai === words.length - 1 && blocks.filter(Boolean).length >= 3 ? clamp((T - lastT - 3) / 1.5, 0, 1) : 0;
   SPLS = POSTER > 0 ? 0 : splitAmt(T); VOX = SPLS * VW / 4;
   const trOn = S.translate && TR && TR.key === M.key && mode === 'lyrics'; VOY = trOn ? -VH * .06 : 0;
   camStep(T, dt, VW, VH);
@@ -77,7 +77,7 @@ function render(T, dt){
     if (POSTER > 0 && back > 1){ if (!STYLES[b.style].whole && !STYLES[b.style].dom) drawPosterBlock(b, T, TH.perLine ? pal(b.li) : Pd, e); continue; }
     // önceki satır son kelimesi bitene dek tam görünür; yeni satır başlayınca 1 sn içinde söner (kamera yoldayken ikisi de görünür)
     // dikey ekranda önceki satır tamamen sönmez, soluk kalarak üst boşluğu doldurur
-    let ba = Math.max(POSTER, back === 0 ? 1 : Math.max(VH > VW * 1.1 ? .22 : 0, 1 - clamp((T - cb.t0) / 1, 0, 1)));
+    let ba = Math.max(POSTER, back === 0 ? (b.style === 'film' ? filmFade(b, T) : 1) : b.style === 'film' ? 0 : Math.max(VH > VW * 1.1 ? .22 : 0, 1 - clamp((T - cb.t0) / 1, 0, 1)));
     // karışık düzen: mekâna dönülürken ana sahnenin yazısı sis açıldıkça söner
     if (SEH.cur && !STYLES[b.style].city) ba *= sehOut(T);
     // mekân açıkken kinetik stille kurulmuş satır kalmışsa (3D katman geç hazır olduysa, ekran kartı bağlamı gidip geldiyse) satırlar mekân stiliyle yeniden kurulur
@@ -91,7 +91,7 @@ function render(T, dt){
     // çıkış efekti: yeni satırın ilk kelimesi gelince eski satır gösteriyle gider (dikey ekranda soluk kalma sürer)
     // kamera kalkmadan görünsün diye sıradaki satırdan EXL sn önce başlar (uzatılan son hecenin sonuna denk gelir)
     const nb = blocks[b.li + 1], es = nb ? nb.t0 - EXL : 1e9;
-    if (POSTER === 0 && b.exit && T >= es && VH <= VW * 1.1 && !(b.style === 'rap')){ const q = (T - es) / EXD; if (q < 1) drawExit(b, T, q, Pb); continue; }
+    if (POSTER === 0 && b.exit && T >= es && (VH <= VW * 1.1 || b.style === 'film') && !(b.style === 'rap')){ const q = (T - es) / EXD; if (q < 1) drawExit(b, T, q, Pb); continue; }
     let swing = null;
     if (b.style === 'perspektif'){
       // geriye yatma: dik başlar, okunur ama belirgin bir eğimde kalır
@@ -170,6 +170,7 @@ function wordHoles(b, pad){
   return out;
 }
 function bgKind(){
+  if (TH.film) return 'film';   // film teması: kapak fotoğrafı tam ekran
   if (S.bg !== 'oto') return S.bg;
   // otomatik: şarkı değişince rastgele yeni tür (bir önceki şarkınınkinden farklı)
   if (BR.key !== M.key){ BR.key = M.key; const c = BG_KINDS.filter(k => k !== BR.kind); BR.kind = c[Math.floor(Math.random() * c.length)]; BR.list.length = 0; BR.timer = .3; }

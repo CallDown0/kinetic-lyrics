@@ -21,7 +21,7 @@ const S = { theme:'oto', res:1, cat:'', move:.7, shake:.5, rot:.55, upper:true, 
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (REDUCED) S.shake = 0;
 let UPL = 'tr'; // sözlerin dili (büyük/küçük harf kuralı); setMode sözlerden tahmin eder
-const up = s => S.upper ? s.toLocaleUpperCase(UPL) : s;
+const up = s => typeof TH !== 'undefined' && TH.film && !TH.mod ? s.toLocaleLowerCase(UPL) : S.upper ? s.toLocaleUpperCase(UPL) : s;   // film teması hep küçük harf
 // Türkçeye özgü harf yoksa ve İngilizce sık kelimeler varsa İngilizce say
 function guessLang(text){
   const t = (text || '').toLowerCase(), tr = (t.match(/[çğışöü]/g) || []).length, en = (t.match(/\b(the|you|and|i|i'm|me|my|your|to|it|is|don't|can't|won't|of|in|on|we|love|baby|never|know)\b/g) || []).length;
@@ -34,7 +34,7 @@ const cv = $('cv'), g = cv.getContext('2d');
 const HAS_G3 = !!(window.gsap && window.THREE && window.PP && window.TT && window.KKFONTS);
 // 2D yazı da gömülü fontları kullanır (fonts.js): tema fontları için internet gerekmez. Tarayıcı fontu ilk istendiğinde çözer.
 if (window.KKFONTS && window.FontFace){
-  const FAM = {anybody: 'Anybody', bigshouldersdisplay: 'Big Shoulders Display', instrumentserif: 'Instrument Serif', unbounded: 'Unbounded'};
+  const FAM = {gloock: 'Gloock', caveat: 'Caveat', anybody: 'Anybody', bigshouldersdisplay: 'Big Shoulders Display', instrumentserif: 'Instrument Serif', unbounded: 'Unbounded'};
   for (const k in window.KKFONTS){
     const m = /^(.+)-(\d+)(-i)?$/.exec(k), fam = m && FAM[m[1]]; if (!fam) continue;
     try { document.fonts.add(new FontFace(fam, 'url(' + window.KKFONTS[k] + ')', {weight: m[2], style: m[3] ? 'italic' : 'normal'})); } catch(_){}
