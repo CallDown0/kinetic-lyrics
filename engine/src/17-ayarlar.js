@@ -58,6 +58,7 @@ window.wallpaperPropertyListener = {
     if (p.gecis) S.trans = p.gecis.value || 'oto';
     if (p.kelimekarma) S.wordMix = !!p.kelimekarma.value;
     if (p.dizilis) S.layout = p.dizilis.value || 'oto';
+    if (p.arkafoto){ const v = p.arkafoto.value || ''; S.foto = !v ? '' : /^(data:|blob:|https?:|file:)/.test(v) ? v : 'file:///' + v; }   // fotoğraflı temalarda albüm kapağı yerine kendi fotoğrafın
     if (p.mekanrenk) S.sehRenk = !!p.mekanrenk.value; // mekânlarda doğal renkler (kapalıyken tek renk tonları)
     // mekankarma (mekân ↔ ana sahne karışık düzeni) kaldırıldı: eski kayıtlı ayar gelse de yok sayılır
     if (p.saat){ S.clock = !!p.saat.value; if (mode === 'idle') setMode('idle'); }
