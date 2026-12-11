@@ -616,7 +616,7 @@
 			},
 			"arkafoto": {
 				"order": 101,
-				"text": "Fotoğraflı temalarda arka plan fotoğrafı (boşsa albüm kapağı) · Background photo for photo themes (empty = album cover)",
+				"text": "Fotoğraflı temalarda arka plan fotoğrafı (albüm kapağı kullanılmaz) · Background photo for photo themes (album cover is not used)",
 				"type": "file",
 				"fileType": "image",
 				"value": ""
