@@ -14,6 +14,7 @@ Uçlar:
   POST /api/youtube      {q: bağlantı ya da şarkı adı} -> {audio, title, artist, duration, thumb}
   POST /api/upload       ham dosya baytları (X-Filename başlığı) -> aynı biçim
   GET  /media/<audio>    ses akışı;  GET /api/thumb?u=<url>  kapak resmi (renk çıkarmak için aynı kaynaktan)
+  POST /kapat            sunucuyu kapatır (Wallpaper Engine'de 'Yapay zeka araçları' kapatılınca ya da 'Sunucuyu Kapat.bat')
   POST /senkron          {key, title, artist, dur, lines | null, lt, lang, audio | null}
                          -> {state: 'done', wt, off, approx[, lines, asr]} | {state: 'working'} | {state: 'failed', reason}
 """
@@ -26,7 +27,7 @@ if sys.stderr is None: sys.stderr = open(os.devnull, "w", encoding="utf-8")
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 PORT = int(os.environ.get("KINETIC_PORT", "8778"))
-BOSTA_SN = 600
+BOSTA_SN = 120  # 2 dk iş gelmezse modeller ekran belleğinden atılır (oyun/duvar kâğıdı kasmasın)
 MEDYA_SINIR = 3 * 2**30  # indirilen/yüklenen sesler en çok bu kadar yer kaplar (eskiler silinir)
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB, DUVAR = os.path.join(KOK, "web"), os.path.join(KOK, "wallpaper")
@@ -514,6 +515,9 @@ class H(BaseHTTPRequestHandler):
 
     def do_POST(self):
         p = urllib.parse.urlparse(self.path).path
+        if p == "/kapat":
+            log("kapatma isteği geldi, sunucu kapanıyor"); self._yaz(200, {"ok": True})
+            threading.Thread(target=lambda: (time.sleep(.4), os._exit(0)), daemon=True).start(); return
         if p == "/api/youtube":
             try: q = json.loads(self._govde(1 << 16).decode("utf-8")).get("q", "")
             except Exception: return self._yaz(400, {"error": "geçersiz istek"})
