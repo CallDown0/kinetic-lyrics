@@ -5720,23 +5720,83 @@ function drawGazete(T, P, VW, VH, li, im){
 }
 
 /* --- sinema altyazısı --- */
+/* sinema efektleri: çekim geçişleri (kesme, çözülme, hızlı kaydırma, odak çekme), film makarası titremesi, toz ve çizik,
+   vuruşta anamorfik ışık çizgisi, nakarat girişinde ışık sızıntısı ve genişleyen bantlar; altyazı şarkı sözü gibi ♪ işaretli ve italik */
+const ALT = {barK: 1, t: 0, specks: [], sf: -1, rf: null};
+function altShot(im, k, sn, top, VW, ih, dx){   // k satırının çekimi: fotoğrafın başka yeri, yavaş kamera
+  const z = 1.15 + modH(k, 1) * .55 + clamp(sn / 8, 0, 1) * .08, fx = .3 + modH(k, 2) * .4 + sn * .004 * (modH(k, 3) - .5), fy = .3 + modH(k, 4) * .35;
+  modCrop(g, im, dx, top, VW, ih, z, fx, fy);
+}
 function drawAltyazi(T, P, VW, VH, li, im){
   g.fillStyle = '#000'; g.fillRect(0, 0, VW, VH);
-  const bar = VW > VH ? Math.max(0, (VH - VW / 2.39) / 2) : VH * .14, top = bar, ih = VH - 2 * bar;
-  const lw = modLine(li), t0 = lw ? lw[0].t - EARLY - .2 : 0, since = T - t0;
-  // çekim: her satır fotoğrafın başka bir yeri, yavaş kamera; kesmede kısa karartma
+  const now = nowS(), dt = clamp(now - (ALT.t || now), 0, .1); ALT.t = now;
+  const lw = modLine(li), t0 = lw ? lw[0].t - EARLY - .2 : 0, since = T - t0, ch = li >= 0 && isChorusLi(li);
+  // bantlar: şarkı başında içeri kayar, nakaratta biraz genişler (daha sinematik kadraj)
+  ALT.barK += ((ch ? 1.28 : 1) - ALT.barK) * (1 - Math.exp(-dt * 1.2));
+  const bar0 = VW > VH ? Math.max(0, (VH - VW / 2.39) / 2) : VH * .14, bar = Math.min(VH * .3, bar0 * ALT.barK * modEase(clamp(T / 2.2, 0, 1))), top = bar, ih = VH - 2 * bar;
+  // çekim geçişi türü (satıra göre): 0 karartmalı kesme, 1 çözülme, 2 hızlı kaydırma, 3 odak çekme
+  const tk = li >= 0 ? Math.floor(modH(li, 21) * 4) : 0, TD = [.9, 1.1, .55, 1.3][tk], q = lw && li > 0 ? clamp(since / TD, 0, 1) : 1, e = modEase(q);
+  // makara titremesi: görüntü çok hafif kayar
+  const weave = REDUCED ? 0 : Math.sin(T * 11.3) * ih * .0012 + Math.sin(T * 27.1) * ih * .0006;
+  g.save(); g.beginPath(); g.rect(0, top, VW, ih); g.clip(); g.translate(0, weave);
   if (im){
-    const k = Math.max(0, li), z = 1.15 + modH(k, 1) * .55 + clamp(since / 8, 0, 1) * .08, fx = .3 + modH(k, 2) * .4 + since * .004 * (modH(k, 3) - .5), fy = .3 + modH(k, 4) * .35;
-    g.save(); g.beginPath(); g.rect(0, top, VW, ih); g.clip(); modCrop(g, im, 0, top, VW, ih, z, fx, fy);
+    const k = Math.max(0, li), sp = since + 8;
+    if (q >= 1 || tk === 0 || tk === 3) altShot(im, k, since, top, VW, ih, 0);
+    else if (tk === 1){ altShot(im, k - 1, sp, top, VW, ih, 0); g.globalAlpha = e; altShot(im, k, since, top, VW, ih, 0); g.globalAlpha = 1; }   // çözülme
+    else {   // hızlı kaydırma: eski çekim kayıp gider, yenisi gelir; hareket bulanıklığı
+      const dir = modH(li, 22) < .5 ? 1 : -1, sw = Math.sin(Math.PI * q);
+      altShot(im, k - 1, sp, top, VW, ih, -dir * VW * e); altShot(im, k, since, top, VW, ih, dir * VW * (1 - e));
+      g.globalAlpha = .35 * sw;
+      for (const o of [-1, 1]){ altShot(im, k - 1, sp, top, VW, ih, -dir * VW * e + o * VW * .05 * sw); altShot(im, k, since, top, VW, ih, dir * VW * (1 - e) + o * VW * .05 * sw); }
+      g.globalAlpha = 1;
+    }
+    if (tk === 3 && q < 1){   // odak çekme: bulanıktan nete
+      if (!ALT.rf){ ALT.rf = document.createElement('canvas'); ALT.rf.width = 64; ALT.rf.height = 36; }
+      const rx = ALT.rf.getContext('2d'); rx.clearRect(0, 0, 64, 36);
+      modCrop(rx, im, 0, 0, 64, 36, 1.15 + modH(k, 1) * .55, .3 + modH(k, 2) * .4, .3 + modH(k, 4) * .35);
+      g.globalAlpha = 1 - e; g.imageSmoothingEnabled = true; g.drawImage(ALT.rf, 0, top, VW, ih); g.globalAlpha = 1;
+    }
     g.globalCompositeOperation = 'soft-light'; g.globalAlpha = .5; g.fillStyle = '#1d5a66'; g.fillRect(0, top, VW, ih);
     g.globalCompositeOperation = 'screen'; g.globalAlpha = .07; g.fillStyle = '#ff9a5a'; g.fillRect(0, top, VW, ih);
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
-    const v = g.createRadialGradient(VW / 2, top + ih / 2, Math.min(VW, ih) * .3, VW / 2, top + ih / 2, Math.hypot(VW, ih) * .6);
-    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = v; g.fillRect(0, top, VW, ih);
-    g.restore();
   } else { const r = g.createLinearGradient(0, top, 0, top + ih); r.addColorStop(0, '#10181c'); r.addColorStop(1, '#2a1c14'); g.fillStyle = r; g.fillRect(0, top, VW, ih); }
-  if (lw){ const cut = since < .9 ? 1 - modEase(clamp(since / .9, 0, 1)) : 0; if (cut > .01){ g.globalAlpha = cut; g.fillStyle = '#000'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; } }
-  if (FILM.gr && !REDUCED){ g.save(); g.globalAlpha = .05; g.translate(FILM.gx || 0, FILM.gy || 0); g.fillStyle = FILM.gr; g.fillRect(-160, -160, VW + 320, VH + 320); g.restore(); }
+  g.restore();
+  g.save(); g.beginPath(); g.rect(0, top, VW, ih); g.clip();
+  // ışık sızıntısı: nakarat girişinde kenardan sıcak ışık süzülür
+  if (ch && !isChorusLi(li - 1) && since > 0 && since < 4){
+    const a = Math.sin(Math.PI * clamp(since / 4, 0, 1)) * .55, side = modH(li, 23) < .5 ? 0 : VW, r = g.createRadialGradient(side, top + ih * .4, 0, side, top + ih * .4, VW * .9);
+    r.addColorStop(0, 'rgba(255,150,70,1)'); r.addColorStop(.4, 'rgba(255,90,40,.45)'); r.addColorStop(1, 'rgba(255,60,20,0)');
+    g.globalCompositeOperation = 'screen'; g.globalAlpha = a; g.fillStyle = r; g.fillRect(0, top, VW, ih); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  }
+  // anamorfik ışık çizgisi: vuruşta yatay mavi parlama
+  const fl = (S.beatflash !== false ? (L.beat || 0) : 0) * .8 + (ch ? .15 : 0);
+  if (fl > .03){
+    const y = top + ih * (.3 + modH(Math.max(0, li), 24) * .3), hgt = Math.max(2, ih * .012), lg = g.createLinearGradient(0, 0, VW, 0);
+    lg.addColorStop(0, 'rgba(80,160,255,0)'); lg.addColorStop(.5, 'rgba(150,210,255,1)'); lg.addColorStop(1, 'rgba(80,160,255,0)');
+    g.globalCompositeOperation = 'screen'; g.globalAlpha = Math.min(.7, fl); g.fillStyle = lg; g.fillRect(0, y - hgt / 2, VW, hgt);
+    g.globalAlpha = Math.min(.25, fl * .35); g.fillRect(0, y - hgt * 4, VW, hgt * 8); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  }
+  // kesme: kısa karartma (yalnız düz kesme geçişinde)
+  if (lw && tk === 0 && q < 1){ g.globalAlpha = 1 - e; g.fillStyle = '#000'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; }
+  if (!REDUCED){
+    // pozlama kıpırtısı, gren, toz ve çizikler (24 kare/sn değişir)
+    const fr = Math.floor(now * 24);
+    if (fr !== ALT.sf){
+      ALT.sf = fr; ALT.fk = (Math.random() - .5) * .05; ALT.specks = [];
+      const n = Math.random() < .5 ? 0 : 1 + (Math.random() * 3 | 0);
+      for (let i = 0; i < n; i++) ALT.specks.push({x: Math.random(), y: Math.random(), r: .4 + Math.random() * 1.6, d: Math.random() < .5});
+      ALT.scr = Math.random() < .12 ? {x: Math.random(), a: .1 + Math.random() * .2} : null;
+    }
+    g.globalAlpha = Math.abs(ALT.fk); g.fillStyle = ALT.fk > 0 ? '#fff' : '#000'; g.fillRect(0, top, VW, ih); g.globalAlpha = 1;
+    if (FILM.gr){ g.save(); g.globalAlpha = .05; g.translate(FILM.gx || 0, FILM.gy || 0); g.fillStyle = FILM.gr; g.fillRect(-160, -160, VW + 320, VH + 320); g.restore(); }
+    const u = Math.min(VW, VH) * .004;
+    for (const sp of ALT.specks){ g.globalAlpha = .5; g.fillStyle = sp.d ? '#111' : '#eee'; g.beginPath(); g.arc(sp.x * VW, top + sp.y * ih, sp.r * u, 0, Math.PI * 2); g.fill(); }
+    if (ALT.scr){ g.globalAlpha = ALT.scr.a; g.fillStyle = '#ddd'; g.fillRect(ALT.scr.x * VW, top, Math.max(1, u * .3), ih); }
+    g.globalAlpha = 1;
+  }
+  const v = g.createRadialGradient(VW / 2, top + ih / 2, Math.min(VW, ih) * .3, VW / 2, top + ih / 2, Math.hypot(VW, ih) * .6);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = v; g.fillRect(0, top, VW, ih);
+  g.restore();
   g.fillStyle = '#000'; g.fillRect(0, 0, VW, bar); g.fillRect(0, VH - bar, VW, bar);
   // açılış: şarkı adı ortada, aralıklı ince harflerle
   if (!lw || li < 0 || since < 0){
@@ -5752,17 +5812,19 @@ function drawAltyazi(T, P, VW, VH, li, im){
   // altyazı: satırın tamamı görünür, söylenen kelimeler tam beyaz
   const nx = modLine(li + 1), tEnd = nx ? nx[0].t - EARLY - .25 : 1e9, a = clamp(since / .3, 0, 1) * (1 - clamp((T - tEnd) / .25, 0, 1));
   if (a <= 0) return;
-  let fs = VW > VH ? Math.min(VW * .032, VH * .052) : VW * .062; const fam = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif', maxW = VW * .84;
+  let fs = VW > VH ? Math.min(VW * .032, VH * .052) : VW * .062; const fam = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif', maxW = VW * .78;
   let rows;
-  for (let it = 0; it < 6; it++){ g.font = '500 ' + fs.toFixed(1) + 'px ' + fam; rows = [[]]; let cw = 0; const sp = g.measureText(' ').width;
+  for (let it = 0; it < 6; it++){ g.font = 'italic 500 ' + fs.toFixed(1) + 'px ' + fam; rows = [[]]; let cw = 0; const sp = g.measureText(' ').width;
     for (const wd of lw){ const ww = g.measureText(wd.raw).width; if (cw + ww > maxW && rows[rows.length - 1].length){ rows.push([]); cw = 0; } rows[rows.length - 1].push([wd, ww]); cw += ww + sp; }
     if (rows.length <= 2) break; fs *= .9; }
   const sp = g.measureText(' ').width, lh = fs * 1.3, yb = VH - bar - fs * 1.5 - (rows.length - 1) * lh;   // resmin içinde, alt bandın hemen üstünde
   g.textAlign = 'left'; g.textBaseline = 'middle';
   rows.forEach((row, ri) => { const tw = row.reduce((s, [, ww], i) => s + ww + (i ? sp : 0), 0); let x = (VW - tw) / 2;
-    row.forEach(([wd, ww]) => { const on = modWordOn(wd, T);
-      g.globalAlpha = a * (on ? 1 : .55); g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = fs * .25; g.shadowOffsetY = fs * .04;
-      g.fillStyle = on ? '#f5f3ee' : '#d8d4cc'; g.fillText(wd.raw, x, yb + ri * lh); x += ww + sp; }); });
+    g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = fs * .25; g.shadowOffsetY = fs * .04;
+    if (ri === 0){ g.globalAlpha = a * .8; g.fillStyle = '#f5f3ee'; g.textAlign = 'right'; g.fillText('♪', x - sp, yb); g.textAlign = 'left'; }   // şarkı sözü işareti
+    row.forEach(([wd, ww]) => { const k2 = clamp((T - wd.t + EARLY) / .35, 0, 1);
+      g.globalAlpha = a * (.5 + .5 * k2); g.fillStyle = k2 > .5 ? '#f5f3ee' : '#d8d4cc'; g.fillText(wd.raw, x, yb + ri * lh - (k2 > 0 ? (1 - modEase(k2)) * fs * .08 : 0)); x += ww + sp; });
+    if (ri === rows.length - 1){ g.globalAlpha = a * .8; g.fillStyle = '#f5f3ee'; g.fillText('♪', x, yb + ri * lh); } });
   g.shadowColor = 'transparent'; g.globalAlpha = 1;
 }
 
