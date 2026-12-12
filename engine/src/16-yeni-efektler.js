@@ -13,7 +13,7 @@ function wxWord(w){
   if (w.wx === 'simsek') wxBolt(); else if (w.wx){ WX.kind = w.wx; WX.until = nowS() + 7; }
 }
 function wxConfetti(n){
-  if (!S.weather || REDUCED) return;
+  if (!S.weather || REDUCED || TH.film) return;   // fotoğraflı temalarda konfeti yok (sakin görünüm)
   const VW = cv.width, VH = cv.height, m = Math.min(VW, VH);
   for (let i = 0; i < n && WX.conf.length < 260; i++){
     const left = i % 2 === 0, a = (left ? -1 : 1) * (.25 + Math.random() * .75), sp = m * (1.1 + Math.random() * 1.1);

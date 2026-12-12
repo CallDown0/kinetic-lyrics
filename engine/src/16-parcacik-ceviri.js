@@ -14,7 +14,7 @@ function burst(b, w, n, power){
   }
 }
 function fxWord(b, w, e){
-  if (S.particles) burst(b, w, 10 + Math.round(22 * e), .7 + .6 * e);
+  if (S.particles && !TH.film) burst(b, w, 10 + Math.round(22 * e), .7 + .6 * e);
 }
 function fxStep(dt){
   for (let i = FX.pts.length - 1; i >= 0; i--){
