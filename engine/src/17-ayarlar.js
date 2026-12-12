@@ -69,6 +69,8 @@ window.wallpaperPropertyListener = {
     if (p.yapayzeka){
       const was = S.ai; S.ai = !!p.yapayzeka.value;
       if (S.ai && !was && WS_LAST && WS_LAST.key === M.key) wordSync(WS_LAST.key, WS_LAST.src, WS_LAST.timed); // çalan şarkı için hemen başla
+      // açıkken kapatılırsa yerel sunucu da kapanır (ekran kartını boşaltır); yeniden açmak için başlatma dosyası çalıştırılır
+      if (!S.ai && was) try { fetch(WS_URL.replace(/\/senkron$/, '/kapat'), {method: 'POST'}).catch(() => {}); } catch(e){}
     }
     if (p.spektrum){ const v = p.spektrum.value || 'kapali'; S.spec = v === 'kapali' || SPK.includes(v) ? v : 'tel'; } // eski türler (çubuk, dalga…) tele düşer
     if (p.spektrumboy) S.specSize = clamp(+p.spektrumboy.value / 100, .4, 2.5);
