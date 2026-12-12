@@ -66,7 +66,7 @@ function render(T, dt){
   drawSpectrum(Pd, VW, VH, dt);
   // destek efektleri: yeni kelimede parçacık patlaması, vuruşta kıvılcım (yılan çizgiler denendi, kullanıcı beğenmedi)
   if (aw && aw.idx !== FX.last){ FX.last = aw.idx; wxWord(aw); const b = blocks[aw.li]; if (b && !STYLES[b.style].whole && !STYLES[b.style].city && b.style !== 'sarmal' && T - aw.t < .4) fxWord(b, aw, e); }
-  if (aw && L.beatN !== FX.beatN){ FX.beatN = L.beatN; const b = blocks[aw.li]; if (b && !STYLES[b.style].whole && !STYLES[b.style].city && b.style !== 'sarmal' && S.particles) burst(b, aw, 4 + Math.round(8 * e), .5); }
+  if (aw && L.beatN !== FX.beatN){ FX.beatN = L.beatN; const b = blocks[aw.li]; if (b && !TH.film && !STYLES[b.style].whole && !STYLES[b.style].city && b.style !== 'sarmal' && S.particles) burst(b, aw, 4 + Math.round(8 * e), .5); }
   fxStep(dt);
   for (const b of POSTER > 0 ? blocks.filter(Boolean) : [blocks[li - 1], cb]){
     if (!b || b.t0 > T + LEAD + .01) continue;
