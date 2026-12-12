@@ -3341,7 +3341,7 @@ function render(T, dt){
   drawSpectrum(Pd, VW, VH, dt);
   // destek efektleri: yeni kelimede parçacık patlaması, vuruşta kıvılcım (yılan çizgiler denendi, kullanıcı beğenmedi)
   if (aw && aw.idx !== FX.last){ FX.last = aw.idx; wxWord(aw); const b = blocks[aw.li]; if (b && !STYLES[b.style].whole && !STYLES[b.style].city && b.style !== 'sarmal' && T - aw.t < .4) fxWord(b, aw, e); }
-  if (aw && L.beatN !== FX.beatN){ FX.beatN = L.beatN; const b = blocks[aw.li]; if (b && !STYLES[b.style].whole && !STYLES[b.style].city && b.style !== 'sarmal' && S.particles) burst(b, aw, 4 + Math.round(8 * e), .5); }
+  if (aw && L.beatN !== FX.beatN){ FX.beatN = L.beatN; const b = blocks[aw.li]; if (b && !TH.film && !STYLES[b.style].whole && !STYLES[b.style].city && b.style !== 'sarmal' && S.particles) burst(b, aw, 4 + Math.round(8 * e), .5); }
   fxStep(dt);
   for (const b of POSTER > 0 ? blocks.filter(Boolean) : [blocks[li - 1], cb]){
     if (!b || b.t0 > T + LEAD + .01) continue;
@@ -5184,7 +5184,7 @@ function burst(b, w, n, power){
   }
 }
 function fxWord(b, w, e){
-  if (S.particles) burst(b, w, 10 + Math.round(22 * e), .7 + .6 * e);
+  if (S.particles && !TH.film) burst(b, w, 10 + Math.round(22 * e), .7 + .6 * e);
 }
 function fxStep(dt){
   for (let i = FX.pts.length - 1; i >= 0; i--){
@@ -5843,7 +5843,7 @@ function wxWord(w){
   if (w.wx === 'simsek') wxBolt(); else if (w.wx){ WX.kind = w.wx; WX.until = nowS() + 7; }
 }
 function wxConfetti(n){
-  if (!S.weather || REDUCED) return;
+  if (!S.weather || REDUCED || TH.film) return;   // fotoğraflı temalarda konfeti yok (sakin görünüm)
   const VW = cv.width, VH = cv.height, m = Math.min(VW, VH);
   for (let i = 0; i < n && WX.conf.length < 260; i++){
     const left = i % 2 === 0, a = (left ? -1 : 1) * (.25 + Math.random() * .75), sp = m * (1.1 + Math.random() * 1.1);
