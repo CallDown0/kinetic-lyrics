@@ -5411,7 +5411,7 @@ const FILM = {src: '', im: null, li: -1, tLi: 0, flash: 0, gi: 0, t: 0, g: {w: .
 const FILM_G = [{w: .35, s: 0, d: .18, l: 0, c: '#5a2716'}, {w: .05, s: .6, d: .05, l: .14, c: '#56626a'}, {w: .45, s: 0, d: .45, l: 0, c: '#0d0807'}, {w: .2, s: .25, d: 0, l: .2, c: '#e6d5c0'}];
 // renk değişiminde maske: zemin bir an düz renge boyanır, yazının içinden fotoğraf görünür (satır başında ~1,5 sn)
 const filmSm = q => q * q * (3 - 2 * q), filmIO = q => q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;   // yumuşak / sinematik (kübik) eğri
-const filmMask = x => x < 0 ? 0 : x < 1.2 ? filmSm(x / 1.2) : x < 2.2 ? 1 : x < 4.4 ? 1 - filmSm((x - 2.2) / 2.2) : 0;   // yavaş: yazı okunur kalsın
+const filmMask = x => x < 0 ? 0 : x < 1.8 ? filmSm(x / 1.8) : x < 3 ? 1 : x < 6 ? 1 - filmSm((x - 3) / 3) : 0;   // yavaş: yazı okunur kalsın
 function filmImage(){
   const s0 = S.foto || '';   // yalnız seçilen fotoğraf; albüm kapağı kullanılmaz (fotoğraf yoksa düz zemin)
   if (!s0){ FILM.src = ''; FILM.im = null; return null; }
@@ -5436,7 +5436,7 @@ function drawFilmBg(T, P, VW, VH, li){
     FILM.ak = li < 0 ? 0 : [1, 1, 2, 3, 0, 0, 0][hh % 7]; FILM.ax = .3 + (hh >> 3) % 40 / 100; FILM.ay = .3 + (hh >> 9) % 40 / 100; FILM.ad = (hh >> 15) % 2 ? 1 : -1;
   }
   const now = nowS(), fdt = clamp(now - (FILM.t || now), 0, .1); FILM.t = now;
-  { const G = FILM.g, Z = FILM_G[FILM.gi], kk = 1 - Math.exp(-fdt * .45); let ds = 0; for (const q in G){ if (q === 'c') continue; G[q] += (Z[q] - G[q]) * kk; ds = Math.max(ds, Math.abs(Z[q] - G[q])); } FILM.dist = ds; }   // ~1,5 sn'lik yumuşak geçiş
+  { const G = FILM.g, Z = FILM_G[FILM.gi], kk = 1 - Math.exp(-fdt * .3); let ds = 0; for (const q in G){ if (q === 'c') continue; G[q] += (Z[q] - G[q]) * kk; ds = Math.max(ds, Math.abs(Z[q] - G[q])); } FILM.dist = ds; }   // ~1,5 sn'lik yumuşak geçiş
   const G = FILM.g;
   const since = T - FILM.tLi;
   g.fillStyle = P.bg; g.fillRect(0, 0, VW, VH);
@@ -5450,8 +5450,8 @@ function drawFilmBg(T, P, VW, VH, li){
       c.drawImage(im, sx, sy, sw, sh, -sw * k / 2, -sh * k / 2, sw * k, sh * k); c.restore(); };
     photo(g, a);
     // maske katmanı: renk değişirken yazı, fotoğrafın tonlanmamış (biraz aydınlatılmış) hâlini gösterir
-    FILM.p = FILM.ak ? filmIO(clamp(since / 2, 0, 1)) : 1;   // şeklin ekranı kaplama oranı
-    FILM.m = (li >= 0 && mode === 'lyrics' ? (FILM.ak ? (since < 2.2 ? 1 : filmMask(since)) * filmSm(Math.min(1, FILM.p * 1.1)) : filmMask(since)) : 0) * a;
+    FILM.p = FILM.ak ? filmIO(clamp(since / 3, 0, 1)) : 1;   // şeklin ekranı kaplama oranı
+    FILM.m = (li >= 0 && mode === 'lyrics' ? (FILM.ak ? (since < 3 ? 1 : filmMask(since)) * filmSm(Math.min(1, FILM.p * 1.1)) : filmMask(since)) : 0) * a;
     if (FILM.m > .02){
       const cw = cv.width, ch = cv.height;
       if (!FILM.mc || FILM.mc.width !== cw || FILM.mc.height !== ch){ FILM.mc = document.createElement('canvas'); FILM.mc.width = cw; FILM.mc.height = ch; }
@@ -5470,8 +5470,8 @@ function drawFilmBg(T, P, VW, VH, li){
     const glow = (c, k) => { const x = VW * (.38 + .06 * Math.sin(T * .05)), y = VH * (.4 + .05 * Math.cos(T * .04)), r = c.createRadialGradient(x, y, 0, x, y, m * .75 * k);
       r.addColorStop(0, k > 1 ? '#e8b48a' : '#6b3a24'); r.addColorStop(.45, k > 1 ? '#a05a36' : '#2e1a12'); r.addColorStop(1, k > 1 ? '#4a2a1c' : P.bg); c.fillStyle = r; c.fillRect(0, 0, VW, VH); };
     glow(g, 1);
-    FILM.p = FILM.ak ? filmIO(clamp(since / 2, 0, 1)) : 1;
-    FILM.m = li >= 0 && mode === 'lyrics' ? (FILM.ak ? (since < 2.2 ? 1 : filmMask(since)) * filmSm(Math.min(1, FILM.p * 1.1)) : filmMask(since)) : 0;
+    FILM.p = FILM.ak ? filmIO(clamp(since / 3, 0, 1)) : 1;
+    FILM.m = li >= 0 && mode === 'lyrics' ? (FILM.ak ? (since < 3 ? 1 : filmMask(since)) * filmSm(Math.min(1, FILM.p * 1.1)) : filmMask(since)) : 0;
     if (FILM.m > .02){
       const cw = cv.width, ch = cv.height;
       if (!FILM.mc || FILM.mc.width !== cw || FILM.mc.height !== ch){ FILM.mc = document.createElement('canvas'); FILM.mc.width = cw; FILM.mc.height = ch; }
@@ -5524,12 +5524,12 @@ function drawFilm(b, w, age, P, st, a, U, V, anchor){
   const scr = setXform(anchor, U, V, w.s, w.w100 / 2, cy); if (!scr) return;
   g.font = w.font;
   const blurOk = 'filter' in g, dpr = window.KK && window.KK.dpr || devicePixelRatio || 1;
-  const lag = Math.min(.075, .6 / Math.max(1, n));
+  const lag = Math.min(.11, .9 / Math.max(1, n));
   // renk değişirken yazı maske gibi arkadaki fotoğrafı gösterir (desen ekran piksellerine hizalanır)
   let pat = FILM.pat && FILM.m > .02 ? FILM.pat : null;
   if (pat){ try { pat.setTransform(g.getTransform().invertSelf()); } catch(_){ pat = null; } }
   for (let i = 0; i < n; i++){
-    const q = clamp((age - i * lag) / .85, 0, 1); if (q <= 0) break;
+    const q = clamp((age - i * lag) / 1.3, 0, 1); if (q <= 0) break;
     const eq = 1 - Math.pow(1 - q, 3), ad = (i + 1 < n ? w.offs[i + 1] : w.w100) - w.offs[i];
     g.fillStyle = P.fg;   // tek renk: soluk beyaz
     const bl = (1 - eq) * 20 * dpr;
@@ -5542,8 +5542,8 @@ function drawFilm(b, w, age, P, st, a, U, V, anchor){
   // yıldız çıkartması: bazı satırların son kelimesinin ardında, kelime söylendikten sonra döne döne belirir
   const lw = lineWords[w.li];
   if (lw && w === lw[lw.length - 1] && hash01(w.li * 29 + 5) < .28){
-    const q = easeOut(clamp((age - .5) / .5, 0, 1)); if (q <= 0) return;
-    const r = H * .32, x = w.w100 + r * 1.7, y = -A * .1 + (hash01(w.li * 3) - .5) * H * .5, rot = (1 - q) * 2 + age * .25;
+    const q = easeOut(clamp((age - .8) / 1.1, 0, 1)); if (q <= 0) return;
+    const r = H * .32, x = w.w100 + r * 1.7, y = -A * .1 + (hash01(w.li * 3) - .5) * H * .5, rot = (1 - q) * 1.4 + age * .12;
     g.save(); g.translate(x, y); g.rotate(rot); g.scale(q, q); g.beginPath();
     for (let k = 0; k < 10; k++){ const rr = k % 2 ? r * .45 : r, an = -Math.PI / 2 + k * Math.PI / 5; g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); }
     g.closePath(); g.globalAlpha = a * .8; g.fillStyle = P.fg; g.fill(); g.restore();
@@ -5552,7 +5552,7 @@ function drawFilm(b, w, age, P, st, a, U, V, anchor){
 // film: satır, son kelimesi söylendikten sonra sıradaki satır gelmeden yavaşça söner (sıradaki satırdan en geç 1 sn önce başlar)
 function filmFade(b, T){
   const nx = lineWords[b.li + 1], lw = lineWords[b.li]; if (!nx || !nx.length || !lw) return 1;
-  const t1 = nx[0].t - EARLY, f0 = Math.max(lw[lw.length - 1].t + .6, t1 - 1.4);
+  const t1 = nx[0].t - EARLY, f0 = Math.max(lw[lw.length - 1].t + .8, t1 - 2);
   if (T <= f0) return 1;
   return 1 - filmIO(clamp((T - f0) / Math.max(.35, t1 - f0), 0, 1));
 }
