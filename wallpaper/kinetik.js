@@ -3109,7 +3109,7 @@ function b3SpStep(dt){
 // arka plan 'Otomatik' ise her şarkıda yarı yarıya 3D sahne ya da 2D efekt
 function bg3Want(){
   if (S.bg3 === 'kapali' || (mode === 'idle' && S.clock) || !bg3Init() || B3.lost) return false;
-  if (TH.film && !(SEH_KINDS.includes(S.bg3) || S.bg3 === 'mekan')) return false;   // film teması: arkada kapak fotoğrafı (3D yalnız mekân seçiliyse)
+  if (TH.film) return false;   // fotoğraflı temalar (Film, Polaroid, Gazete, Altyazı): 3D arka plan ve mekânlar hiç açılmaz
   if (S.bg3 !== 'oto') return true;
   if (B3.autoKey !== M.key){ B3.autoKey = M.key; B3.auto = Math.random() < .5; }
   return B3.auto;
@@ -4376,7 +4376,7 @@ function sehKindAt(T){
   if (mode === 'lyrics' && words.length) for (const t of sehSwaps()){ if (T >= t) n++; else break; }
   return L[n % 3];
 }
-function sehirOn(){ return mode === 'lyrics' && (SEH_KINDS.includes(S.bg3) || S.bg3 === 'mekan') && !!(window.TT && window.KKFONTS) && bg3Init() && !B3.lost; }
+function sehirOn(){ return mode === 'lyrics' && !TH.film && (SEH_KINDS.includes(S.bg3) || S.bg3 === 'mekan') && !!(window.TT && window.KKFONTS) && bg3Init() && !B3.lost; }
 
 // açılışta: her mekân için boş bir grup + ortak ışık, sis ve yazı malzemesi
 function sehShells(T3){
