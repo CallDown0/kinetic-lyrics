@@ -6,14 +6,15 @@
   2) Kelime senkronu: sayfa (ya da Wallpaper Engine duvar kâğıdı) çalan şarkının sözlerini yollar; sunucu vokali ayırır
      (Demucs), Whisper ile her kelimenin zamanını çıkarır (WhisperX + hizalama) ve sözlerin her kelimesine başlangıç/bitiş
      verir. Sözü olmayan şarkıda Whisper'ın duyduğu metin söz olur. Sonuçlar diske kaydedilir: ikinci kez anında gelir.
-Modeller ilk istekte yüklenir, BOSTA_SN boyunca iş gelmezse ekran belleği boşaltılır (oyunlara yer kalsın).
-Şarkı değişirse yarım iş bırakılır, yeni şarkıya geçilir.
+Modeller ilk istekte yüklenir (Whisper large-v3-turbo), BOSTA_SN boyunca iş gelmezse ekran belleği boşaltılır (oyunlara yer kalsın).
+Şarkı değişirse yarım iş bırakılır, yeni şarkıya geçilir (yazıya döküm başlamışsa önce o bitirilip kaydedilir).
 
 Uçlar:
   GET  /                 tarayıcı oynatıcısı          GET /panel   izleme paneli (GET /panel.json veri)
   POST /api/youtube      {q: bağlantı ya da şarkı adı} -> {audio, title, artist, duration, thumb}
   POST /api/upload       ham dosya baytları (X-Filename başlığı) -> aynı biçim
   GET  /media/<audio>    ses akışı;  GET /api/thumb?u=<url>  kapak resmi (renk çıkarmak için aynı kaynaktan)
+  POST /kapat            sunucuyu kapatır (Wallpaper Engine'de 'Yapay zeka araçları' kapatılınca ya da 'Sunucuyu Kapat.bat')
   POST /senkron          {key, title, artist, dur, lines | null, lt, lang, audio | null}
                          -> {state: 'done', wt, off, approx[, lines, asr]} | {state: 'working'} | {state: 'failed', reason}
 """
@@ -26,7 +27,7 @@ if sys.stderr is None: sys.stderr = open(os.devnull, "w", encoding="utf-8")
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 PORT = int(os.environ.get("KINETIC_PORT", "8778"))
-BOSTA_SN = 600
+BOSTA_SN = 900  # 15 dk iş gelmezse modeller ekran belleğinden atılır (şarkılar arasında yeniden yükleme olmasın)
 MEDYA_SINIR = 3 * 2**30  # indirilen/yüklenen sesler en çok bu kadar yer kaplar (eskiler silinir)
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB, DUVAR = os.path.join(KOK, "web"), os.path.join(KOK, "wallpaper")
@@ -62,7 +63,7 @@ class Iptal(Exception): pass
 def kontrol():
     # şarkı değiştiyse (daha yeni bir istek geldiyse) yarım iş bırakılır, işçi hemen yeni şarkıya geçer
     k = BUSY.get("k")
-    if not k: return
+    if not k or BUSY.get("son"): return   # yazıya döküm başladıysa iş bitirilir (kısa sürer, sonuç kaydedilir)
     with QL:
         j = BEKLEYEN.get(k)
         if j and any(o["seq"] > j["seq"] for o in BEKLEYEN.values()): raise Iptal()
@@ -92,7 +93,8 @@ def modeller():
         t = time.time()
         # dil sabitlenmez: her istekte verilir ya da Whisper tespit eder
         # float16: int8_float16 RTX 50 serisinde (sm_120, ctranslate2 4.4) CUBLAS_STATUS_NOT_SUPPORTED veriyor
-        MD["whisper"] = whisperx.load_model("large-v3", "cuda", compute_type="float16", vad_method="silero",
+        # large-v3-turbo: large-v3'ün hızlı sürümü (yükleme ve döküm birkaç kat kısa); KINETIC_WHISPER_MODEL=large-v3 ile eskisine dönülür
+        MD["whisper"] = whisperx.load_model(os.environ.get("KINETIC_WHISPER_MODEL", "large-v3-turbo"), "cuda", compute_type="float16", vad_method="silero",
                                             download_root=os.environ.get("KINETIC_WHISPER_DIR"))
         log("whisper yüklendi", round(time.time() - t, 1))
     MD["last"] = time.time()
@@ -222,7 +224,7 @@ def kelime_zamanlari(yol, lang=None):
     voc = src[dm.sources.index("vocals")].float().mean(0) * sd.to("cuda") + mu.to("cuda")
     voc16 = torchaudio.functional.resample(voc, dm.samplerate, 16000).cpu().numpy().astype("float32")
     del src, voc; torch.cuda.empty_cache()
-    asama("yazıya dökülüyor")
+    asama("yazıya dökülüyor"); BUSY["son"] = True
     res = m["whisper"].transcribe(voc16, batch_size=8, language=lang)  # lang None: Whisper dili kendisi bulur
     asama("kelimeler hizalanıyor (" + str(res.get("language") or lang) + ")")
     try: ma, meta = hizalama(res.get("language") or lang or "en")
@@ -393,7 +395,7 @@ def isci():
             # kalıcı başarısızlık kaydedilmez: sunucu/ağ sorunu olabilir, sonra yeniden denenir
         finally:
             with QL: BEKLEYEN.pop(k, None)
-            BUSY["v"] = False; BUSY["k"] = None; BUSY["d"] = None; asama(""); MD["last"] = time.time()
+            BUSY["v"] = False; BUSY["k"] = None; BUSY["d"] = None; BUSY["son"] = False; asama(""); MD["last"] = time.time()
 
 
 # ---------------- izleme paneli ----------------
@@ -514,6 +516,9 @@ class H(BaseHTTPRequestHandler):
 
     def do_POST(self):
         p = urllib.parse.urlparse(self.path).path
+        if p == "/kapat":
+            log("kapatma isteği geldi, sunucu kapanıyor"); self._yaz(200, {"ok": True})
+            threading.Thread(target=lambda: (time.sleep(.4), os._exit(0)), daemon=True).start(); return
         if p == "/api/youtube":
             try: q = json.loads(self._govde(1 << 16).decode("utf-8")).get("q", "")
             except Exception: return self._yaz(400, {"error": "geçersiz istek"})

@@ -63,9 +63,9 @@ Modeller 10 dk boşta kalınca ekran belleğinden atılır (oyunlara yer kalsın
 `wallpaper/` klasörü aynı motorun duvar kâğıdı sürümüdür. Çalan şarkıyı Windows medya oturumundan alır (Spotify, tarayıcıda YouTube…).
 
 1. Wallpaper Engine → **Duvar kâğıdı düzenleyicisi** → *Aç* → `wallpaper/index.html` (ya da klasörü `projects/myprojects/` altına kopyala).
-2. Kelime senkronu için sunucu açık olmalı: `start.bat` (tarayıcı sekmesini kapatabilirsin) ya da pencere açmadan:
-   `.venv\Scripts\pythonw.exe server\kinetic_server.py`
-   Sunucu kapalıyken duvar kâğıdı satır zamanlı sözlerle çalışmaya devam eder.
+2. Kelime senkronu için sunucu açık olmalı: `Sunucuyu Baslat.bat` (pencere açmadan arka planda) ya da `start.bat` (pencereli, tarayıcıyı da açar).
+   Kapatmak için `Sunucuyu Kapat.bat`; ya da duvar kâğıdı ayarlarında **Yapay zeka araçları**nı kapat (sunucu da kapanır).
+   Sunucu 15 dakika iş gelmezse modelleri ekran belleğinden atar. Sunucu kapalıyken duvar kâğıdı satır zamanlı sözlerle çalışmaya devam eder.
 
 ## Proje yapısı
 

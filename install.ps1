@@ -1,7 +1,7 @@
 # Kinetic Lyrics kurulumu (Windows, NVIDIA ekran kartı)
 # Python ortamını bu klasörde (.venv) kurar: PyTorch (CUDA 12.8), WhisperX, Demucs, yt-dlp.
 # Kullanım: PowerShell'de  powershell -ExecutionPolicy Bypass -File install.ps1
-# Modeller (Whisper large-v3 ~3 GB, hizalama ve vokal ayırma modelleri) ilk şarkıda kendiliğinden iner.
+# Modeller (Whisper large-v3-turbo ~1,6 GB, hizalama ve vokal ayırma modelleri) ilk şarkıda kendiliğinden iner.
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 Set-Location $root

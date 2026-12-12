@@ -3109,7 +3109,7 @@ function b3SpStep(dt){
 // arka plan 'Otomatik' ise her şarkıda yarı yarıya 3D sahne ya da 2D efekt
 function bg3Want(){
   if (S.bg3 === 'kapali' || (mode === 'idle' && S.clock) || !bg3Init() || B3.lost) return false;
-  if (TH.film && !(SEH_KINDS.includes(S.bg3) || S.bg3 === 'mekan')) return false;   // film teması: arkada kapak fotoğrafı (3D yalnız mekân seçiliyse)
+  if (TH.film) return false;   // fotoğraflı temalar (Film, Polaroid, Gazete, Altyazı): 3D arka plan ve mekânlar hiç açılmaz
   if (S.bg3 !== 'oto') return true;
   if (B3.autoKey !== M.key){ B3.autoKey = M.key; B3.auto = Math.random() < .5; }
   return B3.auto;
@@ -4376,7 +4376,7 @@ function sehKindAt(T){
   if (mode === 'lyrics' && words.length) for (const t of sehSwaps()){ if (T >= t) n++; else break; }
   return L[n % 3];
 }
-function sehirOn(){ return mode === 'lyrics' && (SEH_KINDS.includes(S.bg3) || S.bg3 === 'mekan') && !!(window.TT && window.KKFONTS) && bg3Init() && !B3.lost; }
+function sehirOn(){ return mode === 'lyrics' && !TH.film && (SEH_KINDS.includes(S.bg3) || S.bg3 === 'mekan') && !!(window.TT && window.KKFONTS) && bg3Init() && !B3.lost; }
 
 // açılışta: her mekân için boş bir grup + ortak ışık, sis ve yazı malzemesi
 function sehShells(T3){
@@ -6036,6 +6036,8 @@ window.wallpaperPropertyListener = {
     if (p.yapayzeka){
       const was = S.ai; S.ai = !!p.yapayzeka.value;
       if (S.ai && !was && WS_LAST && WS_LAST.key === M.key) wordSync(WS_LAST.key, WS_LAST.src, WS_LAST.timed); // çalan şarkı için hemen başla
+      // açıkken kapatılırsa yerel sunucu da kapanır (ekran kartını boşaltır); yeniden açmak için başlatma dosyası çalıştırılır
+      if (!S.ai && was) try { fetch(WS_URL.replace(/\/senkron$/, '/kapat'), {method: 'POST'}).catch(() => {}); } catch(e){}
     }
     if (p.spektrum){ const v = p.spektrum.value || 'kapali'; S.spec = v === 'kapali' || SPK.includes(v) ? v : 'tel'; } // eski türler (çubuk, dalga…) tele düşer
     if (p.spektrumboy) S.specSize = clamp(+p.spektrumboy.value / 100, .4, 2.5);
