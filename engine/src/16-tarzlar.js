@@ -162,7 +162,7 @@ function drawGazete(T, P, VW, VH, li, im){
 /* --- sinema altyazısı --- */
 /* sinema efektleri: çekim geçişleri (kesme, çözülme, hızlı kaydırma, odak çekme), film makarası titremesi, toz ve çizik,
    vuruşta anamorfik ışık çizgisi, nakarat girişinde ışık sızıntısı ve genişleyen bantlar; altyazı şarkı sözü gibi ♪ işaretli ve italik */
-const ALT = {barK: 1, t: 0, specks: [], sf: -1, rf: null};
+const ALT = {barK: 1, t: 0, specks: [], sf: -1};
 function altShot(im, k, sn, top, VW, ih, dx){   // k satırının çekimi: fotoğrafın başka yeri, yavaş kamera
   const z = 1.15 + modH(k, 1) * .55 + clamp(sn / 8, 0, 1) * .08, fx = .3 + modH(k, 2) * .4 + sn * .004 * (modH(k, 3) - .5), fy = .3 + modH(k, 4) * .35;
   modCrop(g, im, dx, top, VW, ih, z, fx, fy);
@@ -181,20 +181,19 @@ function drawAltyazi(T, P, VW, VH, li, im){
   g.save(); g.beginPath(); g.rect(0, top, VW, ih); g.clip(); g.translate(0, weave);
   if (im){
     const k = Math.max(0, li), sp = since + 8;
-    if (q >= 1 || tk === 0 || tk === 3) altShot(im, k, since, top, VW, ih, 0);
+    const fOk = 'filter' in g;
+    if (q >= 1 || tk === 0) altShot(im, k, since, top, VW, ih, 0);
+    else if (tk === 3){   // odak çekme: yeni çekim bulanıktan nete gelir
+      if (fOk) g.filter = 'blur(' + ((1 - e) * Math.min(VW, ih) * .03).toFixed(1) + 'px)';
+      else g.globalAlpha = e;
+      altShot(im, k, since, top, VW, ih, 0); g.filter = 'none'; g.globalAlpha = 1;
+    }
     else if (tk === 1){ altShot(im, k - 1, sp, top, VW, ih, 0); g.globalAlpha = e; altShot(im, k, since, top, VW, ih, 0); g.globalAlpha = 1; }   // çözülme
     else {   // hızlı kaydırma: eski çekim kayıp gider, yenisi gelir; hareket bulanıklığı
       const dir = modH(li, 22) < .5 ? 1 : -1, sw = Math.sin(Math.PI * q);
+      if (fOk && sw > .05) g.filter = 'blur(' + (sw * Math.min(VW, ih) * .02).toFixed(1) + 'px)';   // hareket bulanıklığı
       altShot(im, k - 1, sp, top, VW, ih, -dir * VW * e); altShot(im, k, since, top, VW, ih, dir * VW * (1 - e));
-      g.globalAlpha = .35 * sw;
-      for (const o of [-1, 1]){ altShot(im, k - 1, sp, top, VW, ih, -dir * VW * e + o * VW * .05 * sw); altShot(im, k, since, top, VW, ih, dir * VW * (1 - e) + o * VW * .05 * sw); }
-      g.globalAlpha = 1;
-    }
-    if (tk === 3 && q < 1){   // odak çekme: bulanıktan nete
-      if (!ALT.rf){ ALT.rf = document.createElement('canvas'); ALT.rf.width = 64; ALT.rf.height = 36; }
-      const rx = ALT.rf.getContext('2d'); rx.clearRect(0, 0, 64, 36);
-      modCrop(rx, im, 0, 0, 64, 36, 1.15 + modH(k, 1) * .55, .3 + modH(k, 2) * .4, .3 + modH(k, 4) * .35);
-      g.globalAlpha = 1 - e; g.imageSmoothingEnabled = true; g.drawImage(ALT.rf, 0, top, VW, ih); g.globalAlpha = 1;
+      g.filter = 'none';
     }
     g.globalCompositeOperation = 'soft-light'; g.globalAlpha = .5; g.fillStyle = '#1d5a66'; g.fillRect(0, top, VW, ih);
     g.globalCompositeOperation = 'screen'; g.globalAlpha = .07; g.fillStyle = '#ff9a5a'; g.fillRect(0, top, VW, ih);
@@ -209,12 +208,12 @@ function drawAltyazi(T, P, VW, VH, li, im){
     g.globalCompositeOperation = 'screen'; g.globalAlpha = a; g.fillStyle = r; g.fillRect(0, top, VW, ih); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   }
   // anamorfik ışık çizgisi: vuruşta yatay mavi parlama
-  const fl = (S.beatflash !== false ? (L.beat || 0) : 0) * .8 + (ch ? .15 : 0);
-  if (fl > .03){
-    const y = top + ih * (.3 + modH(Math.max(0, li), 24) * .3), hgt = Math.max(2, ih * .012), lg = g.createLinearGradient(0, 0, VW, 0);
+  const fl = (S.beatflash !== false ? (L.beat || 0) : 0) * (ch ? .7 : .45);
+  if (fl > .08){
+    const y = top + ih * (.3 + modH(Math.max(0, li), 24) * .3), hgt = Math.max(1.5, ih * .006), lg = g.createLinearGradient(0, 0, VW, 0);
     lg.addColorStop(0, 'rgba(80,160,255,0)'); lg.addColorStop(.5, 'rgba(150,210,255,1)'); lg.addColorStop(1, 'rgba(80,160,255,0)');
     g.globalCompositeOperation = 'screen'; g.globalAlpha = Math.min(.7, fl); g.fillStyle = lg; g.fillRect(0, y - hgt / 2, VW, hgt);
-    g.globalAlpha = Math.min(.25, fl * .35); g.fillRect(0, y - hgt * 4, VW, hgt * 8); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    g.globalAlpha = Math.min(.12, fl * .2); g.fillRect(0, y - hgt * 5, VW, hgt * 10); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   }
   // kesme: kısa karartma (yalnız düz kesme geçişinde)
   if (lw && tk === 0 && q < 1){ g.globalAlpha = 1 - e; g.fillStyle = '#000'; g.fillRect(0, 0, VW, VH); g.globalAlpha = 1; }
