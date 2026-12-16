@@ -170,6 +170,7 @@ function wordHoles(b, pad){
   return out;
 }
 function bgKind(){
+  if (TH.riso) return 'riso';   // riso: 2D kâğıt zemin
   if (TH.film) return 'film';   // film teması: kapak fotoğrafı tam ekran
   if (S.bg !== 'oto') return S.bg;
   // otomatik: şarkı değişince rastgele yeni tür (bir önceki şarkınınkinden farklı)

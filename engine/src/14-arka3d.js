@@ -227,7 +227,7 @@ function b3SpStep(dt){
 // arka plan 'Otomatik' ise her şarkıda yarı yarıya 3D sahne ya da 2D efekt
 function bg3Want(){
   if (S.bg3 === 'kapali' || (mode === 'idle' && S.clock) || !bg3Init() || B3.lost) return false;
-  if (TH.film) return false;   // fotoğraflı temalar (Film, Polaroid, Gazete, Altyazı): 3D arka plan ve mekânlar hiç açılmaz
+  if (TH.film || TH.riso) return false;   // fotoğraflı temalar (Film, Polaroid, Gazete, Altyazı): 3D arka plan ve mekânlar hiç açılmaz
   if (S.bg3 !== 'oto') return true;
   if (B3.autoKey !== M.key){ B3.autoKey = M.key; B3.auto = Math.random() < .5; }
   return B3.auto;
