@@ -120,6 +120,10 @@
 						"value": "altyazi"
 					},
 					{
+						"label": "Riso baskı (2D poster) · Riso print (2D poster)",
+						"value": "riso"
+					},
+					{
 						"label": "ui_kk_013",
 						"value": "ozel"
 					}
