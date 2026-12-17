@@ -23,7 +23,8 @@ function drawModBg(T, P, VW, VH, li){
   const im = filmImage();
   if (TH.mod === 'polaroid') drawPolaroid(T, P, VW, VH, li, im);
   else if (TH.mod === 'gazete') drawGazete(T, P, VW, VH, li, im);
-  else if (TH.mod === 'riso') drawRiso(T, P, VW, VH, li);   // 2D, fotoğrafsız (16-tarz-riso.js)
+  else if (TH.mod === 'riso') drawRiso(T, P, VW, VH, li);
+  else if (TH.mod === 'bauhaus' || TH.mod === 'isvicre' || TH.mod === 'damga') drawPoster(TH.mod, T, P, VW, VH, li);   // 16-tarz-poster.js   // 2D, fotoğrafsız (16-tarz-riso.js)
   else drawAltyazi(T, P, VW, VH, li, im);
 }
 

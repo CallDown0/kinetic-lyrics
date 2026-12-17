@@ -124,6 +124,18 @@
 						"value": "riso"
 					},
 					{
+						"label": "Bauhaus (2D poster) · Bauhaus (2D poster)",
+						"value": "bauhaus"
+					},
+					{
+						"label": "İsviçre ızgarası (2D poster) · Swiss grid (2D poster)",
+						"value": "isvicre"
+					},
+					{
+						"label": "Damga (2D poster) · Rubber stamp (2D poster)",
+						"value": "damga"
+					},
+					{
 						"label": "ui_kk_013",
 						"value": "ozel"
 					}
