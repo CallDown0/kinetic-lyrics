@@ -120,6 +120,10 @@
 						"value": "altyazi"
 					},
 					{
+						"label": "Kod editörü (2D) · Code editor (2D)",
+						"value": "kod"
+					},
+					{
 						"label": "ui_kk_013",
 						"value": "ozel"
 					}
