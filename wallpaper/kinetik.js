@@ -713,7 +713,7 @@ const THEMES = {
   neon:     {bg:['#07060D'], fg:['#F2F0FF'], ac:['#FF2E88'], big:{f:'Unbounded', w:800}, small:{f:'Unbounded', w:400}},
   asit:     {bg:['#C6FF3D'], fg:['#0A0A0A'], ac:['#5B21FF'], big:{f:'Big Shoulders Display', w:900}, small:{f:'Big Shoulders Display', w:500}}
 };
-const THEME_KEYS = Object.keys(THEMES);
+const THEME_KEYS = ['manset', 'kontrast', 'pop', 'zarif', 'beyaz'];   // otomatik temanın seçtiği renkler (gece, kobalt, orman, neon, asit kaldırıldı)
 // film teması (otomatik seçime girmez): kapak fotoğrafı tam ekranda, üstünde küçük harfli kalın serif (Gloock) yazı; harfler
 // bulanıklıktan tek tek belirir, satır pas rengiyle krem arasında yumuşak geçişli boyanır, yazı fotoğrafa yarı saydam karışır
 // fotoğraflı tarzlar: yazıyı 16-tarzlar.js çizer (film bayrağı: sabit kadraj, geçiş/bozulma/poster kapalı, arkada fotoğraf)
@@ -735,11 +735,11 @@ THEMES.ozel = {bg:['#0E0F12'], fg:['#ECE9E2'], ac:['#E8553A'], big: OZEL_FONTS.b
 function weHex(v){ const c = String(v || '').trim().split(/\s+/).map(Number); if (c.length < 3 || c.some(x => !isFinite(x))) return null; return '#' + c.slice(0, 3).map(x => Math.round(clamp(x, 0, 1) * 255).toString(16).padStart(2, '0')).join(''); }
 // otomatik temada şarkının türü biliniyorsa (Wallpaper Engine her oynatıcıdan almaz) yazı tipi ona uygun temalardan seçilir
 const GENRE_TH = [
-  [/metal|rock|punk|grunge/, ['manset', 'asit', 'gece']],
-  [/hip.?hop|rap|trap|drill/, ['manset', 'neon', 'kobalt']],
-  [/electro|dance|edm|house|techno|synth|disco/, ['neon', 'kobalt', 'pop']],
-  [/jazz|caz|classical|klasik|blues|folk|acoustic|akustik|soul|türkü/, ['zarif', 'orman', 'kontrast']],
-  [/pop/, ['pop', 'beyaz', 'kontrast', 'orman']]
+  [/metal|rock|punk|grunge/, ['manset', 'kontrast']],
+  [/hip.?hop|rap|trap|drill/, ['manset', 'pop']],
+  [/electro|dance|edm|house|techno|synth|disco/, ['pop', 'manset']],
+  [/jazz|caz|classical|klasik|blues|folk|acoustic|akustik|soul|türkü/, ['zarif', 'kontrast']],
+  [/pop/, ['pop', 'beyaz', 'kontrast']]
 ];
 let TH = THEMES.manset, TH_KEY = 'manset';
 function pickTheme(){
@@ -6437,7 +6437,7 @@ window.wallpaperPropertyListener = {
   setPaused(p){ if (p){ RZ.paused = true; diag('ps', {}); } else resume('wp'); },
   applyUserProperties(p){
     let lay = false;
-    if (p.tema){ S.theme = p.tema.value; lay = true; }
+    if (p.tema){ S.theme = ['gece', 'kobalt', 'orman', 'neon', 'asit'].includes(p.tema.value) ? 'oto' : p.tema.value; lay = true; }   // kaldırılan temalar kayıtlıysa Otomatik
     // özel tema: üç renk ve yazı tipi (tema "Özel" seçiliyken görünür etkisi olur)
     for (const [k, f] of [['ozelzemin', 'bg'], ['ozelyazi', 'fg'], ['ozelvurgu', 'ac']]) if (p[k]){ const h = weHex(p[k].value); if (h){ THEMES.ozel[f] = [h]; lay = true; lastBg = ''; } }
     if (p.ozelfont){ const F = OZEL_FONTS[p.ozelfont.value] || OZEL_FONTS.bigshoulders; THEMES.ozel.big = F[0]; THEMES.ozel.small = F[1]; lay = true; }
