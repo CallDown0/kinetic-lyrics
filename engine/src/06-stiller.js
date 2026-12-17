@@ -46,7 +46,8 @@ const THEME_KEYS = Object.keys(THEMES);
 // fotoğraflı tarzlar: yazıyı 16-tarzlar.js çizer (film bayrağı: sabit kadraj, geçiş/bozulma/poster kapalı, arkada fotoğraf)
 THEMES.polaroid = {bg:['#1b1714'], fg:['#26252e'], ac:['#ff9a4a'], big:{f:'Caveat', w:600}, small:{f:'Caveat', w:600}, film: true, mod: 'polaroid'};
 THEMES.gazete = {bg:['#e8e1d2'], fg:['#141414'], ac:['#c8202a'], big:{f:'Gloock', w:400}, small:{f:'Gloock', w:400}, film: true, mod: 'gazete'};
-THEMES.kod = {bg:['#e6f3fc'], fg:['#1e3146'], ac:['#04689e'], big:{f:'JetBrains Mono', w:500}, small:{f:'JetBrains Mono', w:500}, film: true, mod: 'kod'};
+// Satır Arası: 10 kod teması (16-tarz-kod.js); her biri kendi konsepti, dili, sekmeleri ve paletiyle
+for (const k of ["commit", "bellek", "adres", "sorgu", "oturum", "basasar", "sinyal", "taslak", "yeniden", "gizli"]) THEMES['kod_' + k] = {bg:['#e6f3fc'], fg:['#1e3146'], ac:['#04689e'], big:{f:'JetBrains Mono', w:500}, small:{f:'JetBrains Mono', w:500}, film: true, mod: 'kod', konsept: k};
 THEMES.altyazi = {bg:['#000000'], fg:['#f5f3ee'], ac:['#ffd27a'], big:{f:'Gloock', w:400}, small:{f:'Gloock', w:400}, film: true, mod: 'altyazi'};
 THEMES.film = {bg:['#17100D'], fg:['#EDE8E1'], ac:['#C2562C'], big:{f:'Gloock', w:400}, small:{f:'Gloock', w:400}, film: true};
 // özel tema (ayar tema = ozel): renkler ve yazı tipi ayarlardan gelir; otomatik seçime girmez

@@ -120,8 +120,44 @@
 						"value": "altyazi"
 					},
 					{
-						"label": "Kod editörü (2D) · Code editor (2D)",
-						"value": "kod"
+						"label": "Kod · İlk Commit (Git Heartbreak)",
+						"value": "kod_commit"
+					},
+					{
+						"label": "Kod · Bellek Sızıntısı (Memory Leak)",
+						"value": "kod_bellek"
+					},
+					{
+						"label": "Kod · Adres Yok (404 Love Not Found)",
+						"value": "kod_adres"
+					},
+					{
+						"label": "Kod · Son Sorgu (SQL Love)",
+						"value": "kod_sorgu"
+					},
+					{
+						"label": "Kod · Son Oturum (Terminal)",
+						"value": "kod_oturum"
+					},
+					{
+						"label": "Kod · Başa Sar (Infinite Loop)",
+						"value": "kod_basasar"
+					},
+					{
+						"label": "Kod · Sinyal Kaybı (Connection Lost)",
+						"value": "kod_sinyal"
+					},
+					{
+						"label": "Kod · Taslak (Android Studio)",
+						"value": "kod_taslak"
+					},
+					{
+						"label": "Kod · Yeniden Başlat (Blue Screen)",
+						"value": "kod_yeniden"
+					},
+					{
+						"label": "Kod · Gizli Oda (Dark Web)",
+						"value": "kod_gizli"
 					},
 					{
 						"label": "ui_kk_013",
@@ -663,174 +699,6 @@
 				"type": "color",
 				"value": "0.35 0.15 0.09",
 				"condition": "gecisrenk.value == 'ozel'"
-			},
-			"koddil": {
-				"text": "Kod konsepti · Code concept",
-				"type": "combo",
-				"value": "oto",
-				"options": [
-					{
-						"label": "Şarkıya göre · By song",
-						"value": "oto"
-					},
-					{
-						"label": "İlk Commit · Git Heartbreak",
-						"value": "commit"
-					},
-					{
-						"label": "Bellek Sızıntısı · Memory Leak",
-						"value": "bellek"
-					},
-					{
-						"label": "Adres Yok · 404 Love Not Found",
-						"value": "adres"
-					},
-					{
-						"label": "Son Sorgu · SQL Love",
-						"value": "sorgu"
-					},
-					{
-						"label": "Son Oturum · Terminal",
-						"value": "oturum"
-					},
-					{
-						"label": "Başa Sar · Infinite Loop",
-						"value": "basasar"
-					},
-					{
-						"label": "Sinyal Kaybı · Connection Lost",
-						"value": "sinyal"
-					},
-					{
-						"label": "Taslak · Android Studio",
-						"value": "taslak"
-					},
-					{
-						"label": "Yeniden Başlat · Blue Screen",
-						"value": "yeniden"
-					},
-					{
-						"label": "Gizli Oda · Dark Web",
-						"value": "gizli"
-					},
-					{
-						"label": "Sade JavaScript",
-						"value": "js"
-					},
-					{
-						"label": "Sade Python",
-						"value": "py"
-					},
-					{
-						"label": "Sade SQL",
-						"value": "sql"
-					},
-					{
-						"label": "Sade terminal",
-						"value": "sh"
-					}
-				],
-				"order": 104,
-				"condition": "tema.value == 'kod'"
-			},
-			"kodpalet": {
-				"text": "Kod renk paleti · Code palette",
-				"type": "combo",
-				"value": "-1",
-				"options": [
-					{
-						"label": "Şarkıya göre · By song",
-						"value": "-1"
-					},
-					{
-						"label": "Kutup",
-						"value": "0"
-					},
-					{
-						"label": "Orkide",
-						"value": "1"
-					},
-					{
-						"label": "Mercan",
-						"value": "2"
-					},
-					{
-						"label": "Lagün",
-						"value": "3"
-					},
-					{
-						"label": "Fosfor",
-						"value": "4"
-					}
-				],
-				"order": 105,
-				"condition": "tema.value == 'kod'"
-			},
-			"kodisik": {
-				"text": "Kod ışığı · Code lighting",
-				"type": "combo",
-				"value": "auto",
-				"options": [
-					{
-						"label": "Geçişli (nakaratta gece) · Auto",
-						"value": "auto"
-					},
-					{
-						"label": "Açık · Day",
-						"value": "day"
-					},
-					{
-						"label": "Gece · Night",
-						"value": "night"
-					}
-				],
-				"order": 106,
-				"condition": "tema.value == 'kod'"
-			},
-			"kodkamera": {
-				"text": "Kod kamerası · Code camera",
-				"type": "combo",
-				"value": "1",
-				"options": [
-					{
-						"label": "Sinematik · Cinematic",
-						"value": "1"
-					},
-					{
-						"label": "Yumuşak · Soft",
-						"value": "0.45"
-					},
-					{
-						"label": "Düz takip · Flat",
-						"value": "0"
-					}
-				],
-				"order": 107,
-				"condition": "tema.value == 'kod'"
-			},
-			"kodyakinlik": {
-				"text": "Kod yakınlığı · Code zoom",
-				"type": "slider",
-				"value": 100,
-				"min": 75,
-				"max": 125,
-				"step": 5,
-				"order": 108,
-				"condition": "tema.value == 'kod'"
-			},
-			"kodderinlik": {
-				"text": "Kod alan derinliği · Code depth of field",
-				"type": "bool",
-				"value": true,
-				"order": 109,
-				"condition": "tema.value == 'kod'"
-			},
-			"kodcam": {
-				"text": "Kod cam yansıması · Code glass reflection",
-				"type": "bool",
-				"value": true,
-				"order": 110,
-				"condition": "tema.value == 'kod'"
 			}
 		},
 		"supportsaudioprocessing": true,

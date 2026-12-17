@@ -719,7 +719,8 @@ const THEME_KEYS = Object.keys(THEMES);
 // fotoğraflı tarzlar: yazıyı 16-tarzlar.js çizer (film bayrağı: sabit kadraj, geçiş/bozulma/poster kapalı, arkada fotoğraf)
 THEMES.polaroid = {bg:['#1b1714'], fg:['#26252e'], ac:['#ff9a4a'], big:{f:'Caveat', w:600}, small:{f:'Caveat', w:600}, film: true, mod: 'polaroid'};
 THEMES.gazete = {bg:['#e8e1d2'], fg:['#141414'], ac:['#c8202a'], big:{f:'Gloock', w:400}, small:{f:'Gloock', w:400}, film: true, mod: 'gazete'};
-THEMES.kod = {bg:['#e6f3fc'], fg:['#1e3146'], ac:['#04689e'], big:{f:'JetBrains Mono', w:500}, small:{f:'JetBrains Mono', w:500}, film: true, mod: 'kod'};
+// Satır Arası: 10 kod teması (16-tarz-kod.js); her biri kendi konsepti, dili, sekmeleri ve paletiyle
+for (const k of ["commit", "bellek", "adres", "sorgu", "oturum", "basasar", "sinyal", "taslak", "yeniden", "gizli"]) THEMES['kod_' + k] = {bg:['#e6f3fc'], fg:['#1e3146'], ac:['#04689e'], big:{f:'JetBrains Mono', w:500}, small:{f:'JetBrains Mono', w:500}, film: true, mod: 'kod', konsept: k};
 THEMES.altyazi = {bg:['#000000'], fg:['#f5f3ee'], ac:['#ffd27a'], big:{f:'Gloock', w:400}, small:{f:'Gloock', w:400}, film: true, mod: 'altyazi'};
 THEMES.film = {bg:['#17100D'], fg:['#EDE8E1'], ac:['#C2562C'], big:{f:'Gloock', w:400}, small:{f:'Gloock', w:400}, film: true};
 // özel tema (ayar tema = ozel): renkler ve yazı tipi ayarlardan gelir; otomatik seçime girmez
@@ -5565,7 +5566,7 @@ function filmFade(b, T){
    yazılır; uzun tutulan bazı kelimeler önce yanlış yazılıp silinir, otomatik tamamlama menüsünden doğrusu seçilir.
    Uzun müzik aralarında ilerleme çubuğu satırı dolar. Kamera eğik düzlemde aktif satırı ve imleci izler; uzak satırlar
    bulanık; cam yansıması süzülür; nakaratta gece moduna geçer. Beş renk paleti (Kutup, Orkide, Mercan, Lagün, Fosfor).
-   Ayarlar: koddil, kodpalet, kodisik, kodkamera, kodyakinlik, kodderinlik, kodcam. */
+   Tema listesinde 10 ayrı tema (kod_commit … kod_gizli); ek ayar yok. */
 const KOD = {key: '', rows: [], cache: new Map(), night: 0, t: 0, vec: null, cam: null, lang: 'js'};
 const KOD_PAL = [   // ad, açık zemin, gece orta, gece kenar, vurgu, sıcak, nane
   ['Kutup', '#e8f4f8', '#0f2f59', '#040c18', '#17ccff', '#ff958e', '#91eccf'],
@@ -5711,7 +5712,7 @@ KOD_DIL.sorgu = Object.assign({}, KOD_DIL.sql, {ad: 'Son Sorgu', tabs: ['kalp.sq
 const KOD_KONSEPT = ['commit', 'bellek', 'adres', 'sorgu', 'oturum', 'basasar', 'sinyal', 'taslak', 'yeniden', 'gizli'];
 const KOD_LANGS = KOD_KONSEPT;
 function kodBuild(){
-  const lang = S.kodDil && KOD_DIL[S.kodDil] ? S.kodDil : KOD_LANGS[Math.floor(hash01(strHash(M.key || M.title || '') + 7) * KOD_LANGS.length)];
+  const lang = TH.konsept && KOD_DIL[TH.konsept] ? TH.konsept : KOD_LANGS[Math.floor(hash01(strHash(M.key || M.title || '') + 7) * KOD_LANGS.length)];
   const key = (M.key || '') + ':' + lineWords.length + ':' + lang; if (KOD.key === key) return KOD.rows;
   KOD.key = key; KOD.lang = lang; KOD.cache.clear();
   const D = KOD_DIL[lang], sl = kodSlug(M.title), ti = ((M.artist || '') + ' – ' + (M.title || '')).slice(0, 40);
@@ -5820,8 +5821,8 @@ function drawKod(T, P, VW, VH, li){
   const T3 = window.THREE, rows = kodBuild(), sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, lerp = (a, b, u) => a + (b - a) * u;
   const now = nowS(), dt = clamp(now - (KOD.t || now), 0, .1); KOD.t = now;
   const scale = Math.min(VW, VH) / 1000, W = VW / scale, H = VH / scale;
-  const DK = KOD_DIL[KOD.lang] || {}, pal = KOD_PAL[S.kodPalet >= 0 ? S.kodPalet % 5 : DK.pal != null ? DK.pal : Math.floor(hash01(strHash(M.key || M.title || '') + 3) * 5)];
-  const [, light, mid, edge, accent, warm, mint] = pal, motion = S.kodKamera == null ? 1 : +S.kodKamera;
+  const DK = KOD_DIL[KOD.lang] || {}, pal = KOD_PAL[DK.pal != null ? DK.pal : Math.floor(hash01(strHash(M.key || M.title || '') + 3) * 5)];
+  const [, light, mid, edge, accent, warm, mint] = pal, motion = 1;
   const C = [['#1e3146', '#12449a', '#00729b', '#ac4426', '#276957', '#657892'], ['#e9f6ff', accent, '#98d6ff', warm, mint, '#adc8da']];
   // satır durumu ve kamera hedefi
   const state = rows.map(r => r.bar ? ['', 0] : kodSample(r, T, sm));
@@ -5829,18 +5830,20 @@ function drawKod(T, P, VW, VH, li){
   const aim = i => rows[i].bar ? 304 : Math.max(142, Math.min(470, state[i][1] - 131));
   let center = aim(1);
   for (let i = 2; i < rows.length; i++){ const at = rows[i].at; if (T >= at) row = i; y += sm((T - at + .055) / .37); center = lerp(center, aim(i), sm((T - at + .055) / .43)); }
-  const cur = rows[row], isk = S.kodIsik || 'auto';
-  const wantNight = isk === 'night' ? 1 : isk === 'day' ? 0 : (cur && cur.li >= 0 && isChorusLi(cur.li) ? 1 : 0);
+  const cur = rows[row];
+  const wantNight = (cur && cur.li >= 0 && isChorusLi(cur.li) ? 1 : 0);
   KOD.night += (wantNight - KOD.night) * (1 - Math.exp(-dt * 4)); const night = sm(KOD.night);
   const beat = S.beatflash !== false ? (L.beat || 0) : 0, menu = cur && cur.menu;
   const punch = menu ? sm((T - menu.start + .38) / .42) - sm((T - menu.start - menu.d + .2) / .41) : 0;
-  const z = (1 + motion * (.097 * Math.sin(T * .92) + .04 * beat + .07 * punch)) * (S.kodYakin || 100) / 100;
+  const z = (1 + motion * (.097 * Math.sin(T * .92) + .04 * beat + .07 * punch));
+  const shake = cur && /^(\[STOP\]|> 404|Error:|CONFLICT)/.test((state[row][0] || '').trim()) ? Math.sin(T * 47) * 6 : 0;
+  center += shake;
   const focusY = y * KOD_STEP, tilt = motion * (.125 + .039 * Math.sin(T * .52)), pitch = motion * (.29 + .12 * Math.sin(T * .58));
   g.save(); g.setTransform(scale, 0, 0, scale, VW / 2, VH / 2);
   const gr = g.createRadialGradient(0, 26, 0, 0, 0, Math.max(W, H) * .72);
   gr.addColorStop(0, mixHex(light, mid, night)); gr.addColorStop(.68, mixHex('#f3f6fa', edge, night)); gr.addColorStop(1, mixHex('#d6dfeb', '#030509', night));
   g.fillStyle = gr; g.fillRect(-W / 2, -H / 2, W, H);
-  if (S.kodCam !== false){   // cam yansıması: çapraz ışık bandı yavaşça geçer
+  {   // cam yansıması: çapraz ışık bandı yavaşça geçer
     const dx = -1300 + (T * 47) % 2600, bm = g.createLinearGradient(dx - 230, -390, dx + 410, 440);
     for (const [p, a] of [[0, 0], [.41, 0], [.57, .054], [.575, .014], [.82, 0], [1, 0]]) bm.addColorStop(p, 'rgba(204,235,255,' + a + ')');
     g.fillStyle = bm; g.fillRect(-W / 2, -H / 2, W, H);
@@ -5861,7 +5864,7 @@ function drawKod(T, P, VW, VH, li){
   g.fillStyle = night > .5 ? accent : '#345f8c'; g.font = '500 27px ' + KOD_FONT; g.textBaseline = 'middle'; g.fillText(tab, 1, 0);
   for (let i = Math.max(0, Math.floor(y) - 9); i <= row; i++){
     const r = rows[i]; if (!r) continue;
-    const dd = Math.abs(y - i), blur = S.kodDerin === false ? 0 : dd < .71 ? 0 : dd < 1.67 ? 1.45 : dd < 2.63 ? 3 : dd < 4 ? 4.5 : 6, vis = Math.max(.13, 1 - dd * .17);
+    const dd = Math.abs(y - i), blur = dd < .71 ? 0 : dd < 1.67 ? 1.45 : dd < 2.63 ? 3 : dd < 4 ? 4.5 : 6, vis = Math.max(.13, 1 - dd * .17);
     place(0, i * KOD_STEP); g.globalAlpha = vis;
     if (r.bar){   // ilerleme satırı: müzik arası boyunca dolar
       const f = clamp((T - r.at) / Math.max(1, r.end - r.at), 0, 1);
@@ -5869,6 +5872,7 @@ function drawKod(T, P, VW, VH, li){
       for (let j = 0; j < 20; j++){ g.fillStyle = j / 20 < f ? (j > 15 ? ink(3) : ink(1)) : ink(5) + '48'; g.fillRect(189 + j * 17, -16, 11, 32); }
       g.fillStyle = f > .94 ? ink(3) : ink(0); g.fillText('%' + Math.round(f * 100), 556, 0); continue;
     }
+    if (KOD.lang === 'commit') kodGit(r, i, rows, ink, sm, T);
     const str = state[i][0]; if (!str) continue;
     for (const mode of [0, 1]){
       const op = mode ? night : 1 - night; if (op < .003) continue;
@@ -5882,6 +5886,8 @@ function drawKod(T, P, VW, VH, li){
     g.globalAlpha = .81 + .18 * Math.cos(13 * T); g.fillStyle = night > .5 ? accent : '#00baff'; g.shadowColor = g.fillStyle; g.shadowBlur = scale * 20;
     g.fillRect(x + 3, -28, 5.6, 56); g.shadowBlur = 0; g.globalAlpha = 1;
   }
+  // konsepte özel canlı çizim
+  if (cur && !cur.bar){ place(0, focusY + 109); kodWidget(KOD.lang, T, cur, state[row][0], night, ink, accent, edge, sm); }
   // otomatik tamamlama menüsü (yanlış kelime düzeltilirken)
   if (menu && T >= menu.start && T < menu.start + menu.d){
     const f = (T - menu.start) / menu.d, op = sm(f * 6) * (1 - sm((f - .9) * 10)), sel = Math.min(2, Math.floor(f * 4));
@@ -5892,7 +5898,82 @@ function drawKod(T, P, VW, VH, li){
     g.font = '500 30px ' + KOD_FONT; menu.items.forEach((v, j) => { g.fillStyle = sel === j ? (night > .5 ? edge : '#fff') : ink(0); g.fillText(v, 29, 37 + j * 59); });
     g.globalAlpha = 1;
   }
+  if (KOD.lang === 'yeniden') kodBSOD(T, cur, VW, VH);
   g.restore(); g.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+/* ---------- konseptlere özel canlı çizimler (yazı satırının altında, eğik düzlemde) ----------
+   commit: git ağacı (her satırın solunda düğüm, nakaratta dal ayrılıp birleşir) · bellek: dolan bellek çubuğu, dolunca kırmızı
+   hata ve sarsıntı · adres: rota noktaları ve kaybolan hedef (×) · sorgu: sonuç tablosu (kayıt durumu değişir) · oturum: saat ve
+   gün ışığı · basasar: sonsuzluk döngüsü · sinyal: sesle oynayan sinyal dalgası, satır sonunda kopar · taslak: mesaj kartı (söz
+   kutuya yazılır, gönderilmez) · yeniden: başlatma yüzdesi, nakarat girişinde mavi ekran · gizli: sohbet balonları ve yazıyor… */
+function kodWidget(lang, T, cur, str, night, ink, accent, edge, sm){
+  if (!cur || cur.li < 0) return;
+  const lw = lineWords[cur.li]; if (!lw) return;
+  const t0 = lw[0].t - EARLY, t1 = lw[lw.length - 1].t + .6, u = T - t0, a = sm(u / .45) * (1 - sm((T - t1 - .4) / .5));
+  if (a <= .01) return;
+  const fill = (x, y, w, h, r, col) => { g.fillStyle = col; kodRR(x, y, w, h, r); g.fill(); };
+  const msg = (s, x, y, size, col) => { g.font = '500 ' + size + 'px ' + KOD_FONT; g.fillStyle = col; g.fillText(s, x, y); };
+  const card = night > .5 ? edge + 'cf' : '#ffffffce', tint = ink(1) + '26', prog = clamp((T - t0) / Math.max(.5, t1 - t0), 0, 1);
+  const said = lw.filter(w => T >= w.t - EARLY).map(w => (w.raw || '').toLocaleLowerCase(UPL)).join(' ');
+  g.globalAlpha = a * .94;
+  if (lang === 'bellek'){
+    const n = Math.min(24, Math.round(prog * 24) + cur.li % 6), full = n >= 22;
+    msg('heap', 0, 0, 26, ink(5));
+    for (let k = 0; k < 24; k++) fill(80 + k * 21 + (full ? Math.sin(T * 40 + k) * 2 : 0), -14, 15, 28, 3, k < n ? (k > 18 ? ink(3) : ink(1)) : ink(5) + '40');
+    msg(full ? 'Error: Yer kalmadı.' : Math.round(n / 24 * 512) + ' MB', 80, 46, 24, full ? ink(3) : ink(0));
+  } else if (lang === 'adres'){
+    for (let k = 0; k < 32; k++){ const h = k / 31; fill(560 * h, 30 + 37 * Math.sin(8 * h + T), 8, 8, 4, h < prog ? ink(1) : tint); }
+    msg('×', 569, 36 + 37 * Math.sin(8 + T) + Math.sin(T * 30) * (prog > .9 ? 3 : 0), 56, ink(3));
+  } else if (lang === 'sorgu'){
+    fill(0, -29, 595, 135, 9, card); msg('id   kayıt            durum', 19, 5, 26, ink(5)); fill(14, 34, 561, 2, 1, tint);
+    const st = prog < .45 ? 'kayıtlı' : prog < .8 ? 'siliniyor' : 'korundu', last = said.split(' ').pop() || '';
+    msg(String(cur.li + 1).padStart(2, '0') + '   ' + last.slice(0, 15).padEnd(17, ' ') + st, 19, 69, 26, prog < .8 ? ink(1) : ink(4));
+  } else if (lang === 'oturum'){
+    const mm = (17 + cur.li * 3) % 60, hh = 3 + Math.floor((17 + cur.li * 3) / 60);
+    msg('> son düzenleme: ' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'), 0, 10, 26, ink(5));
+    fill(0, 34, 420, 6, 3, tint); fill(0, 34, 420 * prog, 6, 3, ink(3));
+  } else if (lang === 'basasar'){
+    g.lineWidth = 8;
+    for (let l = 0; l < 2; l++){ g.beginPath(); g.strokeStyle = l ? ink(1) : tint;
+      for (let k = 0; k <= 120; k++){ const th = 2 * Math.PI * (k / 120 + T * .42); g.lineTo(260 + 170 * Math.cos(th), 51 + 85 * Math.sin(2 * th)); if (l && k === 24) break; }
+      g.stroke(); }
+  } else if (lang === 'sinyal'){
+    const lose = sm((prog - .75) / .25), lv = .6 + L.low * .9 + L.mid * .5;
+    for (let l = 0; l < 60; l++){ const amp = (1 - lose) * lv * Math.abs(Math.sin(l * .36 - T * 5) * Math.cos(l * .82 + T * 2)), h = 4 + amp * 106; fill(l * 10, 46 - h / 2, 6, h, 3, l < 60 - 60 * lose ? ink(1) : ink(3)); }
+  } else if (lang === 'taslak'){
+    fill(-14, -30, 622, 181, 26, card); fill(9, -5, 55, 55, 28, tint); msg('S', 27, 24, 30, ink(1));
+    msg('Sen', 82, 24, 28, ink(0)); msg('00:0' + (cur.li % 10), 465, 22, 24, ink(5)); fill(17, 68, 554, 62, 25, tint);
+    const tx = said ? said.slice(-26) : 'Mesaj yaz…'; msg(tx, 44, 99, 29, said ? ink(0) : ink(5)); msg(prog > .92 ? '✕' : '↑', 504, 99, 38, prog > .92 ? ink(3) : ink(1));
+  } else if (lang === 'yeniden'){
+    msg(':( ' + Math.round(100 * sm(prog * 1.05)) + '%', 0, 38, 69, ink(1));
+  } else if (lang === 'gizli'){
+    const words = said.split(' ').filter(Boolean), me = cur.li % 2 === 1;
+    if (words.length){ const tx = words.join(' ').slice(-30), w = Math.min(560, tx.length * 17 + 50), x = me ? 590 - w : 0;
+      fill(x, -26, w, 58, 22, me ? ink(1) + '55' : card); msg(tx, x + 24, 4, 28, ink(0)); }
+    if (prog < .97){ const x = me ? 0 : 520; fill(x, 46, 80, 38, 19, tint); for (let k = 0; k < 3; k++){ g.globalAlpha = a * (.35 + .6 * Math.max(0, Math.sin(T * 7 - k * .9))); fill(x + 16 + k * 19, 59, 11, 11, 6, ink(5)); } }
+  }
+  g.globalAlpha = 1;
+}
+// git ağacı: satırların solunda çizgi ve düğümler (nakarat satırları ayrı dalda)
+function kodGit(r, i, rows, ink, sm, T){
+  if (r.li < 0 && i < 2) return;
+  const ch = r.li >= 0 && isChorusLi(r.li), nx = rows[i + 1], nch = nx && nx.li >= 0 && isChorusLi(nx.li), x = ch ? -20 : -50;
+  g.strokeStyle = ink(2); g.lineWidth = 3; g.beginPath(); g.moveTo(x, -40); g.lineTo(nx ? (nch ? -20 : -50) : x, 40); g.stroke();
+  if (ch){ g.strokeStyle = ink(2) + '66'; g.beginPath(); g.moveTo(-50, -40); g.lineTo(-50, 40); g.stroke(); }
+  const pop = sm((T - r.at) / .3);
+  g.fillStyle = ch ? ink(3) : ink(1); g.beginPath(); g.arc(x, 0, 10 * (.6 + .4 * pop), 0, 7); g.fill();
+}
+// mavi ekran: nakarat girişinde kısa süre (yeniden konsepti), ekran uzayında
+function kodBSOD(T, cur, VW, VH){
+  if (!cur || cur.li < 0 || !isChorusLi(cur.li) || isChorusLi(cur.li - 1)) return;
+  const lw = lineWords[cur.li]; if (!lw) return;
+  const u = T - (lw[0].t - EARLY - .6); if (u < 0 || u > 1.6) return;
+  const a = Math.min(1, u / .08) * (1 - clamp((u - 1.25) / .35, 0, 1)), m = Math.min(VW, VH);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = a; g.fillStyle = '#0b5cd5'; g.fillRect(0, 0, VW, VH);
+  g.fillStyle = '#fff'; g.textBaseline = 'alphabetic'; g.font = '500 ' + (m * .16).toFixed(0) + 'px ' + KOD_FONT; g.fillText(':(', VW * .12, VH * .42);
+  g.font = '500 ' + (m * .035).toFixed(0) + 'px ' + KOD_FONT; g.fillText('Bir sorun oluştu. ' + Math.round(clamp(u / 1.2, 0, 1) * 100) + '% tamamlandı', VW * .12, VH * .55);
+  g.globalAlpha = 1;
 }
 
 // ===== src/16-tarzlar.js =====
@@ -6364,14 +6445,6 @@ window.wallpaperPropertyListener = {
     if (p.gecis) S.trans = p.gecis.value || 'oto';
     if (p.kelimekarma) S.wordMix = !!p.kelimekarma.value;
     if (p.dizilis) S.layout = p.dizilis.value || 'oto';
-    // kod teması
-    if (p.koddil) S.kodDil = p.koddil.value || 'oto';
-    if (p.kodpalet) S.kodPalet = +p.kodpalet.value;
-    if (p.kodisik) S.kodIsik = p.kodisik.value || 'auto';
-    if (p.kodkamera) S.kodKamera = +p.kodkamera.value;
-    if (p.kodyakinlik) S.kodYakin = +p.kodyakinlik.value || 100;
-    if (p.kodderinlik) S.kodDerin = !!p.kodderinlik.value;
-    if (p.kodcam) S.kodCam = !!p.kodcam.value;
     if (p.gecisrenk) S.gecis = p.gecisrenk.value || 'oto';   // fotoğraflı temalarda renk geçişlerinin rengi
     if (p.gecisozel){ const h = weHex(p.gecisozel.value); if (h) S.gecisRenk = h; }
     if (p.arkafoto){ const v = p.arkafoto.value || ''; S.foto = !v ? '' : /^(data:|blob:|https?:|file:)/.test(v) ? v : 'file:///' + v; }   // fotoğraflı temalarda albüm kapağı yerine kendi fotoğrafın

@@ -58,14 +58,6 @@ window.wallpaperPropertyListener = {
     if (p.gecis) S.trans = p.gecis.value || 'oto';
     if (p.kelimekarma) S.wordMix = !!p.kelimekarma.value;
     if (p.dizilis) S.layout = p.dizilis.value || 'oto';
-    // kod teması
-    if (p.koddil) S.kodDil = p.koddil.value || 'oto';
-    if (p.kodpalet) S.kodPalet = +p.kodpalet.value;
-    if (p.kodisik) S.kodIsik = p.kodisik.value || 'auto';
-    if (p.kodkamera) S.kodKamera = +p.kodkamera.value;
-    if (p.kodyakinlik) S.kodYakin = +p.kodyakinlik.value || 100;
-    if (p.kodderinlik) S.kodDerin = !!p.kodderinlik.value;
-    if (p.kodcam) S.kodCam = !!p.kodcam.value;
     if (p.gecisrenk) S.gecis = p.gecisrenk.value || 'oto';   // fotoğraflı temalarda renk geçişlerinin rengi
     if (p.gecisozel){ const h = weHex(p.gecisozel.value); if (h) S.gecisRenk = h; }
     if (p.arkafoto){ const v = p.arkafoto.value || ''; S.foto = !v ? '' : /^(data:|blob:|https?:|file:)/.test(v) ? v : 'file:///' + v; }   // fotoğraflı temalarda albüm kapağı yerine kendi fotoğrafın
