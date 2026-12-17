@@ -5625,10 +5625,10 @@ function izLyric(c, lw, T, x, y, font, maxW, lh, col, alpha){
   lw.forEach((w, j) => {
     const age = T - (w.t - EARLY); if (age <= 0) return;
     const a = izSm(age / .58), vis = izSm(age / .42), [px, py, t] = pos[j];
-    c.globalAlpha = (alpha == null ? 1 : alpha) * vis;
-    if (vis < 1 && 'filter' in c) c.filter = 'blur(' + (3.1 * (1 - vis)).toFixed(2) + 'px)';
-    c.fillText(t, px, py + (1 - a) * 10 - 1.05 * Math.sin(a * Math.PI));
-    if (vis < 1 && 'filter' in c) c.filter = 'none';
+    // bulanıktan netleşme: filtre yerine (telefonlarda pahalı) hafif kaymış soluk bir kopya ile
+    const yy = py + (1 - a) * 10 - 1.05 * Math.sin(a * Math.PI), base = (alpha == null ? 1 : alpha);
+    if (vis < 1){ c.globalAlpha = base * vis * .35 * (1 - vis); c.fillText(t, px - 1.5, yy - 1); c.fillText(t, px + 1.5, yy + 1); }
+    c.globalAlpha = base * vis; c.fillText(t, px, yy);
   });
   c.globalAlpha = 1; return cy - y + lh;
 }
@@ -5648,21 +5648,32 @@ function izMapData(seed){
   let L = 0; d.seg = pts.slice(1).map((p, i) => { const q = pts[i], l = Math.hypot(p[0] - q[0], p[1] - q[1]); L += l; return l; }); d.L = L;
   return (IZ.map[seed] = d);
 }
+// haritanın değişmeyen kısmı (kara, bloklar, parklar, yollar, adlar) bir kez çizilip saklanır
+function izMapLayer(d, seed){
+  if (d.layer) return d.layer;
+  const xs = d.pts.map(p => p[0]), ys = d.pts.map(p => p[1]);
+  const x0 = Math.min(...xs) - 340, y0 = Math.min(...ys) - 240, w = Math.max(...xs) - x0 + 340, h = Math.max(...ys) - y0 + 240, K = 1.5;
+  const cv = document.createElement('canvas'); cv.width = Math.ceil(w * K); cv.height = Math.ceil(h * K); const c = cv.getContext('2d');
+  c.scale(K, K); c.translate(-x0, -y0);
+  c.fillStyle = '#103c61'; c.fillRect(x0, y0, w, h);
+  c.fillStyle = '#3b4b62'; c.beginPath(); c.moveTo(-900, -600); c.lineTo(d.shore + 200, -600); c.quadraticCurveTo(d.shore + 60, 100, d.shore + 150, 700); c.lineTo(-900, 700); c.fill();
+  c.strokeStyle = '#b1c7cc'; c.lineWidth = 2; c.beginPath(); c.moveTo(d.shore + 200, -600); c.quadraticCurveTo(d.shore + 60, 100, d.shore + 150, 700); c.stroke();
+  c.save(); c.beginPath(); c.moveTo(-900, -600); c.lineTo(d.shore + 200, -600); c.quadraticCurveTo(d.shore + 60, 100, d.shore + 150, 700); c.lineTo(-900, 700); c.clip();
+  c.fillStyle = '#2a384d'; for (let gx = Math.floor(x0 / 66) * 66; gx < x0 + w; gx += 66) for (let gy = Math.floor(y0 / 46) * 46; gy < y0 + h; gy += 46){ c.fillRect(gx + 2, gy + 2, 26, 18); c.fillRect(gx + 31, gy + 2, 32, 18); c.fillRect(gx + 2, gy + 23, 34, 20); c.fillRect(gx + 39, gy + 23, 24, 20); }
+  d.blocks.forEach(([bx, by, bw, bh]) => { c.fillStyle = '#216555'; izRR(c, bx, by, bw, bh, 6); c.fill(); }); c.restore();
+  const road = (lw, col) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); d.roads.forEach(r => { if (r[2] === null){ c.moveTo(r[0], r[1]); c.lineTo(r[0], r[3]); } else { c.moveTo(r[0], r[1]); c.lineTo(r[2], r[1]); } }); d.pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); };
+  road(11, '#1b2638'); road(8, '#687e97');
+  c.font = izF(600, 14); c.lineWidth = 3; c.strokeStyle = '#192637'; c.fillStyle = '#edf7ff'; c.lineJoin = 'round';
+  d.labels.forEach(([a, b, t]) => { c.strokeText(t, a, b); c.fillText(t, a, b); });
+  return (d.layer = {cv, x0, y0, w, h});
+}
 function izAt(d, f){ let l = f * d.L; for (let i = 0; i < d.seg.length; i++){ if (l <= d.seg[i] || i === d.seg.length - 1){ const q = d.pts[i], p = d.pts[i + 1], u = clamp(l / d.seg[i], 0, 1); return [q[0] + (p[0] - q[0]) * u, q[1] + (p[1] - q[1]) * u, Math.atan2(p[1] - q[1], p[0] - q[0])]; } l -= d.seg[i]; } return d.pts[0].concat(0); }
 function izMap(c, x, y, w, h, seed, f, T, nav, zoom){
   const d = izMapData(seed), [dx, dy, ang] = izAt(d, f), [lx, ly] = izAt(d, Math.min(1, f + .12));
   c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
   c.fillStyle = '#103c61'; c.fillRect(x, y, w, h);
   c.translate(x + w / 2, y + h / 2); c.scale(1 / zoom, 1 / zoom); c.translate(-(dx * .66 + lx * .34 + 15), -(dy * .68 + ly * .32 - 6));
-  // kara (kıyının solu), bloklar, parklar
-  c.fillStyle = '#3b4b62'; c.beginPath(); c.moveTo(-900, -600); c.lineTo(d.shore + 200, -600); c.quadraticCurveTo(d.shore + 60, 100, d.shore + 150, 700); c.lineTo(-900, 700); c.fill();
-  c.strokeStyle = '#b1c7cc'; c.lineWidth = 2; c.beginPath(); c.moveTo(d.shore + 200, -600); c.quadraticCurveTo(d.shore + 60, 100, d.shore + 150, 700); c.stroke();
-  c.fillStyle = '#2a384d'; for (let gx = -900; gx < d.shore + 100; gx += 66) for (let gy = -600; gy < 700; gy += 46){ c.fillRect(gx + 2, gy + 2, 26, 18); c.fillRect(gx + 31, gy + 2, 32, 18); c.fillRect(gx + 2, gy + 23, 34, 20); }
-  d.blocks.forEach(([bx, by, bw, bh]) => { if (bx < d.shore){ c.fillStyle = '#216555'; izRR(c, bx, by, bw, bh, 6); c.fill(); } });
-  const road = (lw, col) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); d.roads.forEach(r => { if (r[2] === null){ c.moveTo(r[0], r[1]); c.lineTo(r[0], r[3]); } else { c.moveTo(r[0], r[1]); c.lineTo(r[2], r[1]); } }); d.pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); };
-  road(11, '#1b2638'); road(8, '#687e97');
-  c.font = izF(600, 14); c.lineWidth = 3; c.strokeStyle = '#192637'; c.fillStyle = '#edf7ff';
-  d.labels.forEach(([a, b, t]) => { c.strokeText(t, a, b); c.fillText(t, a, b); });
+  const lay = izMapLayer(d, seed); c.drawImage(lay.cv, lay.x0, lay.y0, lay.w, lay.h);
   // rota: koyu gölge, noktalı yol, gidilen kısım
   const path = () => { c.beginPath(); d.pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); };
   c.lineCap = c.lineJoin = 'round'; path(); c.strokeStyle = '#06294a'; c.lineWidth = 10; c.stroke();
@@ -5843,19 +5854,29 @@ const IZ_DRAW = {
 };
 // polaroid içi resim: deniz, gün batımı, yelkenli / fener / iskele bankı (İz • Hatıra'daki gibi)
 function izStill(c, x, y, w, h, j, a, T){
+  // resmin kendisi (gökyüzü, güneş, dalgalar, ışıltılar) yavaş değiştiği için 40 adımda önbelleğe alınır; kuşlar ve fener ışığı canlı
+  IZ.still = IZ.still || [];
+  let cv = IZ.still[j]; if (!cv){ cv = IZ.still[j] = document.createElement('canvas'); cv.width = 604; cv.height = 392; izStillDraw(cv.getContext('2d'), j, .4); }
+  const z = 1.04 + .05 * a; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.drawImage(cv, x - w * (z - 1) * (.2 + .6 * a), y - h * (z - 1) * .5, w * z, h * z); c.restore();
+  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.translate(x, y); c.scale(w / 604, h / 392);
+  for (let k = 0; k < 4; k++){ const xx = 109 + k * 54 + a * 55, yy = 80 + Math.sin(k * 4) * 22, hh = Math.sin(k + T * 4) * 8; c.strokeStyle = '#151623'; c.lineWidth = 3; c.beginPath(); c.moveTo(xx - 13, yy - hh); c.quadraticCurveTo(xx - 4, yy - 4, xx, yy); c.quadraticCurveTo(xx + 5, yy - 4, xx + 13, yy - hh); c.stroke(); }
+  if (j === 1){ c.fillStyle = '#fff2bd44'; c.beginPath(); c.moveTo(433, 123); c.lineTo(0, 87 + 65 * Math.sin(T * 1.7)); c.lineTo(0, 161 + 65 * Math.sin(T * 1.7)); c.fill(); }
+  else if (j === 0){ c.fillStyle = '#111829'; c.save(); c.translate(76 + 150 * a, 313 + 2 * Math.sin(T * 3)); c.fill(IZ.boat || (IZ.boat = new Path2D('M0 0H124L108 17H15Z M58 -108H62V0H58Z M52 -96V-8H-2Z M69 -87V-8H113Z'))); c.restore(); }
+  c.restore();
+}
+function izStillDraw(c, j, a){
+  const x = 0, y = 0, w = 604, h = 392, T = 0;
   c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.translate(x, y); c.scale(w / 604, h / 392);
   const cols = [['#34465c', '#f7af89'], ['#39284c', '#d77475'], ['#1f262c', '#adb4c0']][j];
   c.fillStyle = izGrad(c, 0, 0, 0, 392, [[0, cols[0]], [.7, cols[1]], [1, cols[0]]]); c.fillRect(0, 0, 604, 392);
   c.fillStyle = '#fff2cf'; c.beginPath(); c.arc(425 - 118 * j + a * 21, 150 + j * 29, 48 + 19 * j, 0, 7); c.fill();
   for (let l = 0; l < 3; l++){ c.fillStyle = ['#18203266', '#182032aa', '#121a2b'][l]; c.beginPath(); c.moveTo(0, 392); for (let xx = 0; xx <= 606; xx += 6) c.lineTo(xx, 222 + l * 39 + 34 * Math.sin(xx * .011 + l + j * 2 + a * .3) + 12 * Math.sin(xx * .023 + j)); c.lineTo(606, 392); c.fill(); }
-  for (let k = 0; k < 4; k++){ const xx = 109 + k * 54 + a * 55, yy = 80 + Math.sin(k * 4) * 22, hh = Math.sin(k + T * 4) * 8; c.strokeStyle = '#151623'; c.lineWidth = 3; c.beginPath(); c.moveTo(xx - 13, yy - hh); c.quadraticCurveTo(xx - 4, yy - 4, xx, yy); c.quadraticCurveTo(xx + 5, yy - 4, xx + 13, yy - hh); c.stroke(); }
   if (j === 2){ c.fillStyle = '#101422'; c.fillRect(0, 320, 604, 72); for (let i = 0; i < 2; i++){ const xx = 286 + i * 36; c.fillRect(xx - 12, 266, 25, 62); c.beginPath(); c.arc(xx, 254, 12, 0, 7); c.fill(); } c.fillRect(237, 304, 133, 9); c.fillRect(237, 280, 133, 15); for (const xx of [247, 353]) c.fillRect(xx, 290, 6, 48); }
   else {
     c.fillStyle = j ? '#2a1d36' : '#122039'; c.fillRect(0, 264, 604, 130);
     for (let i = 0; i < 140; i++){ c.fillStyle = i % 4 ? '#ffffff26' : '#f9bd8b66'; c.fillRect((i * 111.1) % 604 + 7 * Math.sin(T + i), 269 + i * 17 % 125, 6 + i % 21, 1.6); }
     c.fillStyle = '#111829';
-    if (!j){ c.save(); c.translate(76 + 150 * a, 313 + 2 * Math.sin(T * 3)); c.fill(new Path2D('M0 0H124L108 17H15Z M58 -108H62V0H58Z M52 -96V-8H-2Z M69 -87V-8H113Z')); c.restore(); }
-    else { c.fill(new Path2D('M407 286L425 137H458L476 286Z M414 136H470V146H414Z M412 109L442 82 472 109Z M353 281L478 247 604 290V392H256Z')); c.fillStyle = '#fff1b4'; c.fillRect(425, 110, 33, 24); c.fillStyle = '#fff2bd44'; c.beginPath(); c.moveTo(433, 123); c.lineTo(0, 87 + 65 * Math.sin(T * 1.7)); c.lineTo(0, 161 + 65 * Math.sin(T * 1.7)); c.fill(); }
+    if (j){ c.fill(new Path2D('M407 286L425 137H458L476 286Z M414 136H470V146H414Z M412 109L442 82 472 109Z M353 281L478 247 604 290V392H256Z')); c.fillStyle = '#fff1b4'; c.fillRect(425, 110, 33, 24); }
   }
   c.restore();
 }
@@ -5878,33 +5899,44 @@ function drawIz(T, P, VW, VH, li){
   const im = filmImage(); g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
   if (im){ g.imageSmoothingEnabled = true; g.drawImage(modBlur(im), -VW * .05, -VH * .05, VW * 1.1, VH * 1.1); g.fillStyle = 'rgba(12,13,17,.62)'; g.fillRect(0, 0, VW, VH); }
   else {
-    g.fillStyle = '#141519'; g.fillRect(0, 0, VW, VH);
+    // yumuşak ışıklar küçük bir tuvalde çizilip büyütülür (tam ekran degrade her karede pahalı)
     const ch = li >= 0 && isChorusLi(li) ? 1 : 0; IZ.ch = (IZ.ch || 0) + (ch - (IZ.ch || 0)) * (1 - Math.exp(-dt * 2));
-    [[.25, .3, '#2b4bff'], [.78, .62, '#ff5a8a'], [.5, .9, '#14c38e']].forEach(([x, y, col], k) => {
-      const cx = VW * (x + .06 * Math.sin(T * .11 + k * 2)), cy = VH * (y + .05 * Math.cos(T * .09 + k)), r = Math.max(VW, VH) * (.42 + .05 * k);
-      const gr = g.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, col + (IZ.ch > .5 ? '30' : '1c')); gr.addColorStop(1, col + '00'); g.fillStyle = gr; g.fillRect(0, 0, VW, VH);
+    if (!IZ.bg){ IZ.bg = document.createElement('canvas'); IZ.bgc = IZ.bg.getContext('2d'); }
+    const bw = 160, bh = Math.max(40, Math.round(160 * VH / VW)); if (IZ.bg.width !== bw || IZ.bg.height !== bh){ IZ.bg.width = bw; IZ.bg.height = bh; }
+    const x = IZ.bgc; x.fillStyle = '#141519'; x.fillRect(0, 0, bw, bh);
+    [[.25, .3, '#2b4bff'], [.78, .62, '#ff5a8a'], [.5, .9, '#14c38e']].forEach(([px, py, col], k) => {
+      const cx = bw * (px + .06 * Math.sin(T * .11 + k * 2)), cy = bh * (py + .05 * Math.cos(T * .09 + k)), r = Math.max(bw, bh) * (.42 + .05 * k);
+      const gr = x.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, col + (IZ.ch > .5 ? '30' : '1c')); gr.addColorStop(1, col + '00'); x.fillStyle = gr; x.fillRect(0, 0, bw, bh);
     });
+    g.imageSmoothingEnabled = true; g.drawImage(IZ.bg, 0, 0, VW, VH);
   }
   g.restore();
   // düzlem: ekran dışı tuvale çizilir, sonra eğik (perspektif) yansıtılır
-  const R = 2; if (!IZ.off){ IZ.off = document.createElement('canvas'); IZ.off.width = IZ_PW * R; IZ.off.height = IZ_PH * R; IZ.oc = IZ.off.getContext('2d'); }
+  // ekran dışı tuval ekrandaki boyutuna göre (gereğinden büyük olmasın); gelecek harita kartları önceden hazırlanır
+  const R = clamp(Math.round(Math.min(VW / 575, VH / 640) * 1.15 * 4) / 4, 1, 2);
+  if (!IZ.off || IZ.R !== R){ IZ.R = R; IZ.off = IZ.off || document.createElement('canvas'); IZ.off.width = IZ_PW * R; IZ.off.height = IZ_PH * R; IZ.oc = IZ.off.getContext('2d'); IZ.ck = -1; }
+  for (const s of secs){ if (T > s.t0 - 8 && T < s.t0){ if (s.kind === 'konum') izMapLayer(izMapData(s.si * 7 + 1)); else if (s.kind === 'yol') izMapLayer(izMapData(s.si * 11 + 3)); break; } }
   const c = IZ.oc; c.setTransform(R, 0, 0, R, 0, 0); c.clearRect(0, 0, IZ_PW, IZ_PH); c.textBaseline = 'alphabetic';
   // hangi bölüm(ler) görünür
   const act = []; secs.forEach(s => { if (T >= s.t0 - .2 && T < s.tOut + .8) act.push(s); });
   const want = act.some(s => T >= s.t0 + .3 && T < s.tOut) ? 1 : 0; IZ.focus += (want - IZ.focus) * (1 - Math.exp(-dt * 2.2)); const focus = izSm(IZ.focus);
   // tarih ve saat (gerçek saat): söz varken bulanık ve soluk
-  const d = new Date();
-  c.save(); c.globalAlpha = .92 - .6 * focus; if ('filter' in c) c.filter = 'blur(' + (focus * 5).toFixed(1) + 'px)';
-  c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = izF(550, 18); c.fillText(d.toLocaleDateString('tr-TR', {weekday: 'long', day: 'numeric', month: 'long'}), IZ_PW / 2, 24);
-  c.font = izF(700, 104); if ('letterSpacing' in c) c.letterSpacing = '-5px'; c.fillStyle = izGrad(c, 0, 30, 0, 120, [[0, '#fff'], [1, '#c4c9d4']]);
-  c.fillText(d.toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'}), IZ_PW / 2, 116); if ('letterSpacing' in c) c.letterSpacing = '0px';
+  // tarih ve saat (gerçek saat): dakikada bir çizilip saklanır; söz varken bulanık kopyasına geçer ve solar
+  const d = new Date(), mk = d.getHours() * 60 + d.getMinutes();
+  if (IZ.ck !== mk){ IZ.ck = mk; const mkc = blur => { const cv = document.createElement('canvas'); cv.width = IZ_PW * R; cv.height = 130 * R; const x = cv.getContext('2d'); x.scale(R, R);
+      if (blur && 'filter' in x) x.filter = 'blur(5px)';
+      x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = izF(550, 18); x.fillText(d.toLocaleDateString('tr-TR', {weekday: 'long', day: 'numeric', month: 'long'}), IZ_PW / 2, 24);
+      x.font = izF(700, 104); if ('letterSpacing' in x) x.letterSpacing = '-5px'; x.fillStyle = izGrad(x, 0, 30, 0, 120, [[0, '#fff'], [1, '#c4c9d4']]);
+      x.fillText(d.toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'}), IZ_PW / 2, 116); return cv; };
+    IZ.clk = [mkc(false), mkc(true)]; }
+  c.save(); c.globalAlpha = (.92 - .6 * focus) * (1 - focus); c.drawImage(IZ.clk[0], 0, 0, IZ_PW, 130);
+  c.globalAlpha = (.92 - .6 * focus) * focus; c.drawImage(IZ.clk[1], 0, 0, IZ_PW, 130);
   c.restore(); c.textAlign = 'left';
   // kartlar: giriş (aşağıdan, bulanıktan) ve çıkış (yukarı, bulanığa)
   act.forEach(s => {
     const a = izSm((T - s.t0) / .7), b = s.kind === 'mesaj' ? 0 : izSm((T - s.tOut) / .6), out = s.kind === 'mesaj' ? clamp((T - s.tOut + .9) / 1.3, 0, 1) : 0;
     if (a <= 0 || b >= 1 || (s.kind === 'mesaj' && T > s.tOut + .5)) return;
     c.save(); c.globalAlpha = a * (1 - b); c.translate(IZ_PW / 2, IZ_ST + 150); c.scale(1 - .09 * (1 - a) - .05 * b, 1 - .09 * (1 - a) - .05 * b); c.translate(-IZ_PW / 2, -(IZ_ST + 150) + (1 - a) * 40 - b * 50);
-    if ('filter' in c && (a < 1 || b > 0)) c.filter = 'blur(' + (6 * (1 - a + b)).toFixed(1) + 'px)';
     const p = clamp((T - s.t0) / Math.max(1, s.tEnd - s.t0), 0, 1);
     try { IZ_DRAW[s.kind](c, s, T, p, out); } catch (e) { /* bir kart hata verirse ötekiler çizilmeye devam eder */ }
     if ('filter' in c) c.filter = 'none'; c.restore();
