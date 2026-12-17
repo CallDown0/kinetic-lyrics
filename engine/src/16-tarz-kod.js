@@ -10,35 +10,78 @@ const KOD_TOK = ['base', 'i', 'b', 'em', 'u', 'strong', 'aside', 'object'];
 const KOD_STEP = 76, KOD_CW = 29;
 const kodFont = (tok, px) => (tok === 'i' ? '700 ' : ['object', 'aside', 'strong'].includes(tok) ? 'italic 500 ' : '500 ') + px + 'px "JetBrains Mono", Consolas, monospace';
 const kodSlug = s => (s || 'sarki').toLocaleLowerCase(UPL).replace(/[^a-z0-9çğıöşü]+/g, '_').replace(/^_|_$/g, '').slice(0, 24) || 'sarki';
-// şarkının satırlarından kod satırları: [başlık yorumu, fonksiyon başlığı, söz satırları…, kapanış]
+// sözlerden kod: her söz satırı bir kod deyimi (const, let, if, return, await, zincir çağrı…); satırlar bölümlere ayrılır
+// (nakarat / kıta, en çok 4 satır) ve her bölüm bir blokla sarılır (for, while, if, do…while, try). Kelimeler söylendikçe yazılır.
+const kodClean = w => (w.raw || '').toLocaleLowerCase(UPL).replace(/[^a-z0-9çğıöşüâîû'_-]/gi, '').replace(/['-]/g, '_');
+// deyim şablonları: kelime ({w}) ve sözdizimi parçaları ({s}); n: kelime sayısı
+const KOD_DEY = [
+  n => [...kodChain(0, n), {s: '();', tok: 'u'}],
+  n => n < 2 ? null : [{s: 'const ', tok: 'i'}, {w: 0}, {s: ' = ', tok: 'u'}, {w: 1, tok: 'b'}, {s: '(', tok: 'u'}, ...kodList(2, n, ', '), {s: ');', tok: 'u'}],
+  n => n < 2 ? null : [{s: 'let ', tok: 'i'}, {w: 0}, {s: ' = "', tok: 'em'}, ...kodList(1, n, ' ', 'em'), {s: '";', tok: 'em'}],
+  n => n < 3 ? null : [{s: 'if (', tok: 'i'}, {w: 0}, {s: ' && !', tok: 'u'}, {w: 1}, {s: ') ', tok: 'u'}, ...kodChain(2, n), {s: '();', tok: 'u'}],
+  n => [{s: 'return ', tok: 'i'}, ...kodChain(0, n), {s: ';', tok: 'u'}],
+  n => n < 2 ? null : [{s: 'await ', tok: 'i'}, {w: 0, tok: 'b'}, {s: '(', tok: 'u'}, ...kodList(1, n, ', '), {s: ');', tok: 'u'}],
+  n => n < 2 ? null : [{w: 0}, {s: ' += ', tok: 'u'}, ...kodList(1, n, ' + '), {s: ';', tok: 'u'}],
+  n => n < 3 ? null : [{s: 'if (', tok: 'i'}, {w: 0}, {s: ' === ', tok: 'u'}, {w: 1, tok: 'strong'}, {s: ') ', tok: 'u'}, {s: 'break', tok: 'i'}, {s: '; // ', tok: 'aside'}, ...kodList(2, n, ' ', 'aside')]
+];
+function kodChain(a, n){ const o = []; for (let i = a; i < n; i++){ if (i > a) o.push({s: '.', tok: 'u'}); o.push({w: i, tok: i === n - 1 ? 'b' : (i - a) % 2 ? 'em' : ''}); } return o; }
+function kodList(a, n, sep, tok){ const o = []; for (let i = a; i < n; i++){ if (i > a) o.push({s: sep, tok: tok || 'u'}); o.push({w: i, tok: tok || ''}); } return o; }
+// blok açılış/kapanışları (x: bölümün ilk satırından bir kelime)
+const KOD_BLOK = {
+  kita: [x => ['for (const ' + x + ' of geceler) {', '}'], x => ['while (!' + x + ') {', '}'], x => ['if (' + x + '.varMı()) {', '}'], x => ['try {', '} catch (' + x + ') {}']],
+  nakarat: [x => ['while (true) {', '}'], x => ['for (let i = 0; i < 3; i++) {', '}'], x => ['do {', '} while (' + x + ');'], x => ['if (seviyorum) {', '} else { ' + x + '(); }']]
+};
 function kodBuild(){
   const key = (M.key || '') + ':' + lineWords.length; if (KOD.key === key) return KOD.rows; KOD.key = key; KOD.cache.clear();
-  const rows = [], add = (parts, li) => {   // parts: [başlangıç, bitiş, metin, tür]
+  const rows = [], addRow = (items, li) => {   // items: [başlangıç, bitiş, metin, tür]
     const list = [];
-    for (const [a, b, raw, tag] of parts) for (let j = 0; j < raw.length; j++){
+    for (const [a, b, raw, tag] of items) for (let j = 0; j < raw.length; j++){
       const fr = (j + .42 + .19 * Math.sin(j * 4 + rows.length * 3)) / raw.length;
       list.push({ch: raw[j], time: a + (b - a) * fr, tok: tag || (/[a-zçğıöşü]/i.test(raw[j]) ? 'object' : 'base')});
     }
-    rows.push({list, li, t0: parts.length ? parts[0][0] : 0});
+    rows.push({list, li, t0: items.length ? items[0][0] : 0});
   };
-  add([[0, 0, '// ' + ((M.artist || '') + ' – ' + (M.title || '')).toLocaleUpperCase(UPL).slice(0, 40), 'strong']], -1);
-  add([[0, 0, 'async function ', 'i'], [0, 0, kodSlug(M.title), 'b'], [0, 0, '() {', 'u']], -1);
+  const synth = (t, txt, tok, d) => [t, t + (d || .3), txt, tok];
+  // sözdizimi parçalarını kelime zamanlarına bağla: kelimeden önceki parçalar kelimeden hemen önce, sonrakiler kelime bitince
+  const kodStmt = (lw, li, ind) => {
+    const ws = lw.map(kodClean), idx = ws.map((w, i) => w ? i : -1).filter(i => i >= 0); if (!idx.length) return;
+    const n = idx.length, pick = Math.floor(hash01(li * 23 + 5) * KOD_DEY.length);
+    let tpl = null; for (let k = 0; k < KOD_DEY.length && !tpl; k++) tpl = KOD_DEY[(pick + k) % KOD_DEY.length](n);
+    const tw = i => { const w = lw[idx[i]], nx = lw[idx[i] + 1]; return [w.t, Math.min(nx ? nx.t : w.t + .7, w.t + 1.1)]; };
+    const items = [[tw(0)[0] - .2, tw(0)[0] - .19, ind]];
+    let last = tw(0)[0] - .18, pend = [];
+    for (const it of tpl){
+      if (it.w !== undefined){
+        const [a, b] = tw(it.w);
+        if (pend.length){ const d = Math.max(.02, (a - last) / (pend.length + 1)); pend.forEach((p, k) => items.push([last + d * k, last + d * (k + .8), p.s, p.tok])); pend = []; }
+        items.push([a, Math.max(a + .05, b - .08), ws[idx[it.w]], it.tok]); last = b - .07;
+      } else pend.push(it);
+    }
+    pend.forEach((p, k) => items.push([last + .02 * k, last + .02 * k + .05, p.s, p.tok]));
+    if (hash01(li * 17 + 3) < .18 && !tpl.some(p => p.tok === 'aside')) items.push(synth(lw[lw.length - 1].t + .5, '  // ' + ['???', 'false', 'todo', 'yine', 'neden'][li % 5], 'aside', .05));
+    addRow(items, li);
+  };
+  addRow([[0, 0, '// ' + ((M.artist || '') + ' – ' + (M.title || '')).toLocaleUpperCase(UPL).slice(0, 40), 'strong']], -1);
+  addRow([[0, 0, 'async function ', 'i'], [0, 0, kodSlug(M.title), 'b'], [0, 0, '() {', 'u']], -1);
+  // bölümler: art arda nakarat / kıta satırları, en çok 4 satır
+  const secs = []; let curS = null;
   lineWords.forEach((lw, li) => {
-    if (!lw || !lw.length) return;
-    const ch = isChorusLi(li), parts = [], t0 = lw[0].t;
-    parts.push([t0 - .02, t0 - .02, ch ? '  ' : '  ']);
-    if (ch) parts.push([t0 - .01, t0, 'await ', 'i']);
-    lw.forEach((w, wi) => {
-      const nx = lw[wi + 1], a = w.t, b = Math.min(nx ? nx.t : w.t + .7, w.t + 1.1), last = wi === lw.length - 1;
-      const raw = (w.raw || '').toLocaleLowerCase(UPL).replace(/[.,;:!?…"“”()]/g, '');
-      if (!raw) return;
-      const tag = last ? 'b' : wi % 2 ? 'em' : '';
-      parts.push([a, Math.max(a + .05, b - .06), raw, tag]);
-      parts.push([b - .06, b - .02, last ? '();' : '.', 'u']);
-    });
-    if (hash01(li * 17 + 3) < .22) parts.push([lw[lw.length - 1].t + .5, lw[lw.length - 1].t + .5, '  // ' + (ch ? 'nakarat' : ['???', 'false', 'todo', 'yine'][li % 4]), 'aside']);
-    add(parts, li);
+    if (!lw || !lw.length) return; const ch = isChorusLi(li);
+    if (!curS || curS.ch !== ch || curS.lines.length >= 4){ curS = {ch, lines: []}; secs.push(curS); }
+    curS.lines.push(li);
   });
+  secs.forEach((sec, si) => {
+    const f = lineWords[sec.lines[0]], l = lineWords[sec.lines[sec.lines.length - 1]];
+    const x = kodClean(f[f.length - 1]) || 'sen', kind = sec.ch ? 'nakarat' : 'kita', bl = KOD_BLOK[kind][Math.floor(hash01(si * 31 + sec.lines[0]) * 4)](x);
+    const t0 = f[0].t - .55, ws = bl[0].split(/(\s+|[(){};!.=<+]+)/).filter(Boolean);
+    const kw = /^(for|const|of|while|if|try|do|let|true|catch|else)$/;
+    addRow([[t0 - .01, t0, '  '], ...ws.map((w, i) => [t0 + i * .03, t0 + i * .03 + .03, w, kw.test(w) ? 'i' : /^[(){};!.=<+\s]+$/.test(w) ? 'u' : /^\d+$/.test(w) ? 'strong' : ''])], sec.lines[0]);
+    sec.lines.forEach(li => kodStmt(lineWords[li], li, '    '));
+    const t1 = l[l.length - 1].t + .6, cs = bl[1].split(/(\s+|[(){};!.=]+)/).filter(Boolean);
+    addRow([[t1 - .01, t1, '  '], ...cs.map((w, i) => [t1 + i * .03, t1 + i * .03 + .03, w, kw.test(w) ? 'i' : /^[(){};!.=\s]+$/.test(w) ? 'u' : ''])], sec.lines[sec.lines.length - 1]);
+  });
+  const lastLw = lineWords.filter(Boolean).pop(); if (lastLw) addRow([[lastLw[lastLw.length - 1].t + 1.4, lastLw[lastLw.length - 1].t + 1.5, '}', 'u']], -1);
+  rows.sort((a, b) => a.t0 - b.t0);   // kapanış ile sonraki açılış aynı anda gelirse sıra korunur
   KOD.rows = rows; return rows;
 }
 const kodCount = (r, t) => { const n = r.list.findIndex(v => v.time > t); return n < 0 ? r.list.length : n; };
