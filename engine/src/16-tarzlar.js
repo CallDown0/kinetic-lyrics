@@ -23,6 +23,7 @@ function drawModBg(T, P, VW, VH, li){
   const im = filmImage();
   if (TH.mod === 'polaroid') drawPolaroid(T, P, VW, VH, li, im);
   else if (TH.mod === 'gazete') drawGazete(T, P, VW, VH, li, im);
+  else if (TH.mod === 'kod') drawKod(T, P, VW, VH, li);   // 16-tarz-kod.js
   else drawAltyazi(T, P, VW, VH, li, im);
 }
 
