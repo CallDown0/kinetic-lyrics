@@ -41,7 +41,7 @@ const cv = $('cv'), g = cv.getContext('2d');
 const HAS_G3 = !!(window.gsap && window.THREE && window.PP && window.TT && window.KKFONTS);
 // 2D yazı da gömülü fontları kullanır (fonts.js): tema fontları için internet gerekmez. Tarayıcı fontu ilk istendiğinde çözer.
 if (window.KKFONTS && window.FontFace){
-  const FAM = {gloock: 'Gloock', caveat: 'Caveat', anybody: 'Anybody', bigshouldersdisplay: 'Big Shoulders Display', instrumentserif: 'Instrument Serif', unbounded: 'Unbounded'};
+  const FAM = {jetbrainsmono: 'JetBrains Mono', gloock: 'Gloock', caveat: 'Caveat', anybody: 'Anybody', bigshouldersdisplay: 'Big Shoulders Display', instrumentserif: 'Instrument Serif', unbounded: 'Unbounded'};
   for (const k in window.KKFONTS){
     const m = /^(.+)-(\d+)(-i)?$/.exec(k), fam = m && FAM[m[1]]; if (!fam) continue;
     try { document.fonts.add(new FontFace(fam, 'url(' + window.KKFONTS[k] + ')', {weight: m[2], style: m[3] ? 'italic' : 'normal'})); } catch(_){}
@@ -719,6 +719,7 @@ const THEME_KEYS = Object.keys(THEMES);
 // fotoğraflı tarzlar: yazıyı 16-tarzlar.js çizer (film bayrağı: sabit kadraj, geçiş/bozulma/poster kapalı, arkada fotoğraf)
 THEMES.polaroid = {bg:['#1b1714'], fg:['#26252e'], ac:['#ff9a4a'], big:{f:'Caveat', w:600}, small:{f:'Caveat', w:600}, film: true, mod: 'polaroid'};
 THEMES.gazete = {bg:['#e8e1d2'], fg:['#141414'], ac:['#c8202a'], big:{f:'Gloock', w:400}, small:{f:'Gloock', w:400}, film: true, mod: 'gazete'};
+THEMES.kod = {bg:['#e6f3fc'], fg:['#1e3146'], ac:['#04689e'], big:{f:'JetBrains Mono', w:500}, small:{f:'JetBrains Mono', w:500}, film: true, mod: 'kod'};
 THEMES.altyazi = {bg:['#000000'], fg:['#f5f3ee'], ac:['#ffd27a'], big:{f:'Gloock', w:400}, small:{f:'Gloock', w:400}, film: true, mod: 'altyazi'};
 THEMES.film = {bg:['#17100D'], fg:['#EDE8E1'], ac:['#C2562C'], big:{f:'Gloock', w:400}, small:{f:'Gloock', w:400}, film: true};
 // özel tema (ayar tema = ozel): renkler ve yazı tipi ayarlardan gelir; otomatik seçime girmez
@@ -5557,6 +5558,118 @@ function filmFade(b, T){
   return 1 - filmIO(clamp((T - f0) / Math.max(.35, t1 - f0), 0, 1));
 }
 
+// ===== src/16-tarz-kod.js =====
+/* ---------- kod teması (2D, "nakarat.js") ----------
+   Sözler bir kod editöründe harf harf yazılır: her satır bir kod satırı (kelime.kelime.kelime();), satır numaraları,
+   sözdizimi renkleri, dosya sekmesi ve parlayan imleç. Kamera eğik bir düzlemden aktif satırı ve imleci izler, hafifçe
+   nefes alır; aktif satırdan uzaklaşan satırlar bulanıklaşıp soluklaşır. Nakarat satırlarında editör gece moduna geçer.
+   Harf zamanları kelime zamanlarından gelir (kelimenin süresine yayılır). */
+const KOD = {key: '', rows: [], cache: new Map(), night: 0, t: 0, vec: null, cam: null};
+const KOD_COL = [['#1e3146', '#134c9a', '#047eac', '#a7532c', '#314965', '#3d8666', '#7684a2', '#04689e'],
+                 ['#e3f5ff', '#04d5ff', '#75d2ff', '#ffce88', '#c5d9ff', '#91eccf', '#7394ae', '#8fe6ff']];
+const KOD_TOK = ['base', 'i', 'b', 'em', 'u', 'strong', 'aside', 'object'];
+const KOD_STEP = 76, KOD_CW = 29;
+const kodFont = (tok, px) => (tok === 'i' ? '700 ' : ['object', 'aside', 'strong'].includes(tok) ? 'italic 500 ' : '500 ') + px + 'px "JetBrains Mono", Consolas, monospace';
+const kodSlug = s => (s || 'sarki').toLocaleLowerCase(UPL).replace(/[^a-z0-9çğıöşü]+/g, '_').replace(/^_|_$/g, '').slice(0, 24) || 'sarki';
+// şarkının satırlarından kod satırları: [başlık yorumu, fonksiyon başlığı, söz satırları…, kapanış]
+function kodBuild(){
+  const key = (M.key || '') + ':' + lineWords.length; if (KOD.key === key) return KOD.rows; KOD.key = key; KOD.cache.clear();
+  const rows = [], add = (parts, li) => {   // parts: [başlangıç, bitiş, metin, tür]
+    const list = [];
+    for (const [a, b, raw, tag] of parts) for (let j = 0; j < raw.length; j++){
+      const fr = (j + .42 + .19 * Math.sin(j * 4 + rows.length * 3)) / raw.length;
+      list.push({ch: raw[j], time: a + (b - a) * fr, tok: tag || (/[a-zçğıöşü]/i.test(raw[j]) ? 'object' : 'base')});
+    }
+    rows.push({list, li, t0: parts.length ? parts[0][0] : 0});
+  };
+  add([[0, 0, '// ' + ((M.artist || '') + ' – ' + (M.title || '')).toLocaleUpperCase(UPL).slice(0, 40), 'strong']], -1);
+  add([[0, 0, 'async function ', 'i'], [0, 0, kodSlug(M.title), 'b'], [0, 0, '() {', 'u']], -1);
+  lineWords.forEach((lw, li) => {
+    if (!lw || !lw.length) return;
+    const ch = isChorusLi(li), parts = [], t0 = lw[0].t;
+    parts.push([t0 - .02, t0 - .02, ch ? '  ' : '  ']);
+    if (ch) parts.push([t0 - .01, t0, 'await ', 'i']);
+    lw.forEach((w, wi) => {
+      const nx = lw[wi + 1], a = w.t, b = Math.min(nx ? nx.t : w.t + .7, w.t + 1.1), last = wi === lw.length - 1;
+      const raw = (w.raw || '').toLocaleLowerCase(UPL).replace(/[.,;:!?…"“”()]/g, '');
+      if (!raw) return;
+      const tag = last ? 'b' : wi % 2 ? 'em' : '';
+      parts.push([a, Math.max(a + .05, b - .06), raw, tag]);
+      parts.push([b - .06, b - .02, last ? '();' : '.', 'u']);
+    });
+    if (hash01(li * 17 + 3) < .22) parts.push([lw[lw.length - 1].t + .5, lw[lw.length - 1].t + .5, '  // ' + (ch ? 'nakarat' : ['???', 'false', 'todo', 'yine'][li % 4]), 'aside']);
+    add(parts, li);
+  });
+  KOD.rows = rows; return rows;
+}
+const kodCount = (r, t) => { const n = r.list.findIndex(v => v.time > t); return n < 0 ? r.list.length : n; };
+function kodSprite(i, r, n, mode, blur){
+  const id = i + '/' + n + '/' + mode + '/' + blur; if (KOD.cache.has(id)) return KOD.cache.get(id);
+  const cv2 = document.createElement('canvas'), d = cv2.getContext('2d');
+  cv2.width = 2 * (n * 30 + 212); cv2.height = 200; d.scale(2, 2); d.textBaseline = 'middle';
+  if (blur && 'filter' in d) d.filter = 'blur(' + blur * 2 + 'px)';
+  const col = KOD_COL[mode];
+  d.font = '500 27px "JetBrains Mono", Consolas, monospace'; d.fillStyle = mode ? '#4ea5cd' : '#3d73af'; d.fillText(String(i + 1).padStart(2, '0'), 16, 51);
+  for (let j = 0; j < n; j++){ const {ch, tok} = r.list[j]; d.fillStyle = col[KOD_TOK.indexOf(tok)]; d.font = kodFont(tok, 48); d.fillText(ch, 112 + j * KOD_CW, 50); }
+  if (KOD.cache.size > 64) KOD.cache.delete(KOD.cache.keys().next().value);
+  KOD.cache.set(id, cv2); return cv2;
+}
+function drawKod(T, P, VW, VH, li){
+  const T3 = window.THREE, rows = kodBuild(), sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, lerp = (a, b, u) => a + (b - a) * u;
+  const now = nowS(), dt = clamp(now - (KOD.t || now), 0, .1); KOD.t = now;
+  const scale = Math.min(VW, VH) / 1000, W = VW / scale, H = VH / scale;
+  // satır ilerleyişi: aktif satır ve kamera konumu (satır başladıkça yumuşakça aşağı kayar)
+  let row = 1, y = 1;
+  for (let i = 2; i < rows.length; i++){ if (T >= rows[i].t0) row = i; y += sm((T - rows[i].t0 + .09) / .38); }
+  const cur = rows[row], wantNight = cur && cur.li >= 0 && isChorusLi(cur.li) ? 1 : 0;
+  KOD.night += (wantNight - KOD.night) * (1 - Math.exp(-dt * 5)); const night = sm(KOD.night);
+  let center = 0;
+  for (let i = 1; i <= row; i++){
+    const wgt = i === 1 ? 1 : sm((T - rows[i].t0 + .06) / .5); let xx = 0;
+    for (const c of rows[i].list) xx += KOD_CW * (c.time === 0 ? 1 : sm((T - c.time + .055) / .32));
+    center = lerp(center, Math.max(115, xx - 127), wgt);
+  }
+  const beat = S.beatflash !== false ? (L.beat || 0) : 0;
+  const z = 1.01 + .105 * Math.sin(T * .91) + .03 * Math.sin(T * 2.2) + beat * .012;
+  const focusY = y * KOD_STEP, tilt = .122 + .035 * Math.sin(T * .49), pitch = .29 + .13 * Math.sin(T * .27);
+  g.save();
+  g.setTransform(scale, 0, 0, scale, VW / 2, VH / 2);
+  const rgb = (a, b) => 'rgb(' + a.map((v, j) => Math.round(lerp(v, b[j], night))).join(',') + ')';
+  const gr = g.createRadialGradient(0, 60, 0, 0, 0, Math.max(W, H) * .77);
+  gr.addColorStop(0, rgb([216, 242, 255], [15, 47, 89])); gr.addColorStop(.6, rgb([236, 244, 246], [4, 12, 24])); gr.addColorStop(1, rgb([209, 220, 236], [1, 3, 7]));
+  g.fillStyle = gr; g.fillRect(-W / 2, -H / 2, W, H);
+  if (!T3){ g.restore(); g.setTransform(1, 0, 0, 1, 0, 0); return; }
+  if (!KOD.cam){ KOD.cam = new T3.PerspectiveCamera(42, 1, 1, 10000); KOD.vec = new T3.Vector3(); }
+  const cam = KOD.cam, vec = KOD.vec, dist = H * .5 / Math.tan(21 * Math.PI / 180) / z;
+  cam.aspect = W / H; cam.updateProjectionMatrix(); cam.position.set(0, 0, dist); cam.updateMatrixWorld();
+  const rot = new T3.Euler(-pitch, .105 + .046 * Math.cos(T * .33), tilt, 'ZXY');
+  const proj = (x, v) => { vec.set(x - center, focusY - v, 0).applyEuler(rot).project(cam); return [vec.x * W / 2, -vec.y * H / 2 + 57]; };
+  const place = (x, v) => { const [a, b] = proj(x, v), [l, m] = proj(x + 580, v), [r, s] = proj(x, v + 100);
+    g.setTransform(scale * (l - a) / 580, scale * (m - b) / 580, scale * (r - a) / 100, scale * (s - b) / 100, (a + W / 2) * scale, (b + H / 2) * scale); };
+  // aktif satır bandı ve dosya sekmesi
+  place(0, focusY); g.globalAlpha = .092; g.fillStyle = night > .5 ? '#1adfff' : '#2972bf'; g.fillRect(-4 * W, -38, 8 * W, 76); g.globalAlpha = 1;
+  place(0, -78); g.fillStyle = night > .5 ? '#143253' : '#d7e8f4'; g.fillRect(-15, -24, 30 + 16 * (kodSlug(M.title).length + 3), 48);
+  g.font = '500 26px "JetBrains Mono", Consolas, monospace'; g.fillStyle = night > .5 ? '#8acff9' : '#416794'; g.textBaseline = 'middle'; g.fillText(kodSlug(M.title) + '.js', 9, 1);
+  // satırlar: aktif satırdan uzaklaştıkça bulanık ve soluk; yalnız yakındakiler çizilir
+  for (let i = Math.max(0, Math.floor(y) - 9); i <= row; i++){
+    const r = rows[i]; if (!r) continue;
+    const n = kodCount(r, T); if (!n) continue;
+    const dy = Math.abs(i - y), blur = dy < .68 ? 0 : dy < 1.65 ? 1.4 : dy < 2.6 ? 3 : dy < 4 ? 5 : 7, vis = Math.max(.09, 1 - dy * .185);
+    place(0, i * KOD_STEP);
+    for (const mode of [0, 1]){
+      const op = vis * (mode ? night : 1 - night); if (op < .003) continue;
+      const sp = kodSprite(i, r, n, mode, blur); g.globalAlpha = op; g.drawImage(sp, -112, -50, sp.width / 2, 100);
+    }
+    g.globalAlpha = 1;
+  }
+  // imleç: aktif satırın sonunda yanıp söner, parlar
+  place(0, focusY);
+  const x = (cur ? kodCount(cur, T) : 0) * KOD_CW;
+  g.globalAlpha = .88 + .12 * Math.cos(12 * T); g.fillStyle = '#00bfff'; g.shadowColor = '#00c5ff'; g.shadowBlur = scale * 23;
+  g.fillRect(x + 3, -28, 5.7, 54); g.fillRect(x + 3, -28, 5.7, 54); g.shadowBlur = 0; g.globalAlpha = 1;
+  g.restore(); g.setTransform(1, 0, 0, 1, 0, 0);
+}
+
 // ===== src/16-tarzlar.js =====
 /* ---------- fotoğraflı tarzlar (film temasının kardeşleri) ----------
    Bu temalarda yazıyı motorun kelime çizimi değil, buradaki çizerler çizer (kelime zamanları lineWords'ten okunur).
@@ -5583,6 +5696,7 @@ function drawModBg(T, P, VW, VH, li){
   const im = filmImage();
   if (TH.mod === 'polaroid') drawPolaroid(T, P, VW, VH, li, im);
   else if (TH.mod === 'gazete') drawGazete(T, P, VW, VH, li, im);
+  else if (TH.mod === 'kod') drawKod(T, P, VW, VH, li);   // 16-tarz-kod.js
   else drawAltyazi(T, P, VW, VH, li, im);
 }
 
