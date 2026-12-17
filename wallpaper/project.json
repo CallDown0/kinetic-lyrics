@@ -104,6 +104,10 @@
 						"value": "kod"
 					},
 					{
+						"label": "İz · Hatıra (telefon kartları: konum, mesaj, arama…) · Phone traces",
+						"value": "iz"
+					},
+					{
 						"label": "ui_kk_013",
 						"value": "ozel"
 					}
