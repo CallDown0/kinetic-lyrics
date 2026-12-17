@@ -3253,7 +3253,11 @@ function fxUpdate(T, dt){
 function glFrame(T, dt){
   // olay gelmeden kaybolan bağlam da yakalansın
   if (B3.r && !B3.lost && B3.r.getContext().isContextLost()) b3Lost(true);
-  const el = $('bg3'), fx = !!(mode === 'lyrics' && bg3Init() && B3.fxOk && !B3.lost);
+  // hafif 2D: fotoğraflı / 2D temalarda (3D sahne zaten yok) kare WebGL'e yüklenmez, 2D tuval doğrudan görünür;
+  // gren ve kenar kararması 2D'de ucuz bir katmanla verilir (telefonlarda her karede doku yükleme ve efekt geçitleri kasıyordu)
+  const lite = TH.film && (S.lite2d != null ? S.lite2d : APP);
+  if (lite && mode === 'lyrics') lite2dFx(T);
+  const el = $('bg3'), fx = !!(mode === 'lyrics' && !lite && bg3Init() && B3.fxOk && !B3.lost);
   const on = B3.want || fx;
   if (on !== B3.shown){ B3.shown = on; el.hidden = !on; }
   if (fx !== B3.fxOn){ B3.fxOn = fx; cv.style.visibility = fx ? 'hidden' : ''; if (fx) B3.pf = null; }
@@ -3274,6 +3278,22 @@ function glFrame(T, dt){
   B3.tex.needsUpdate = true;
   B3.p3.enabled = B3.want; B3.pov.clearPass.enabled = !B3.want;
   B3.comp.render(dt);
+}
+
+// hafif 2D katman: kenar kararması (önbellekte) ve kayan gren; sinema efektleri ayarı ve şiddetine uyar
+const LITE = {vig: null, vk: '', grain: null, gp: null};
+function lite2dFx(T){
+  const a = S.cine ? S.cineAmt : 0; if (a <= 0) return;
+  const W = cv.width, H = cv.height, k = W + 'x' + H;
+  if (LITE.vk !== k){ LITE.vk = k; LITE.vig = document.createElement('canvas'); LITE.vig.width = 256; LITE.vig.height = Math.max(32, Math.round(256 * H / W));
+    const x = LITE.vig.getContext('2d'), w = LITE.vig.width, h = LITE.vig.height, gr = x.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .25, w / 2, h / 2, Math.hypot(w, h) * .55);
+    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = gr; x.fillRect(0, 0, w, h); }
+  if (!LITE.grain){ LITE.grain = document.createElement('canvas'); LITE.grain.width = LITE.grain.height = 256; const x = LITE.grain.getContext('2d'), d = x.createImageData(256, 256);
+    for (let i = 0; i < d.data.length; i += 4){ const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); LITE.gp = g.createPattern(LITE.grain, 'repeat'); }
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = .42 * a; g.drawImage(LITE.vig, 0, 0, W, H);
+  g.globalAlpha = .05 * a; g.globalCompositeOperation = 'overlay'; const sc = Math.max(1, Math.min(W, H) / 700);
+  g.translate(-((T * 977) % 256) * sc, -((T * 613) % 256) * sc); g.scale(sc, sc); g.fillStyle = LITE.gp; g.fillRect(0, 0, W / sc + 256, H / sc + 256);
+  g.restore();
 }
 
 // ===== src/14-sahne.js =====
@@ -7022,6 +7042,7 @@ window.wallpaperPropertyListener = {
     if (p.sahnefx){ S.wipe = S.split = S.poster = !!p.sahnefx.value; lastBg = ''; if (!S.split) SPL = null; }
     if (p.parcacik) S.particles = !!p.parcacik.value;
     if (p.sinema) S.cine = !!p.sinema.value;
+    if (p.hafif2d) S.lite2d = !!p.hafif2d.value;   // 2D temalarda WebGL efekt zinciri atlanır (telefonda varsayılan açık)
     if (p.parlama) S.bloom = !!p.parlama.value;
     if (p.hava) S.weather = !!p.hava.value;
     if (p.derinlik) S.depth = !!p.derinlik.value;
