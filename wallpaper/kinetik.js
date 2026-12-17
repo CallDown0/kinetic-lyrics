@@ -5568,6 +5568,7 @@ function filmFade(b, T){
    bulanık; cam yansıması süzülür; nakaratta gece moduna geçer. Beş renk paleti (Kutup, Orkide, Mercan, Lagün, Fosfor).
    Tema listesinde 10 ayrı tema (kod_commit … kod_gizli); ek ayar yok. */
 const KOD = {key: '', rows: [], cache: new Map(), night: 0, t: 0, vec: null, cam: null, lang: 'js'};
+window.__KOD = KOD;
 const KOD_PAL = [   // ad, açık zemin, gece orta, gece kenar, vurgu, sıcak, nane
   ['Kutup', '#e8f4f8', '#0f2f59', '#040c18', '#17ccff', '#ff958e', '#91eccf'],
   ['Orkide', '#f7edf9', '#3c205b', '#110c20', '#db9fff', '#ffa6c6', '#7af8e5'],
@@ -5822,7 +5823,7 @@ function kodSprite(str, i, mode, blur, cols){
 const kodRR = (x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
 function drawKod(T, P, VW, VH, li){
   const T3 = window.THREE, rows = kodBuild(), sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, lerp = (a, b, u) => a + (b - a) * u;
-  const now = nowS(), dt = clamp(now - (KOD.t || now), 0, .1); KOD.t = now;
+  const now = nowS(), dt = clamp(now - (KOD.t || now), 0, .1); KOD.t = now; KOD.song = T;
   const scale = Math.min(VW, VH) / 1000, W = VW / scale, H = VH / scale;
   // aktif satırın konsepti ve paleti (palet renkleri yumuşakça geçer)
   // satır durumu ve kamera hedefi
@@ -5902,7 +5903,7 @@ function drawKod(T, P, VW, VH, li){
     g.font = '500 30px ' + KOD_FONT; menu.items.forEach((v, j) => { g.fillStyle = sel === j ? (night > .5 ? edge : '#fff') : ink(0); g.fillText(v, 29, 37 + j * 59); });
     g.globalAlpha = 1;
   }
-  if (LG === 'yeniden') kodBSOD(T, cur, VW, VH);
+  kodBSOD(T, rows, row, state, VW, VH);
   g.restore(); g.setTransform(1, 0, 0, 1, 0, 0);
 }
 
@@ -5968,15 +5969,33 @@ function kodGit(r, i, rows, ink, sm, T){
   const pop = sm((T - r.at) / .3);
   g.fillStyle = ch ? ink(3) : ink(1); g.beginPath(); g.arc(x, 0, 10 * (.6 + .4 * pop), 0, 7); g.fill();
 }
-// mavi ekran: nakarat girişinde kısa süre (yeniden konsepti), ekran uzayında
-function kodBSOD(T, cur, VW, VH){
-  if (!cur || cur.li < 0 || !isChorusLi(cur.li) || isChorusLi(cur.li - 1)) return;
-  const lw = lineWords[cur.li]; if (!lw) return;
-  const u = T - (lw[0].t - EARLY - .6); if (u < 0 || u > 1.6) return;
-  const a = Math.min(1, u / .08) * (1 - clamp((u - 1.25) / .35, 0, 1)), m = Math.min(VW, VH);
-  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = a; g.fillStyle = '#0b5cd5'; g.fillRect(0, 0, VW, VH);
-  g.fillStyle = '#fff'; g.textBaseline = 'alphabetic'; g.font = '500 ' + (m * .16).toFixed(0) + 'px ' + KOD_FONT; g.fillText(':(', VW * .12, VH * .42);
-  g.font = '500 ' + (m * .035).toFixed(0) + 'px ' + KOD_FONT; g.fillText('Bir sorun oluştu. ' + Math.round(clamp(u / 1.2, 0, 1) * 100) + '% tamamlandı', VW * .12, VH * .55);
+// mavi ekran (yeniden konsepti): "Bir sorun oluştu" anında gelir, bölüm bitene kadar kalır; sözler onarım adımları
+// gibi yazılır (✓ biten satırlar, › yazılan satır), yüzde dolar, sonunda "yeniden başlatılıyor" ile normale döner
+function kodBSOD(T, rows, row, state, VW, VH){
+  if (!rows[row] || rows[row].lang !== 'yeniden') return;
+  let s0 = row, s1 = row; while (s0 > 0 && rows[s0 - 1].lang === 'yeniden') s0--; while (s1 < rows.length - 1 && rows[s1 + 1].lang === 'yeniden') s1++;
+  let tr = -1; for (let i = s0; i <= s1; i++){ const r = rows[i]; if (r.bar) continue; if (/^:\(/.test(r.raw || '') || (r.li >= 0 && isChorusLi(r.li))){ tr = i; break; } }
+  if (tr < 0) tr = Math.min(s1, s0 + 2);
+  const t0 = rows[tr].at - .25, tE = rows[s1 + 1] ? rows[s1 + 1].at : rows[s1].at + 5;
+  if (T < t0 || T > tE + .7) return;
+  const sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, a = sm((T - t0) / .12) * (1 - sm((T - tE + .1) / .7));
+  const m = Math.min(VW, VH), x0 = VW * (VW > VH ? .12 : .09), wMax = VW - 2 * x0, pr = clamp((T - t0) / Math.max(1, tE - .9 - t0), 0, 1), fin = T > tE - .9;
+  g.setTransform(1, 0, 0, 1, 0, 0); if ('filter' in g) g.filter = 'none'; g.shadowBlur = 0; g.globalAlpha = a; g.fillStyle = '#0b5cd5'; g.fillRect(0, 0, VW, VH);
+  g.fillStyle = '#fff'; g.textBaseline = 'alphabetic';
+  const F = k => '500 ' + Math.round(m * k) + 'px ' + KOD_FONT, fit = (t, w) => { while (t.length > 1 && g.measureText(t).width > w) t = t.slice(1); return t; };
+  let y = VH * .2; g.font = F(.14); g.fillText(fin ? ':)' : ':(', x0, y);
+  y += m * .08; g.font = F(.034); g.fillText(fin ? 'Sorun giderildi. Yeniden başlatılıyor…' : 'Bir sorun oluştu. Sorun gideriliyor…', x0, y);
+  y += m * .055; g.globalAlpha = a * .25; g.fillRect(x0, y, wMax, m * .012); g.globalAlpha = a; g.fillRect(x0, y, wMax * (fin ? 1 : pr), m * .012);
+  g.font = F(.026); g.fillText(Math.round((fin ? 1 : pr) * 100) + '% tamamlandı', x0, y + m * .05);
+  const ls = []; for (let i = tr; i <= s1 && i <= row; i++){ if (rows[i].bar || !state[i]) continue; const now = i === row && !fin, t = ((now ? state[i][0] : rows[i].raw) || '').replace(/^\s*(\[[^\]]*\]|:\(|>|#)\s*/, '').trim(); if (t) ls.push([t, now]); }
+  y += m * .14; const lh = m * .058; g.font = F(.036);
+  ls.slice(-5).forEach(([t, now], j, arr) => {
+    g.globalAlpha = a * (now ? 1 : .45 + .4 * (j + 1) / arr.length);
+    const pre = now ? '› ' : '✓ ', tx = pre + fit(t, wMax - g.measureText(pre).width);
+    g.fillText(tx, x0, y + j * lh);
+    if (now && Math.cos(T * 13) > 0) g.fillRect(x0 + g.measureText(tx).width + m * .008, y + j * lh - m * .03, m * .012, m * .036);
+  });
+  g.globalAlpha = a * .6; g.font = F(.02); g.fillText('DURDURMA KODU: KALP_YENIDEN_BASLAT', x0, VH - VH * .08);
   g.globalAlpha = 1;
 }
 
