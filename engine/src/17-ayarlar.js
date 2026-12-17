@@ -43,6 +43,7 @@ window.wallpaperPropertyListener = {
     if (p.sahnefx){ S.wipe = S.split = S.poster = !!p.sahnefx.value; lastBg = ''; if (!S.split) SPL = null; }
     if (p.parcacik) S.particles = !!p.parcacik.value;
     if (p.sinema) S.cine = !!p.sinema.value;
+    if (p.hafif2d) S.lite2d = !!p.hafif2d.value;   // 2D temalarda WebGL efekt zinciri atlanır (telefonda varsayılan açık)
     if (p.parlama) S.bloom = !!p.parlama.value;
     if (p.hava) S.weather = !!p.hava.value;
     if (p.derinlik) S.depth = !!p.derinlik.value;

@@ -676,6 +676,8 @@ function fotoAyar(k, v, saved, SK, apply){
   clr.addEventListener('click', e => { e.preventDefault(); delete saved[k]; try { localStorage.setItem(SK, JSON.stringify(saved)); } catch(_){} pick.value = ''; clr.hidden = true; apply(''); });
   box.append(pick, clr); return box;
 }
+// project.json "condition": ayar ancak koşulu sağlanınca görünür (ör. tema.value == 'film')
+const kosulOk = (c, v) => { if (!c) return true; try { return !!Function('v', 'return ' + c.replace(/([a-z0-9_]+)\.value/gi, (m, k) => 'v[' + JSON.stringify(k) + ']'))(v); } catch(e){ return true; } };
 async function buildSettings(){
   let props;
   try {
@@ -685,6 +687,7 @@ async function buildSettings(){
     for (const k in props){ const q = props[k]; q.text = coz(q.text); (q.options || []).forEach(o => { o.label = coz(o.label); }); }
   } catch(e){ return; }
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(SK)) || {}; } catch(e){}
+  const rows = [], vals = () => { const o = {}; for (const k in props) o[k] = k in saved ? saved[k] : props[k].value; return o; }, gorunum = () => { const v = vals(); rows.forEach(([r, c]) => { r.hidden = !kosulOk(c, v); }); };
   const el = $('setp'), all = {};
   const h = document.createElement('h3'); h.textContent = 'Ayarlar'; el.appendChild(h);
   if (NV && NV.audio){
@@ -697,7 +700,7 @@ async function buildSettings(){
   Object.entries(props).sort((a, b) => (a[1].order || 0) - (b[1].order || 0)).forEach(([k, p]) => {
     if (SKIP.has(k) || !['combo', 'bool', 'slider', 'file', 'color'].includes(p.type)) return;
     const v = k in saved ? saved[k] : p.value; all[k] = {value: v};
-    const row = document.createElement('label'); row.className = 'set';
+    const row = document.createElement('label'); row.className = 'set'; rows.push([row, p.condition]);
     const name = document.createElement('span'); name.textContent = p.text.replace(/<[^>]+>/g, ''); row.appendChild(name);
     let inp;
     if (p.type === 'file'){ row.appendChild(fotoAyar(k, v, saved, SK, val => { window.wallpaperPropertyListener && window.wallpaperPropertyListener.applyUserProperties({[k]: {value: val}}); })); el.appendChild(row); return; }
@@ -715,7 +718,7 @@ async function buildSettings(){
     else { inp = document.createElement('input'); inp.type = 'range'; inp.min = p.min; inp.max = p.max; inp.step = p.step || (p.fraction ? .1 : 1); inp.value = v; }
     inp.addEventListener('input', () => {
       const val = p.type === 'bool' ? inp.checked : p.type === 'slider' ? +inp.value : inp.value;
-      saved[k] = val; try { localStorage.setItem(SK, JSON.stringify(saved)); } catch(e){}
+      saved[k] = val; try { localStorage.setItem(SK, JSON.stringify(saved)); } catch(e){} gorunum();
       window.wallpaperPropertyListener && window.wallpaperPropertyListener.applyUserProperties({[k]: {value: val}});
       wake();
     });
@@ -724,6 +727,7 @@ async function buildSettings(){
   const rs = document.createElement('button'); rs.className = 'wide'; rs.type = 'button'; rs.textContent = 'Varsayılanlara dön';
   rs.onclick = () => { try { localStorage.removeItem(SK); } catch(e){} location.reload(); };
   el.appendChild(rs);
+  gorunum();
   window.wallpaperPropertyListener && window.wallpaperPropertyListener.applyUserProperties(all);
 }
 
