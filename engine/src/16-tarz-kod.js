@@ -150,11 +150,12 @@ KOD_DIL.sorgu = Object.assign({}, KOD_DIL.sql, {ad: 'Son Sorgu', tabs: ['kalp.sq
 const KOD_KONSEPT = ['commit', 'bellek', 'adres', 'sorgu', 'oturum', 'basasar', 'sinyal', 'taslak', 'yeniden', 'gizli'];
 const KOD_LANGS = KOD_KONSEPT;
 function kodBuild(){
-  const lang = TH.konsept && KOD_DIL[TH.konsept] ? TH.konsept : KOD_LANGS[Math.floor(hash01(strHash(M.key || M.title || '') + 7) * KOD_LANGS.length)];
+  // tek tema, 10 konsept: şarkıdaki her bölüm sıradaki konsepte geçer (başlangıç şarkıya göre)
+  const k0 = Math.floor(hash01(strHash(M.key || M.title || '') + 7) * KOD_KONSEPT.length), lang = KOD_KONSEPT[k0];
   const key = (M.key || '') + ':' + lineWords.length + ':' + lang; if (KOD.key === key) return KOD.rows;
   KOD.key = key; KOD.lang = lang; KOD.cache.clear();
-  const D = KOD_DIL[lang], sl = kodSlug(M.title), ti = ((M.artist || '') + ' – ' + (M.title || '')).slice(0, 40);
-  const rows = [], allW = [];
+  let D = KOD_DIL[lang]; const sl = kodSlug(M.title), ti = ((M.artist || '') + ' – ' + (M.title || '')).slice(0, 40);
+  const rows = [], allW = []; let curLang = lang;
   lineWords.forEach(lw => lw && lw.forEach(w => { const c = kodClean(w); if (c.length > 2) allW.push(c); }));
   // satır: [zaman, metin] parçalarından harf harf anahtarlar (zaman, o ana kadar görünen metin)
   const addRow = (items, li, tab, extra) => {
@@ -167,10 +168,11 @@ function kodBuild(){
         tl = Math.max(tl, a + (b - a) * fr); acc += raw[j]; keys.push([tl, acc]);
       }
     }
-    rows.push(Object.assign({keys, raw: acc, at: keys.length ? keys[0][0] : 0, li, tab}, extra || {}));
+    rows.push(Object.assign({keys, raw: acc, at: keys.length ? keys[0][0] : 0, li, tab, lang: curLang}, extra || {}));
   };
   const synthRow = (t, txt, li, tab, d) => addRow([[t, t + (d || 0), txt]], li, tab);
-  const TB = D.tabs || [lang === 'sh' ? 'terminal' : sl + D.ext, lang === 'sh' ? 'zsh' : 'nakarat' + D.ext, lang === 'sh' ? 'terminal' : sl + D.ext], tab0 = TB[0], tabN = TB[1];
+  let TB = D.tabs || [lang === 'sh' ? 'terminal' : sl + D.ext, lang === 'sh' ? 'zsh' : 'nakarat' + D.ext, lang === 'sh' ? 'terminal' : sl + D.ext], tab0 = TB[0], tabN = TB[1];
+  const tabsOf = DD => DD.tabs || [sl + (DD.ext || ''), 'nakarat' + (DD.ext || ''), sl + (DD.ext || '')];
   const [h1, h2] = D.head(sl, ti);
   synthRow(0, h1, -1, tab0, 0); synthRow(0, h2, -1, tab0, 0);
   // deyim: sözdizimi parçaları kelimenin hemen önüne / arkasına; uzun tutulan bazı kelimeler önce yanlış yazılır, düzeltilir
@@ -208,8 +210,9 @@ function kodBuild(){
   });
   let endT = 0;
   secs.forEach((sec, si) => {
-    const f = lineWords[sec.lines[0]], l = lineWords[sec.lines[sec.lines.length - 1]], tab = sec.ch ? tabN : si % 2 ? TB[2] : tab0;
-    if (f[0].t - endT > 6){ const a = endT + .8; rows.push({keys: [[a, '~' + (D.bar || (si ? 'müzik' : 'yükleniyor'))]], raw: '~', at: a, end: f[0].t - 1.2, li: sec.lines[0], tab, bar: 1}); }
+    curLang = KOD_KONSEPT[(k0 + si) % KOD_KONSEPT.length]; D = KOD_DIL[curLang]; TB = tabsOf(D);
+    const f = lineWords[sec.lines[0]], l = lineWords[sec.lines[sec.lines.length - 1]], tab = sec.ch ? TB[1] : si % 2 ? TB[2] : TB[0];
+    if (f[0].t - endT > 6){ const a = endT + .8; rows.push({keys: [[a, '~' + (D.bar || (si ? 'müzik' : 'yükleniyor'))]], raw: '~', at: a, end: f[0].t - 1.2, li: sec.lines[0], tab, bar: 1, lang: curLang}); }
     const x = kodClean(f[f.length - 1]) || 'sen', bl = D.blok[sec.ch ? 'nakarat' : 'kita'][Math.floor(hash01(si * 31 + sec.lines[0]) * 4)](x);
     const t0 = f[0].t - .55;
     if (bl[0]) synthRow(t0, D.bind + bl[0], sec.lines[0], tab, .35);
@@ -217,7 +220,7 @@ function kodBuild(){
     endT = l[l.length - 1].t + .6;
     if (bl[1]) synthRow(endT, D.bind + bl[1], sec.lines[sec.lines.length - 1], tab, .25);
   });
-  if (D.end && secs.length) synthRow(endT + .8, D.end, -1, tab0, .2);
+  if (D.end && secs.length) synthRow(endT + .8, D.end, -1, TB[0], .2);
   rows.sort((a, b) => a.at - b.at);
   KOD.rows = rows; return rows;
 }
@@ -259,16 +262,17 @@ function drawKod(T, P, VW, VH, li){
   const T3 = window.THREE, rows = kodBuild(), sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, lerp = (a, b, u) => a + (b - a) * u;
   const now = nowS(), dt = clamp(now - (KOD.t || now), 0, .1); KOD.t = now;
   const scale = Math.min(VW, VH) / 1000, W = VW / scale, H = VH / scale;
-  const DK = KOD_DIL[KOD.lang] || {}, pal = KOD_PAL[DK.pal != null ? DK.pal : Math.floor(hash01(strHash(M.key || M.title || '') + 3) * 5)];
-  const [, light, mid, edge, accent, warm, mint] = pal, motion = 1;
-  const C = [['#1e3146', '#12449a', '#00729b', '#ac4426', '#276957', '#657892'], ['#e9f6ff', accent, '#98d6ff', warm, mint, '#adc8da']];
+  // aktif satırın konsepti ve paleti (palet renkleri yumuşakça geçer)
   // satır durumu ve kamera hedefi
   const state = rows.map(r => r.bar ? ['', 0] : kodSample(r, T, sm));
   let row = 1, y = 1;
   const aim = i => rows[i].bar ? 304 : Math.max(142, Math.min(470, state[i][1] - 131));
   let center = aim(1);
   for (let i = 2; i < rows.length; i++){ const at = rows[i].at; if (T >= at) row = i; y += sm((T - at + .055) / .37); center = lerp(center, aim(i), sm((T - at + .055) / .43)); }
-  const cur = rows[row];
+  const cur = rows[row], LG = (cur && cur.lang) || KOD.lang, DK = KOD_DIL[LG] || {}, tp = KOD_PAL[DK.pal != null ? DK.pal : 0];
+  if (!KOD.pc) KOD.pc = tp.slice(); else for (let k = 1; k < 7; k++) KOD.pc[k] = mixHex(KOD.pc[k], tp[k], 1 - Math.exp(-dt * 2.5));
+  const [, light, mid, edge, accent, warm, mint] = KOD.pc, motion = 1;
+  const C = [['#1e3146', '#12449a', '#00729b', '#ac4426', '#276957', '#657892'], ['#e9f6ff', accent, '#98d6ff', warm, mint, '#adc8da']];
   const wantNight = (cur && cur.li >= 0 && isChorusLi(cur.li) ? 1 : 0);
   KOD.night += (wantNight - KOD.night) * (1 - Math.exp(-dt * 4)); const night = sm(KOD.night);
   const beat = S.beatflash !== false ? (L.beat || 0) : 0, menu = cur && cur.menu;
@@ -310,7 +314,7 @@ function drawKod(T, P, VW, VH, li){
       for (let j = 0; j < 20; j++){ g.fillStyle = j / 20 < f ? (j > 15 ? ink(3) : ink(1)) : ink(5) + '48'; g.fillRect(189 + j * 17, -16, 11, 32); }
       g.fillStyle = f > .94 ? ink(3) : ink(0); g.fillText('%' + Math.round(f * 100), 556, 0); continue;
     }
-    if (KOD.lang === 'commit') kodGit(r, i, rows, ink, sm, T);
+    if (r.lang === 'commit') kodGit(r, i, rows, ink, sm, T);
     const str = state[i][0]; if (!str) continue;
     for (const mode of [0, 1]){
       const op = mode ? night : 1 - night; if (op < .003) continue;
@@ -325,7 +329,7 @@ function drawKod(T, P, VW, VH, li){
     g.fillRect(x + 3, -28, 5.6, 56); g.shadowBlur = 0; g.globalAlpha = 1;
   }
   // konsepte özel canlı çizim
-  if (cur && !cur.bar){ place(0, focusY + 109); kodWidget(KOD.lang, T, cur, state[row][0], night, ink, accent, edge, sm); }
+  if (cur && !cur.bar){ place(0, focusY + 109); kodWidget(LG, T, cur, state[row][0], night, ink, accent, edge, sm); }
   // otomatik tamamlama menüsü (yanlış kelime düzeltilirken)
   if (menu && T >= menu.start && T < menu.start + menu.d){
     const f = (T - menu.start) / menu.d, op = sm(f * 6) * (1 - sm((f - .9) * 10)), sel = Math.min(2, Math.floor(f * 4));
@@ -336,7 +340,7 @@ function drawKod(T, P, VW, VH, li){
     g.font = '500 30px ' + KOD_FONT; menu.items.forEach((v, j) => { g.fillStyle = sel === j ? (night > .5 ? edge : '#fff') : ink(0); g.fillText(v, 29, 37 + j * 59); });
     g.globalAlpha = 1;
   }
-  if (KOD.lang === 'yeniden') kodBSOD(T, cur, VW, VH);
+  if (LG === 'yeniden') kodBSOD(T, cur, VW, VH);
   g.restore(); g.setTransform(1, 0, 0, 1, 0, 0);
 }
 

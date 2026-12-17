@@ -120,44 +120,8 @@
 						"value": "altyazi"
 					},
 					{
-						"label": "Kod · İlk Commit (Git Heartbreak)",
-						"value": "kod_commit"
-					},
-					{
-						"label": "Kod · Bellek Sızıntısı (Memory Leak)",
-						"value": "kod_bellek"
-					},
-					{
-						"label": "Kod · Adres Yok (404 Love Not Found)",
-						"value": "kod_adres"
-					},
-					{
-						"label": "Kod · Son Sorgu (SQL Love)",
-						"value": "kod_sorgu"
-					},
-					{
-						"label": "Kod · Son Oturum (Terminal)",
-						"value": "kod_oturum"
-					},
-					{
-						"label": "Kod · Başa Sar (Infinite Loop)",
-						"value": "kod_basasar"
-					},
-					{
-						"label": "Kod · Sinyal Kaybı (Connection Lost)",
-						"value": "kod_sinyal"
-					},
-					{
-						"label": "Kod · Taslak (Android Studio)",
-						"value": "kod_taslak"
-					},
-					{
-						"label": "Kod · Yeniden Başlat (Blue Screen)",
-						"value": "kod_yeniden"
-					},
-					{
-						"label": "Kod · Gizli Oda (Dark Web)",
-						"value": "kod_gizli"
+						"label": "Kod · Satır Arası (10 konsept, bölüm bölüm) · Code lyrics",
+						"value": "kod"
 					},
 					{
 						"label": "ui_kk_013",
