@@ -1560,24 +1560,7 @@ function entr(style, w, age, dur, e, U, V, N, H){
   }
   return {off, sc, a};
 }
-function drawWord(b, w, T, P, st, alpha, e, kick, swing){
-  const fx = TH.riso ? risoInk(w, T, P) : null;   // riso: her kelime iki mürekkeple, kayık basılır (animasyon standart)
-  try { return drawWord0(b, w, T, P, st, alpha, e, kick, swing); } finally { WR = null; if (fx) g.fillText = fx; }
-}
-// riso baskı: kelimenin her harf/kelime dolgusundan önce ikinci mürekkep (vurgu rengi) kayık ve çarpımlı basılır;
-// kelime belirirken kayma büyüktür, sonra yerine oturur (hafif kayık kalır); vuruşta titrer
-function risoInk(w, T, P){
-  const orig = g.fillText, age = T - (w.t - EARLY), q = clamp(age / .45, 0, 1), beat = S.beatflash !== false ? (L.beat || 0) : 0;
-  const off = 3.5 + 20 * Math.pow(1 - q, 3) + beat * 2.5, ang = hash01((w.idx || 0) * 13 + 7) * 6.283, dx = Math.cos(ang) * off, dy = Math.sin(ang) * off;
-  g.fillText = function(t, x, y, mw){
-    const fs = this.fillStyle, co = this.globalCompositeOperation;
-    this.globalCompositeOperation = 'multiply'; this.fillStyle = String(fs).toLowerCase() === String(P.ac).toLowerCase() ? P.fg : P.ac;
-    mw === undefined ? orig.call(this, t, x + dx, y + dy) : orig.call(this, t, x + dx, y + dy, mw);
-    this.globalCompositeOperation = co; this.fillStyle = fs;
-    return mw === undefined ? orig.call(this, t, x - dx * .3, y - dy * .3) : orig.call(this, t, x - dx * .3, y - dy * .3, mw);
-  };
-  return orig;
-}
+function drawWord(b, w, T, P, st, alpha, e, kick, swing){ try { return drawWord0(b, w, T, P, st, alpha, e, kick, swing); } finally { WR = null; } }
 function drawWord0(b, w, T, P, st, alpha, e, kick, swing){
   const age = T - w.t + EARLY, style = w.anim || b.style, A = w.asc, D = w.desc, H = A + D, n = w.chars.length;
   const dur = lerp(.42, .28, e) * (w.chorus ? .85 : 1), p = clamp(age / dur, 0, 1), ep = easeOut(p);
