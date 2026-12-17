@@ -665,7 +665,7 @@
 				"condition": "gecisrenk.value == 'ozel'"
 			},
 			"koddil": {
-				"text": "Kod dili · Code language",
+				"text": "Kod konsepti · Code concept",
 				"type": "combo",
 				"value": "oto",
 				"options": [
@@ -674,19 +674,59 @@
 						"value": "oto"
 					},
 					{
-						"label": "JavaScript",
+						"label": "İlk Commit · Git Heartbreak",
+						"value": "commit"
+					},
+					{
+						"label": "Bellek Sızıntısı · Memory Leak",
+						"value": "bellek"
+					},
+					{
+						"label": "Adres Yok · 404 Love Not Found",
+						"value": "adres"
+					},
+					{
+						"label": "Son Sorgu · SQL Love",
+						"value": "sorgu"
+					},
+					{
+						"label": "Son Oturum · Terminal",
+						"value": "oturum"
+					},
+					{
+						"label": "Başa Sar · Infinite Loop",
+						"value": "basasar"
+					},
+					{
+						"label": "Sinyal Kaybı · Connection Lost",
+						"value": "sinyal"
+					},
+					{
+						"label": "Taslak · Android Studio",
+						"value": "taslak"
+					},
+					{
+						"label": "Yeniden Başlat · Blue Screen",
+						"value": "yeniden"
+					},
+					{
+						"label": "Gizli Oda · Dark Web",
+						"value": "gizli"
+					},
+					{
+						"label": "Sade JavaScript",
 						"value": "js"
 					},
 					{
-						"label": "Python",
+						"label": "Sade Python",
 						"value": "py"
 					},
 					{
-						"label": "SQL",
+						"label": "Sade SQL",
 						"value": "sql"
 					},
 					{
-						"label": "Terminal",
+						"label": "Sade terminal",
 						"value": "sh"
 					}
 				],

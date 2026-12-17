@@ -13,7 +13,7 @@ const KOD_PAL = [   // ad, açık zemin, gece orta, gece kenar, vurgu, sıcak, n
   ['Lagün', '#e1f7f4', '#064743', '#03151d', '#2be6c4', '#ffbb83', '#c1f89a'],
   ['Fosfor', '#f0f6e9', '#213a26', '#080f0e', '#b4f86c', '#ffab84', '#5dedc9']];
 const KOD_STEP = 78, KOD_CW = 29, KOD_FONT = '"JetBrains Mono", Consolas, monospace';
-const KOD_KW = /^(const|let|var|while|function|async|await|if|else|for|of|in|return|try|catch|do|new|true|false|null|break|continue|def|not|with|as|except|pass|True|False|None|import|from|range|print|SELECT|FROM|WHERE|ORDER|BY|LIMIT|DELETE|INSERT|INTO|VALUES|UPDATE|SET|BEGIN|COMMIT|ROLLBACK|AND|OR|DESC|WITH|AS|git|commit|checkout|cd|cat|echo|grep|ssh|exit|done|ping|tail)$/;
+const KOD_KW = /^(const|let|var|while|function|async|await|if|else|for|of|in|return|try|catch|do|new|true|false|null|break|continue|def|not|with|as|except|pass|True|False|None|import|from|range|print|val|fun|GET|HTTP|Host|Location|SELECT|FROM|WHERE|ORDER|BY|LIMIT|DELETE|INSERT|INTO|VALUES|UPDATE|SET|BEGIN|COMMIT|ROLLBACK|AND|OR|DESC|WITH|AS|git|commit|checkout|cd|cat|echo|grep|ssh|exit|done|ping|tail)$/;
 const kodSlug = s => (s || 'sarki').toLocaleLowerCase(UPL).replace(/[^a-z0-9çğıöşü]+/g, '_').replace(/^_|_$/g, '').slice(0, 22) || 'sarki';
 const kodClean = w => (w.raw || '').toLocaleLowerCase(UPL).replace(/[^a-z0-9çğıöşüâîû'_-]/gi, '').replace(/['-]/g, '_');
 // deyim şablonları: {w: i} kelime, {s: '…'} sözdizimi; n kelime sayısı; null: bu sayıya uymaz
@@ -65,9 +65,92 @@ const KOD_DIL = {
     blok: {kita: [x => ['$ ssh ' + x + '@gece', '$ exit'], () => [null, null], x => ['$ cd ~/' + x, null], () => [null, null]],
       nakarat: [() => ['$ while true; do', '$ done'], () => ['$ for i in 1 2 3; do', '$ done'], x => ['$ tail -f ' + x + '.log', '^C'], () => ['$ while true; do', '$ done']]}}
 };
-const KOD_LANGS = ['js', 'py', 'sql', 'sh'];
+// 10 konsept (Satır Arası hikâyeleri): her biri kendi diliyle yazar; sekmeler (kıta / nakarat / kıta), palet, ilerleme satırı adı
+const kodHex = li => Math.floor(hash01(li * 7 + 1) * 0xfffffff).toString(16).padStart(7, '0');
+const kodSaat = (li, k) => { const m = 13 + (li * 3 + (k || 0)) % 46; return '[00:' + String(m).padStart(2, '0') + ']'; };
+const kodUp = (a, n) => ({up: [a, n]});
+Object.assign(KOD_DIL, {
+  commit: {ad: 'İlk Commit', tabs: ['git log', 'kalbim.js', 'git status'], pal: 0, bar: 'bellek', ind: '  ', bind: '', cm: '# ',
+    head: () => ['kalbim  /  main', '$ git log --oneline'], end: '[main] 1 satır değişti.',
+    dey: [(n, li) => [{s: kodHex(li) + '  '}, ...kodChain(0, n, ' ')],
+      n => [{s: '$ git commit -m "'}, ...kodChain(0, n, ' '), {s: '"'}],
+      n => [{s: '- '}, ...kodChain(0, n, ' ')],
+      n => [{s: '+ '}, ...kodChain(0, n, ' ')],
+      n => [{s: '$ git checkout '}, ...kodChain(0, n, '-')],
+      n => [{s: 'error: '}, ...kodChain(0, n, ' ')]],
+    blok: {kita: [() => ['$ git log --oneline', null], () => ['$ git status', null], x => ['$ git checkout ' + x, null], () => [null, null]],
+      nakarat: [() => ['$ git diff kalbim.js', null], () => ['$ git merge sen', 'CONFLICT (içerik): kalbim.js'], () => ['$ git stash', null], () => ['$ git diff kalbim.js', null]]}},
+  bellek: {ad: 'Bellek Sızıntısı', tabs: ['hafıza.js', 'heap.log', 'unut.js'], pal: 1, bar: 'doluluk', ind: '  ', bind: '', cm: '// ',
+    head: () => ['let sen = "bir yaz akşamı";', 'const aklım = [];'], end: '> hâlâ sen.',
+    dey: [n => [{s: 'aklım.push("'}, ...kodChain(0, n, ' '), {s: '");'}],
+      (n, li) => [{s: kodSaat(li).slice(1, -1).replace('00', '03') + '  '}, ...kodChain(0, n, ' ')],
+      n => n < 2 ? null : [{s: 'let '}, {w: 0}, {s: ' = "'}, ...kodChain(1, n, ' '), {s: '";'}],
+      n => [{s: 'setInterval('}, ...kodChain(0, n, '_'), {s: ', 1000);'}],
+      n => [{s: 'Error: '}, ...kodChain(0, n, ' ')],
+      n => [{s: 'console.log('}, ...kodChain(0, n, ', '), {s: ');'}]],
+    blok: {kita: [() => ['function hatırla() {', '}'], () => ['> belleği tara', null], x => ['while (' + x + ') {', '}'], () => [null, null]],
+      nakarat: [() => ['while (seniÖzlüyorum) {', '}'], () => ['setInterval(() => {', '}, 1000);'], () => ['> belleği tara', null], () => ['while (seniÖzlüyorum) {', '}']]}},
+  adres: {ad: 'Adres Yok', tabs: ['adres.http', 'rota.js', 'index.html'], pal: 2, bar: 'tarama', ind: '  ', bind: '', cm: '// ',
+    head: () => ['GET /biz HTTP/1.1', 'Host: eskisokak.test'], end: '> 404 Not Found',
+    dey: [n => [{s: 'GET /'}, ...kodChain(0, n, '/'), {s: ' HTTP/1.1'}],
+      n => [{s: 'Location: /'}, ...kodChain(0, n, '/')],
+      n => [{s: '<p>'}, ...kodChain(0, n, ' '), {s: '</p>'}],
+      n => [{s: '<h1>'}, ...kodChain(0, n, ' '), {s: '</h1>'}],
+      n => [{s: 'seniAra("'}, ...kodChain(0, n, ' '), {s: '");'}],
+      n => [{s: '> 404 '}, ...kodChain(0, n, ' ')]],
+    blok: {kita: [() => ['<main>', '</main>'], () => ['> 301 Moved Permanently', null], x => ['for (const ' + x + ' of yol) {', '}'], () => [null, null]],
+      nakarat: [() => ['<main>', '</main>'], x => ['for (const ' + x + ' of yol) {', '}'], () => ['<section>', '</section>'], () => ['<main>', '</main>']]}},
+  oturum: {ad: 'Son Oturum', tabs: ['terminal', 'mektup.txt', 'zsh'], pal: 4, bar: 'gün ışığı', ind: '', bind: '', cm: '# ',
+    head: () => ['$ cd ~/gönderilmeyenler', '$ ls -a'], end: 'Oturum kapandı.',
+    dey: [n => [...kodChain(0, n, ' ')], n => [...kodChain(0, n, ' ')],
+      n => [{s: '$ cat '}, ...kodChain(0, n, '_'), {s: '.txt'}],
+      n => [{s: '> '}, ...kodChain(0, n, ' ')],
+      n => [{s: '$ echo "'}, ...kodChain(0, n, ' '), {s: '" >> mektup.txt'}]],
+    blok: {kita: [() => ['$ cat son_mektup.txt', null], () => [null, null], () => ['$ nano mektup.txt', null], () => [null, null]],
+      nakarat: [() => ['$ cat mektup.txt', null], () => [null, null], () => ['$ date +%H:%M', '> 07:42'], () => [null, null]]}},
+  basasar: {ad: 'Başa Sar', tabs: ['gece.py', 'loop.py', 'sabah.py'], pal: 0, bar: 'geceler', ind: '    ', bind: '', cm: '# ',
+    head: () => ['saat = "02:17"', 'while uyumadım:'], end: '> 06:01  günaydın.',
+    dey: KOD_DIL.py.dey, blok: KOD_DIL.py.blok},
+  sinyal: {ad: 'Sinyal Kaybı', tabs: ['network', 'socket.js', 'reconnect'], pal: 1, bar: 'paket kaybı', ind: '  ', bind: '', cm: '// ',
+    head: () => ['$ ping sen.local', '> 12 ms   buradayım'], end: '> Bağlantı kesildi.',
+    dey: [(n, li) => [{s: '> ' + (12 + Math.floor(hash01(li) * 900)) + ' ms   '}, ...kodChain(0, n, ' ')],
+      n => [{s: '$ send "'}, ...kodChain(0, n, ' '), {s: '"'}],
+      n => [{s: '$ ping '}, ...kodChain(0, n, '.'), {s: '.local'}],
+      n => [...kodChain(0, n), {s: '();'}],
+      n => [{s: '> '}, ...kodChain(0, n, ' '), {s: '  — zaman aşımı.'}]],
+    blok: {kita: [x => ['socket.onmessage = (' + x + ') => {', '};'], () => ['$ listen', null], () => ['$ reconnect --last', null], () => [null, null]],
+      nakarat: [() => ['socket.onclose = () => {', '};'], () => ['$ listen', '...'], () => ['socket.onclose = () => {', '};'], () => [null, null]]}},
+  taslak: {ad: 'Taslak', tabs: ['Mesaj.kt', 'Preview.kt', 'Taslak.kt'], pal: 2, bar: 'bekleme', ind: '    ', bind: '', cm: '// ',
+    head: () => ['val kişi = "Sen"', 'val cesaret = false'], end: '// 0 yeni mesaj',
+    dey: [n => n < 2 ? null : [{s: 'val '}, {w: 0}, {s: ' = "'}, ...kodChain(1, n, ' '), {s: '"'}],
+      n => [{s: 'Text("'}, ...kodChain(0, n, ' '), {s: '")'}],
+      n => [{s: 'Button("'}, ...kodChain(0, n, ' '), {s: '")'}],
+      n => n < 2 ? null : [{s: 'if ('}, {w: 0}, {s: ') '}, ...kodChain(1, n), {s: '()'}],
+      n => [{s: '// '}, ...kodChain(0, n, ' ')]],
+    blok: {kita: [x => ['fun ' + x + '() {', '}'], () => ['Column {', '}'], () => ['// Önizleme', null], () => ['Row {', '}']],
+      nakarat: [() => ['fun mesaj() {', '}'], () => ['Column {', '}'], () => ['if (cesaret) {', '} else taslağaKaydet()'], () => ['fun mesaj() {', '}']]}},
+  yeniden: {ad: 'Yeniden Başlat', tabs: ['system.log', 'recovery', 'boot.log'], pal: 3, bar: 'kurtarma', ind: '', bind: '', cm: '# ',
+    head: () => ['[ OK ]  Kalp başlatıldı', '[ OK ]  Anılar yüklendi'], end: 'Ben.',
+    dey: [n => [{s: '[ OK ]  '}, ...kodChain(0, n, ' ')],
+      n => [{s: '[WARN]  '}, ...kodChain(0, n, ' ')],
+      n => [{s: '> open '}, ...kodChain(0, n, '_'), {s: '.jpg'}],
+      n => [{s: '[STOP]  '}, kodUp(0, n)],
+      n => [{s: ':(  '}, ...kodChain(0, n, ' ')]],
+    blok: {kita: [() => [null, null], () => ['> restore --keep memories', null], () => [null, null], () => ['> whoami', null]],
+      nakarat: [() => [':(  Bir sorun oluştu.', null], () => [null, null], () => [':(  Bir sorun oluştu.', null], () => [null, null]]}},
+  gizli: {ad: 'Gizli Oda', tabs: ['gece.net', 'şifre.txt', 'oda.log'], pal: 4, bar: 'çözümleme', ind: '', bind: '', cm: '// ',
+    head: () => ['> kanal: gece yarısı', '> takma ad: kimse'], end: '// Ama okudum.',
+    dey: [(n, li) => [{s: kodSaat(li) + '  '}, ...kodChain(0, n, ' ')], (n, li) => [{s: kodSaat(li, 1) + '  '}, ...kodChain(0, n, ' ')],
+      n => [{s: '> '}, ...kodChain(0, n, ' ')],
+      n => [{s: '> takma ad: '}, ...kodChain(0, n, '_')]],
+    blok: {kita: [() => ['> yeni bir mesaj var.', null], () => [null, null], () => ['> çevrimiçi: 2 kişi', null], () => [null, null]],
+      nakarat: [() => ['> oda: isimsiz', null], () => [null, null], () => ['> geçmiş temizlendi.', null], () => [null, null]]}}
+});
+KOD_DIL.sorgu = Object.assign({}, KOD_DIL.sql, {ad: 'Son Sorgu', tabs: ['kalp.sql', 'sonuc.sql', 'biz.sql'], pal: 3, bar: 'silinen'});
+const KOD_KONSEPT = ['commit', 'bellek', 'adres', 'sorgu', 'oturum', 'basasar', 'sinyal', 'taslak', 'yeniden', 'gizli'];
+const KOD_LANGS = KOD_KONSEPT;
 function kodBuild(){
-  const lang = S.kodDil && S.kodDil !== 'oto' ? S.kodDil : KOD_LANGS[Math.floor(hash01(strHash(M.key || M.title || '') + 7) * KOD_LANGS.length)];
+  const lang = S.kodDil && KOD_DIL[S.kodDil] ? S.kodDil : KOD_LANGS[Math.floor(hash01(strHash(M.key || M.title || '') + 7) * KOD_LANGS.length)];
   const key = (M.key || '') + ':' + lineWords.length + ':' + lang; if (KOD.key === key) return KOD.rows;
   KOD.key = key; KOD.lang = lang; KOD.cache.clear();
   const D = KOD_DIL[lang], sl = kodSlug(M.title), ti = ((M.artist || '') + ' – ' + (M.title || '')).slice(0, 40);
@@ -87,20 +170,21 @@ function kodBuild(){
     rows.push(Object.assign({keys, raw: acc, at: keys.length ? keys[0][0] : 0, li, tab}, extra || {}));
   };
   const synthRow = (t, txt, li, tab, d) => addRow([[t, t + (d || 0), txt]], li, tab);
-  const tab0 = lang === 'sh' ? 'terminal' : sl + D.ext, tabN = lang === 'sh' ? 'zsh' : 'nakarat' + D.ext;
+  const TB = D.tabs || [lang === 'sh' ? 'terminal' : sl + D.ext, lang === 'sh' ? 'zsh' : 'nakarat' + D.ext, lang === 'sh' ? 'terminal' : sl + D.ext], tab0 = TB[0], tabN = TB[1];
   const [h1, h2] = D.head(sl, ti);
   synthRow(0, h1, -1, tab0, 0); synthRow(0, h2, -1, tab0, 0);
   // deyim: sözdizimi parçaları kelimenin hemen önüne / arkasına; uzun tutulan bazı kelimeler önce yanlış yazılır, düzeltilir
   const kodStmt = (lw, li, ind, tab) => {
     const ws = lw.map(kodClean), idx = ws.map((w, i) => w ? i : -1).filter(i => i >= 0); if (!idx.length) return;
     const n = idx.length, pick = Math.floor(hash01(li * 23 + 5) * D.dey.length);
-    let tpl = null; for (let k = 0; k < D.dey.length && !tpl; k++) tpl = D.dey[(pick + k) % D.dey.length](n);
+    let tpl = null; for (let k = 0; k < D.dey.length && !tpl; k++) tpl = D.dey[(pick + k) % D.dey.length](n, li);
     const tw = i => { const w = lw[idx[i]], nx = lw[idx[i] + 1]; return [w.t, Math.min(nx ? nx.t : w.t + .8, w.t + 1.6)]; };
     const items = [[tw(0)[0] - .2, tw(0)[0] - .19, ind]]; let last = tw(0)[0] - .18, pend = [], acc = ind, menu = null;
     const flush = a => { if (!pend.length) return; const d = Math.max(.02, (a - last) / (pend.length + 1)); pend.forEach((p, k) => { items.push([last + d * k, last + d * (k + .8), p.s]); acc += p.s; }); pend = []; };
-    for (const it of tpl){
+    const tpl2 = []; for (const it of tpl){ if (it.up){ for (let i = it.up[0]; i < it.up[1]; i++){ if (i > it.up[0]) tpl2.push({s: '_'}); tpl2.push({w: i, U: 1}); } } else tpl2.push(it); }
+    for (const it of tpl2){
       if (it.w === undefined){ pend.push(it); continue; }
-      const [a, b] = tw(it.w), right = ws[idx[it.w]], d = b - a; flush(a);
+      const [a, b] = tw(it.w), right = it.U ? ws[idx[it.w]].toLocaleUpperCase(UPL) : ws[idx[it.w]], d = b - a; flush(a);
       const wrong = allW.length ? allW[Math.floor(hash01(li * 41 + it.w) * allW.length)] : '';
       if (!menu && d >= 1.1 && right.length > 2 && wrong && wrong !== right && hash01(li * 59 + it.w) < .3){
         const fix = [], pre = acc;
@@ -124,8 +208,8 @@ function kodBuild(){
   });
   let endT = 0;
   secs.forEach((sec, si) => {
-    const f = lineWords[sec.lines[0]], l = lineWords[sec.lines[sec.lines.length - 1]], tab = sec.ch ? tabN : tab0;
-    if (f[0].t - endT > 6){ const a = endT + .8; rows.push({keys: [[a, '~' + (si ? 'müzik' : 'yükleniyor')]], raw: '~', at: a, end: f[0].t - 1.2, li: sec.lines[0], tab, bar: 1}); }
+    const f = lineWords[sec.lines[0]], l = lineWords[sec.lines[sec.lines.length - 1]], tab = sec.ch ? tabN : si % 2 ? TB[2] : tab0;
+    if (f[0].t - endT > 6){ const a = endT + .8; rows.push({keys: [[a, '~' + (D.bar || (si ? 'müzik' : 'yükleniyor'))]], raw: '~', at: a, end: f[0].t - 1.2, li: sec.lines[0], tab, bar: 1}); }
     const x = kodClean(f[f.length - 1]) || 'sen', bl = D.blok[sec.ch ? 'nakarat' : 'kita'][Math.floor(hash01(si * 31 + sec.lines[0]) * 4)](x);
     const t0 = f[0].t - .55;
     if (bl[0]) synthRow(t0, D.bind + bl[0], sec.lines[0], tab, .35);
@@ -141,7 +225,7 @@ function kodSample(r, t, sm){ let s = '', w = 0, old = 0; for (const [at, v] of 
 // sözdizimi rengi: 0 düz, 1 anahtar kelime, 2 çağrı/özellik, 3 metin/sayı/istem, 4 yorum
 function kodColors(str){
   const out = []; let quote = '', comment = false;
-  const lead = str.trimStart(), whole = /^(\/\/|#|--)/.test(lead), err = /^(error:|Error:|\^C)/.test(lead), out1 = /^> /.test(lead);
+  const lead = str.trimStart(), whole = /^(\/\/|#|--)/.test(lead), err = /^(error:|Error:|\^C|\[STOP\]|:\(|- |CONFLICT)/.test(lead), ok = /^(\+ |\[ OK \])/.test(lead), out1 = /^> /.test(lead);
   for (let j = 0; j < str.length; j++){
     const ch = str[j];
     if (!quote && !comment && (str.startsWith('//', j) || str.startsWith('-- ', j) || (ch === '#' && (j === 0 || str[j - 1] === ' ')))) comment = true;
@@ -150,6 +234,8 @@ function kodColors(str){
     if (comment || whole) col = 4;
     else if (quote || ch === '"' || ch === "'"){ col = 3; if (quote === ch) quote = ''; else if (!quote) quote = ch; }
     else if (err || out1) col = 3;
+    else if (ok) col = 4;
+    else if (/^[0-9a-f]{7}$/.test(word) && j < 7) col = 2;
     else if (next && KOD_KW.test(word)) col = 1;
     else if (ch === '$' || ch === '>' || /\d/.test(ch)) col = 3;
     else if (next && (str[j + next.length] === '(' || str[j + next.length] === '.' || str[j - prefix.length - 1] === '.')) col = 2;
@@ -173,7 +259,7 @@ function drawKod(T, P, VW, VH, li){
   const T3 = window.THREE, rows = kodBuild(), sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, lerp = (a, b, u) => a + (b - a) * u;
   const now = nowS(), dt = clamp(now - (KOD.t || now), 0, .1); KOD.t = now;
   const scale = Math.min(VW, VH) / 1000, W = VW / scale, H = VH / scale;
-  const pal = KOD_PAL[S.kodPalet >= 0 ? S.kodPalet % 5 : Math.floor(hash01(strHash(M.key || M.title || '') + 3) * 5)];
+  const DK = KOD_DIL[KOD.lang] || {}, pal = KOD_PAL[S.kodPalet >= 0 ? S.kodPalet % 5 : DK.pal != null ? DK.pal : Math.floor(hash01(strHash(M.key || M.title || '') + 3) * 5)];
   const [, light, mid, edge, accent, warm, mint] = pal, motion = S.kodKamera == null ? 1 : +S.kodKamera;
   const C = [['#1e3146', '#12449a', '#00729b', '#ac4426', '#276957', '#657892'], ['#e9f6ff', accent, '#98d6ff', warm, mint, '#adc8da']];
   // satır durumu ve kamera hedefi
