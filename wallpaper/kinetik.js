@@ -724,6 +724,7 @@ THEMES.kod = {bg:['#e6f3fc'], fg:['#1e3146'], ac:['#04689e'], big:{f:'JetBrains 
 THEMES.iz = {bg:['#141519'], fg:['#ffffff'], ac:['#0a82fa'], big:{f:'Big Shoulders Display', w:800}, small:{f:'Big Shoulders Display', w:500}, film: true, mod: 'iz'};
 THEMES.teeth = {bg:['#fff4dc'], fg:['#680627'], ac:['#f49991'], big:{f:'Montserrat', w:800}, small:{f:'Montserrat', w:800}, film: true, mod: 'teeth'};
 THEMES.dracula = {bg:['#eeecf0'], fg:['#100f14'], ac:['#a681ff'], big:{f:'Big Shoulders Display', w:800}, small:{f:'Big Shoulders Display', w:500}, film: true, mod: 'dracula'};
+THEMES.yildiz = {bg:['#050507'], fg:['#ffde7b'], ac:['#ffc239'], big:{f:'Big Shoulders Display', w:800}, small:{f:'Big Shoulders Display', w:500}, film: true, mod: 'yildiz'};
 THEMES.altyazi = {bg:['#000000'], fg:['#f5f3ee'], ac:['#ffd27a'], big:{f:'Gloock', w:400}, small:{f:'Gloock', w:400}, film: true, mod: 'altyazi'};
 THEMES.film = {bg:['#17100D'], fg:['#EDE8E1'], ac:['#C2562C'], big:{f:'Gloock', w:400}, small:{f:'Gloock', w:400}, film: true};
 // özel tema (ayar tema = ozel): renkler ve yazı tipi ayarlardan gelir; otomatik seçime girmez
@@ -5583,7 +5584,8 @@ function filmFade(b, T){
 }
 
 // ===== src/16-tarz-hece.js =====
-/* ---------- Dracula teması (16-tarz-hece.js) ----------
+/* ---------- Dracula ve Yıldız temaları (16-tarz-hece.js) ----------
+   Yıldız: siyah zeminde her kelime altın bir yıldız olur, söylenen büyür ve parlar, kelimeler takımyıldız çizgileriyle bağlanır.
    "Kinetik Dracula" dosyasının Dracula sahnesi (wallpaper/hece.js) bizim sözlerimiz ve sesimizle çizilir: seçim imleci,
    harita rotası, fotoğraf yığını, kamera vizörü, tuval, kelime çarkı, mesajlaşma (her söz grubu sıradaki).
    Sözler HECE biçimine çevrilir (satır + kelime zamanları), HECE kendi gruplarına böler; ses 48 bantlık spektrumdan gelir. */
@@ -5609,7 +5611,7 @@ function drawHece(T, P, VW, VH, li){
   const now = nowS(), dt = clamp(now - (HC.t || now), 0, .1); HC.t = now;
   const groups = hcGroups(), any = spStep(dt), bands = any ? Array.from(SP.v) : [];
   const mx = (a, b) => { let m = 0; for (let i = a; i < b && i < bands.length; i++) m = Math.max(m, bands[i]); return m; };
-  const scene = 'dracula';
+  const scene = TH.mod === 'yildiz' ? 'yildiz' : 'dracula';
   const data = {t: T, groups, duration: M.dur || 0, title: (M.title || '').trim(), artist: (M.artist || '').trim(), bands,
     strength: .8, bass: clamp(mx(0, 5) * .8, 0, 1), high: clamp(mx(19, 43) * .8, 0, 1), turkish: true, motion: .85, hud: false,
     low: APP, scene};
@@ -6664,7 +6666,7 @@ function drawModBg(T, P, VW, VH, li){
   else if (TH.mod === 'kod') drawKod(T, P, VW, VH, li);   // 16-tarz-kod.js
   else if (TH.mod === 'iz') drawIz(T, P, VW, VH, li);     // 16-tarz-iz.js
   else if (TH.mod === 'teeth') drawTeeth(T, P, VW, VH, li);   // 16-tarz-teeth.js
-  else if (TH.mod === 'dracula') drawHece(T, P, VW, VH, li);   // 16-tarz-hece.js
+  else if (TH.mod === 'dracula' || TH.mod === 'yildiz') drawHece(T, P, VW, VH, li);   // 16-tarz-hece.js
   else drawAltyazi(T, P, VW, VH, li, im);
 }
 

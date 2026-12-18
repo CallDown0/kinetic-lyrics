@@ -1,4 +1,5 @@
-/* ---------- Dracula teması (16-tarz-hece.js) ----------
+/* ---------- Dracula ve Yıldız temaları (16-tarz-hece.js) ----------
+   Yıldız: siyah zeminde her kelime altın bir yıldız olur, söylenen büyür ve parlar, kelimeler takımyıldız çizgileriyle bağlanır.
    "Kinetik Dracula" dosyasının Dracula sahnesi (wallpaper/hece.js) bizim sözlerimiz ve sesimizle çizilir: seçim imleci,
    harita rotası, fotoğraf yığını, kamera vizörü, tuval, kelime çarkı, mesajlaşma (her söz grubu sıradaki).
    Sözler HECE biçimine çevrilir (satır + kelime zamanları), HECE kendi gruplarına böler; ses 48 bantlık spektrumdan gelir. */
@@ -24,7 +25,7 @@ function drawHece(T, P, VW, VH, li){
   const now = nowS(), dt = clamp(now - (HC.t || now), 0, .1); HC.t = now;
   const groups = hcGroups(), any = spStep(dt), bands = any ? Array.from(SP.v) : [];
   const mx = (a, b) => { let m = 0; for (let i = a; i < b && i < bands.length; i++) m = Math.max(m, bands[i]); return m; };
-  const scene = 'dracula';
+  const scene = TH.mod === 'yildiz' ? 'yildiz' : 'dracula';
   const data = {t: T, groups, duration: M.dur || 0, title: (M.title || '').trim(), artist: (M.artist || '').trim(), bands,
     strength: .8, bass: clamp(mx(0, 5) * .8, 0, 1), high: clamp(mx(19, 43) * .8, 0, 1), turkish: true, motion: .85, hud: false,
     low: APP, scene};

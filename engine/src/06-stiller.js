@@ -51,6 +51,7 @@ THEMES.kod = {bg:['#e6f3fc'], fg:['#1e3146'], ac:['#04689e'], big:{f:'JetBrains 
 THEMES.iz = {bg:['#141519'], fg:['#ffffff'], ac:['#0a82fa'], big:{f:'Big Shoulders Display', w:800}, small:{f:'Big Shoulders Display', w:500}, film: true, mod: 'iz'};
 THEMES.teeth = {bg:['#fff4dc'], fg:['#680627'], ac:['#f49991'], big:{f:'Montserrat', w:800}, small:{f:'Montserrat', w:800}, film: true, mod: 'teeth'};
 THEMES.dracula = {bg:['#eeecf0'], fg:['#100f14'], ac:['#a681ff'], big:{f:'Big Shoulders Display', w:800}, small:{f:'Big Shoulders Display', w:500}, film: true, mod: 'dracula'};
+THEMES.yildiz = {bg:['#050507'], fg:['#ffde7b'], ac:['#ffc239'], big:{f:'Big Shoulders Display', w:800}, small:{f:'Big Shoulders Display', w:500}, film: true, mod: 'yildiz'};
 THEMES.altyazi = {bg:['#000000'], fg:['#f5f3ee'], ac:['#ffd27a'], big:{f:'Gloock', w:400}, small:{f:'Gloock', w:400}, film: true, mod: 'altyazi'};
 THEMES.film = {bg:['#17100D'], fg:['#EDE8E1'], ac:['#C2562C'], big:{f:'Gloock', w:400}, small:{f:'Gloock', w:400}, film: true};
 // özel tema (ayar tema = ozel): renkler ve yazı tipi ayarlardan gelir; otomatik seçime girmez
