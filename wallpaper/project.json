@@ -120,10 +120,6 @@
 						"value": "yildiz"
 					},
 					{
-						"label": "Gelgit (gün batımı, yazı suya yansır) · Tide",
-						"value": "gelgit"
-					},
-					{
 						"label": "Prizma (renk çarkı, dokuz kopya, harf harf) · Prism",
 						"value": "prizma"
 					},
@@ -134,7 +130,7 @@
 				]
 			},
 			"stil": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'gelgit' && tema.value != 'prizma'",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
 				"order": 120,
 				"text": "ui_kk_017",
 				"type": "combo",
@@ -167,7 +163,7 @@
 				]
 			},
 			"dizilis": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'gelgit' && tema.value != 'prizma'",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
 				"order": 130,
 				"text": "ui_kk_024",
 				"type": "combo",
@@ -196,7 +192,7 @@
 				]
 			},
 			"arkaplan": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'gelgit' && tema.value != 'prizma'",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
 				"order": 140,
 				"text": "ui_kk_030",
 				"type": "combo",
@@ -269,7 +265,7 @@
 				]
 			},
 			"gecis": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'gelgit' && tema.value != 'prizma'",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
 				"order": 150,
 				"text": "ui_kk_057",
 				"type": "combo",
@@ -358,14 +354,14 @@
 				]
 			},
 			"mekanrenk": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'gelgit' && tema.value != 'prizma' && (arkaplan.value == '3d-mekan' || arkaplan.value == 'oto')",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma' && (arkaplan.value == '3d-mekan' || arkaplan.value == 'oto')",
 				"order": 146,
 				"text": "ui_kk_056",
 				"type": "bool",
 				"value": true
 			},
 			"kelimekarma": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'gelgit' && tema.value != 'prizma'",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
 				"order": 210,
 				"text": "ui_kk_074",
 				"type": "bool",
@@ -384,7 +380,7 @@
 				"value": true
 			},
 			"sahnefx": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'gelgit' && tema.value != 'prizma'",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
 				"order": 240,
 				"text": "ui_kk_077",
 				"type": "bool",
@@ -409,7 +405,7 @@
 				"condition": "sinema.value == true"
 			},
 			"parcacik": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'gelgit' && tema.value != 'prizma'",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
 				"order": 250,
 				"text": "ui_kk_087",
 				"type": "bool",
@@ -440,7 +436,7 @@
 				"value": 50
 			},
 			"donus": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'gelgit' && tema.value != 'prizma'",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
 				"order": 330,
 				"text": "ui_kk_098",
 				"type": "slider",
@@ -468,7 +464,7 @@
 				"value": true
 			},
 			"buyukharf": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'gelgit' && tema.value != 'prizma'",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
 				"order": 440,
 				"text": "ui_kk_108",
 				"type": "bool",
@@ -570,21 +566,21 @@
 				]
 			},
 			"bozulma": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'gelgit' && tema.value != 'prizma'",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
 				"order": 246,
 				"text": "ui_kk_085",
 				"type": "bool",
 				"value": true
 			},
 			"derinlik": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'gelgit' && tema.value != 'prizma'",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
 				"order": 247,
 				"text": "ui_kk_086",
 				"type": "bool",
 				"value": true
 			},
 			"hava": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'gelgit' && tema.value != 'prizma'",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
 				"order": 251,
 				"text": "ui_kk_088",
 				"type": "bool",

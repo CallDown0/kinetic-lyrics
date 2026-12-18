@@ -26,7 +26,7 @@ function drawModBg(T, P, VW, VH, li){
   else if (TH.mod === 'kod') drawKod(T, P, VW, VH, li);   // 16-tarz-kod.js
   else if (TH.mod === 'iz') drawIz(T, P, VW, VH, li);     // 16-tarz-iz.js
   else if (TH.mod === 'teeth') drawTeeth(T, P, VW, VH, li);   // 16-tarz-teeth.js
-  else if (['dracula', 'yildiz', 'gelgit', 'prizma'].includes(TH.mod)) drawHece(T, P, VW, VH, li);   // 16-tarz-hece.js
+  else if (['dracula', 'yildiz', 'prizma'].includes(TH.mod)) drawHece(T, P, VW, VH, li);   // 16-tarz-hece.js
   else drawAltyazi(T, P, VW, VH, li, im);
 }
 
