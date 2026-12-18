@@ -725,6 +725,8 @@ THEMES.iz = {bg:['#141519'], fg:['#ffffff'], ac:['#0a82fa'], big:{f:'Big Shoulde
 THEMES.teeth = {bg:['#fff4dc'], fg:['#680627'], ac:['#f49991'], big:{f:'Montserrat', w:800}, small:{f:'Montserrat', w:800}, film: true, mod: 'teeth'};
 THEMES.dracula = {bg:['#eeecf0'], fg:['#100f14'], ac:['#a681ff'], big:{f:'Big Shoulders Display', w:800}, small:{f:'Big Shoulders Display', w:500}, film: true, mod: 'dracula'};
 THEMES.yildiz = {bg:['#050507'], fg:['#ffde7b'], ac:['#ffc239'], big:{f:'Big Shoulders Display', w:800}, small:{f:'Big Shoulders Display', w:500}, film: true, mod: 'yildiz'};
+THEMES.gelgit = {bg:['#10394a'], fg:['#fff3da'], ac:['#ff8563'], big:{f:'Big Shoulders Display', w:800}, small:{f:'Big Shoulders Display', w:500}, film: true, mod: 'gelgit'};
+THEMES.prizma = {bg:['#fffcf3'], fg:['#151424'], ac:['#ed5530'], big:{f:'Big Shoulders Display', w:800}, small:{f:'Big Shoulders Display', w:500}, film: true, mod: 'prizma'};
 THEMES.altyazi = {bg:['#000000'], fg:['#f5f3ee'], ac:['#ffd27a'], big:{f:'Gloock', w:400}, small:{f:'Gloock', w:400}, film: true, mod: 'altyazi'};
 THEMES.film = {bg:['#17100D'], fg:['#EDE8E1'], ac:['#C2562C'], big:{f:'Gloock', w:400}, small:{f:'Gloock', w:400}, film: true};
 // özel tema (ayar tema = ozel): renkler ve yazı tipi ayarlardan gelir; otomatik seçime girmez
@@ -5611,7 +5613,7 @@ function drawHece(T, P, VW, VH, li){
   const now = nowS(), dt = clamp(now - (HC.t || now), 0, .1); HC.t = now;
   const groups = hcGroups(), any = spStep(dt), bands = any ? Array.from(SP.v) : [];
   const mx = (a, b) => { let m = 0; for (let i = a; i < b && i < bands.length; i++) m = Math.max(m, bands[i]); return m; };
-  const scene = TH.mod === 'yildiz' ? 'yildiz' : 'dracula';
+  const scene = ['yildiz', 'gelgit', 'prizma'].includes(TH.mod) ? TH.mod : 'dracula';
   const data = {t: T, groups, duration: M.dur || 0, title: (M.title || '').trim(), artist: (M.artist || '').trim(), bands,
     strength: .8, bass: clamp(mx(0, 5) * .8, 0, 1), high: clamp(mx(19, 43) * .8, 0, 1), turkish: true, motion: .85, hud: false,
     low: APP, scene};
@@ -6299,12 +6301,13 @@ const kodRR = (x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x
 function drawKod(T, P, VW, VH, li){
   const T3 = window.THREE, rows = kodBuild(), sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, lerp = (a, b, u) => a + (b - a) * u;
   const now = nowS(), dt = clamp(now - (KOD.t || now), 0, .1); KOD.t = now; KOD.song = T;
-  const scale = Math.min(VW, VH) / 1000, W = VW / scale, H = VH / scale;
+  // dikey ekranda (telefon) satırlar sığsın: biraz uzaklaş, kamera uzun satırda imleci yatayda izlesin
+  const portrait = VW < VH * .8, scale = portrait ? VW / 1220 : Math.min(VW, VH) / 1000, W = VW / scale, H = VH / scale;
   // aktif satırın konsepti ve paleti (palet renkleri yumuşakça geçer)
   // satır durumu ve kamera hedefi
   const state = rows.map(r => r.bar ? ['', 0] : kodSample(r, T, sm));
   let row = 1, y = 1;
-  const aim = i => rows[i].bar ? 304 : Math.max(142, Math.min(470, state[i][1] - 131));
+  const aim = i => rows[i].bar ? 304 : portrait ? Math.max(W * .3, state[i][1] - W * .14) : Math.max(142, Math.min(470, state[i][1] - 131));
   let center = aim(1);
   for (let i = 2; i < rows.length; i++){ const at = rows[i].at; if (T >= at) row = i; y += sm((T - at + .055) / .37); center = lerp(center, aim(i), sm((T - at + .055) / .43)); }
   const cur = rows[row], LG = (cur && cur.lang) || KOD.lang, DK = KOD_DIL[LG] || {}, tp = KOD_PAL[DK.pal != null ? DK.pal : 0];
@@ -6666,7 +6669,7 @@ function drawModBg(T, P, VW, VH, li){
   else if (TH.mod === 'kod') drawKod(T, P, VW, VH, li);   // 16-tarz-kod.js
   else if (TH.mod === 'iz') drawIz(T, P, VW, VH, li);     // 16-tarz-iz.js
   else if (TH.mod === 'teeth') drawTeeth(T, P, VW, VH, li);   // 16-tarz-teeth.js
-  else if (TH.mod === 'dracula' || TH.mod === 'yildiz') drawHece(T, P, VW, VH, li);   // 16-tarz-hece.js
+  else if (['dracula', 'yildiz', 'gelgit', 'prizma'].includes(TH.mod)) drawHece(T, P, VW, VH, li);   // 16-tarz-hece.js
   else drawAltyazi(T, P, VW, VH, li, im);
 }
 

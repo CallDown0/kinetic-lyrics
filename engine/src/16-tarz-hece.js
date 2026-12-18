@@ -25,7 +25,7 @@ function drawHece(T, P, VW, VH, li){
   const now = nowS(), dt = clamp(now - (HC.t || now), 0, .1); HC.t = now;
   const groups = hcGroups(), any = spStep(dt), bands = any ? Array.from(SP.v) : [];
   const mx = (a, b) => { let m = 0; for (let i = a; i < b && i < bands.length; i++) m = Math.max(m, bands[i]); return m; };
-  const scene = TH.mod === 'yildiz' ? 'yildiz' : 'dracula';
+  const scene = ['yildiz', 'gelgit', 'prizma'].includes(TH.mod) ? TH.mod : 'dracula';
   const data = {t: T, groups, duration: M.dur || 0, title: (M.title || '').trim(), artist: (M.artist || '').trim(), bands,
     strength: .8, bass: clamp(mx(0, 5) * .8, 0, 1), high: clamp(mx(19, 43) * .8, 0, 1), turkish: true, motion: .85, hud: false,
     low: APP, scene};
