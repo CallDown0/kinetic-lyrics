@@ -6237,15 +6237,19 @@ function kodColors(str){
   }
   return out;
 }
+// satır görüntüsü bir kez çizilip saklanır. Uzaktaki satırların bulanıklığı filtreyle değil, küçük çözünürlükte çizip
+// büyütülerek verilir (telefonlarda filtre çok pahalıydı); renkler bölümün hedef paletinden (geçiş sırasında her karede yeniden çizilmesin)
 function kodSprite(str, i, mode, blur, cols){
-  const id = str + '¦' + i + '¦' + mode + '¦' + blur + '¦' + cols[1]; if (KOD.cache.has(id)) return KOD.cache.get(id);
-  const cv2 = document.createElement('canvas'), d = cv2.getContext('2d');
-  cv2.width = 2 * (210 + str.length * 30); cv2.height = 200; d.scale(2, 2); d.textBaseline = 'middle';
-  if (blur && 'filter' in d) d.filter = 'blur(' + blur * 2 + 'px)';
+  const id = str + '¦' + i + '¦' + mode + '¦' + blur + '¦' + cols[1] + cols[3] + cols[4]; if (KOD.cache.has(id)) return KOD.cache.get(id);
+  const k = blur ? 2 / (1 + blur * .55) : 2, cv2 = document.createElement('canvas'), d = cv2.getContext('2d');
+  cv2.width = Math.ceil(k * (210 + str.length * 30)); cv2.height = Math.ceil(k * 100); d.scale(k, k); d.textBaseline = 'middle';
   d.font = '500 28px ' + KOD_FONT; d.fillStyle = cols[2]; d.fillText(String(i + 1).padStart(2, '0'), 23, 50);
-  const cc = kodColors(str);
-  for (let j = 0; j < str.length; j++){ const col = cc[j]; d.fillStyle = cols[col]; d.font = (col === 4 || col === 2 ? 'italic ' : '') + (col === 1 ? '700' : '500') + ' 48px ' + KOD_FONT; d.fillText(str[j], 112 + KOD_CW * j, 50); }
-  if (KOD.cache.size > 64) KOD.cache.delete(KOD.cache.keys().next().value);
+  const cc = kodColors(str); let run = '', rc = -1, rx = 0;
+  const flush = () => { if (!run) return; d.fillStyle = cols[rc]; d.font = (rc === 4 || rc === 2 ? 'italic ' : '') + (rc === 1 ? '700' : '500') + ' 48px ' + KOD_FONT;
+    for (let j = 0; j < run.length; j++) d.fillText(run[j], 112 + KOD_CW * (rx + j), 50); run = ''; };
+  for (let j = 0; j < str.length; j++){ if (cc[j] !== rc){ flush(); rc = cc[j]; rx = j; } run += str[j]; }
+  flush(); cv2.kw = 210 + str.length * 30;
+  if (KOD.cache.size > 140) KOD.cache.delete(KOD.cache.keys().next().value);
   KOD.cache.set(id, cv2); return cv2;
 }
 const kodRR = (x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
@@ -6264,6 +6268,7 @@ function drawKod(T, P, VW, VH, li){
   if (!KOD.pc) KOD.pc = tp.slice(); else for (let k = 1; k < 7; k++) KOD.pc[k] = mixHex(KOD.pc[k], tp[k], 1 - Math.exp(-dt * 2.5));
   const [, light, mid, edge, accent, warm, mint] = KOD.pc, motion = 1;
   const C = [['#1e3146', '#12449a', '#00729b', '#ac4426', '#276957', '#657892'], ['#e9f6ff', accent, '#98d6ff', warm, mint, '#adc8da']];
+  const CS = [C[0], ['#e9f6ff', tp[4], '#98d6ff', tp[5], tp[6], '#adc8da']];   // satır görüntüleri için hedef palet
   const wantNight = (cur && cur.li >= 0 && isChorusLi(cur.li) ? 1 : 0);
   KOD.night += (wantNight - KOD.night) * (1 - Math.exp(-dt * 4)); const night = sm(KOD.night);
   const beat = S.beatflash !== false ? (L.beat || 0) : 0, menu = cur && cur.menu;
@@ -6273,14 +6278,17 @@ function drawKod(T, P, VW, VH, li){
   center += shake;
   const focusY = y * KOD_STEP, tilt = motion * (.125 + .039 * Math.sin(T * .52)), pitch = motion * (.29 + .12 * Math.sin(T * .58));
   g.save(); g.setTransform(scale, 0, 0, scale, VW / 2, VH / 2);
-  const gr = g.createRadialGradient(0, 26, 0, 0, 0, Math.max(W, H) * .72);
-  gr.addColorStop(0, mixHex(light, mid, night)); gr.addColorStop(.68, mixHex('#f3f6fa', edge, night)); gr.addColorStop(1, mixHex('#d6dfeb', '#030509', night));
-  g.fillStyle = gr; g.fillRect(-W / 2, -H / 2, W, H);
-  {   // cam yansıması: çapraz ışık bandı yavaşça geçer
-    const dx = -1300 + (T * 47) % 2600, bm = g.createLinearGradient(dx - 230, -390, dx + 410, 440);
+  // zemin ve cam yansıması küçük bir tuvalde çizilip büyütülür (tam ekran degradeler telefonda pahalı)
+  if (!KOD.bg){ KOD.bg = document.createElement('canvas'); KOD.bgc = KOD.bg.getContext('2d'); }
+  const bw = 192, bh = Math.max(48, Math.round(192 * H / W)), q = bw / W; if (KOD.bg.width !== bw || KOD.bg.height !== bh){ KOD.bg.width = bw; KOD.bg.height = bh; }
+  { const x = KOD.bgc; x.setTransform(q, 0, 0, q, bw / 2, bh / 2);
+    const gr = x.createRadialGradient(0, 26, 0, 0, 0, Math.max(W, H) * .72);
+    gr.addColorStop(0, mixHex(light, mid, night)); gr.addColorStop(.68, mixHex('#f3f6fa', edge, night)); gr.addColorStop(1, mixHex('#d6dfeb', '#030509', night));
+    x.fillStyle = gr; x.fillRect(-W / 2, -H / 2, W, H);
+    const dx = -1300 + (T * 47) % 2600, bm = x.createLinearGradient(dx - 230, -390, dx + 410, 440);   // cam yansıması: çapraz ışık bandı yavaşça geçer
     for (const [p, a] of [[0, 0], [.41, 0], [.57, .054], [.575, .014], [.82, 0], [1, 0]]) bm.addColorStop(p, 'rgba(204,235,255,' + a + ')');
-    g.fillStyle = bm; g.fillRect(-W / 2, -H / 2, W, H);
-  }
+    x.fillStyle = bm; x.fillRect(-W / 2, -H / 2, W, H); }
+  g.imageSmoothingEnabled = true; g.drawImage(KOD.bg, -W / 2, -H / 2, W, H);
   if (!T3){ g.restore(); g.setTransform(1, 0, 0, 1, 0, 0); return; }
   if (!KOD.cam){ KOD.cam = new T3.PerspectiveCamera(42, 1, 1, 10000); KOD.vec = new T3.Vector3(); }
   const cam = KOD.cam, vec = KOD.vec, dist = H * .5 / Math.tan(21 * Math.PI / 180) / z;
@@ -6309,15 +6317,15 @@ function drawKod(T, P, VW, VH, li){
     const str = state[i][0]; if (!str) continue;
     for (const mode of [0, 1]){
       const op = mode ? night : 1 - night; if (op < .003) continue;
-      const sp = kodSprite(str, i, mode, blur, C[mode]); g.globalAlpha = vis * op; g.drawImage(sp, -112, -50, sp.width / 2, 100);
+      const sp = kodSprite(str, i, mode, blur, CS[mode]); g.globalAlpha = vis * op; g.drawImage(sp, -112, -50, sp.kw, 100);
     }
   }
   g.globalAlpha = 1;
   // imleç
   if (cur && !cur.bar){
     place(0, focusY); const x = state[row][0].length * KOD_CW;
-    g.globalAlpha = .81 + .18 * Math.cos(13 * T); g.fillStyle = night > .5 ? accent : '#00baff'; g.shadowColor = g.fillStyle; g.shadowBlur = scale * 20;
-    g.fillRect(x + 3, -28, 5.6, 56); g.shadowBlur = 0; g.globalAlpha = 1;
+    g.globalAlpha = .81 + .18 * Math.cos(13 * T); g.fillStyle = night > .5 ? accent : '#00baff'; const cc = g.fillStyle; g.globalAlpha *= .25; g.fillRect(x - 3, -34, 17.6, 68); g.globalAlpha = .81 + .18 * Math.cos(13 * T); g.fillStyle = cc;   // ışıma: gölge bulanıklığı yerine (telefonda pahalı)
+    g.fillRect(x + 3, -28, 5.6, 56); g.globalAlpha = 1;
   }
   // konsepte özel canlı çizim
   if (cur && !cur.bar){ place(0, focusY + 109); kodWidget(LG, T, cur, state[row][0], night, ink, accent, edge, sm); }
@@ -6325,8 +6333,8 @@ function drawKod(T, P, VW, VH, li){
   if (menu && T >= menu.start && T < menu.start + menu.d){
     const f = (T - menu.start) / menu.d, op = sm(f * 6) * (1 - sm((f - .9) * 10)), sel = Math.min(2, Math.floor(f * 4));
     place(center - 165, focusY + 56 + 15 * (1 - op));
-    g.globalAlpha = op; g.shadowColor = '#001c4860'; g.shadowBlur = 25 * scale; g.shadowOffsetY = 12 * scale; g.fillStyle = night > .5 ? edge : '#fbfdff';
-    kodRR(0, 0, 490, 192, 13); g.fill(); g.shadowBlur = 0; g.shadowOffsetY = 0;
+    g.globalAlpha = op * .22; g.fillStyle = '#001c48'; kodRR(4, 12, 490, 192, 15); g.fill(); g.globalAlpha = op; g.fillStyle = night > .5 ? edge : '#fbfdff';   // gölge: bulanıklık yerine kaydırılmış koyu katman
+    kodRR(0, 0, 490, 192, 13); g.fill();
     g.fillStyle = night > .5 ? accent : '#1472c9'; kodRR(8, 7 + sel * 59, 474, 59, 9); g.fill();
     g.font = '500 30px ' + KOD_FONT; menu.items.forEach((v, j) => { g.fillStyle = sel === j ? (night > .5 ? edge : '#fff') : ink(0); g.fillText(v, 29, 37 + j * 59); });
     g.globalAlpha = 1;
