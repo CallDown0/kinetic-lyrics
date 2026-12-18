@@ -177,11 +177,13 @@ function kodBuild(){
   const [h1, h2] = D.head(sl, ti);
   synthRow(0, h1, -1, tab0, 0); synthRow(0, h2, -1, tab0, 0);
   // deyim: sözdizimi parçaları kelimenin hemen önüne / arkasına; uzun tutulan bazı kelimeler önce yanlış yazılır, düzeltilir
-  const kodStmt = (lw, li, ind, tab) => {
+  let typoLeft = false;   // her bölümde en az bir yazım hatası + otomatik tamamlama (uygun kelime varsa)
+  const kodStmt = (lw, li, ind, tab, nextT) => {
     const ws = lw.map(kodClean), idx = ws.map((w, i) => w ? i : -1).filter(i => i >= 0); if (!idx.length) return;
     const n = idx.length, pick = Math.floor(hash01(li * 23 + 5) * D.dey.length);
     let tpl = null; for (let k = 0; k < D.dey.length && !tpl; k++) tpl = D.dey[(pick + k) % D.dey.length](n, li);
-    const tw = i => { const w = lw[idx[i]], nx = lw[idx[i] + 1]; return [w.t, Math.min(nx ? nx.t : w.t + .8, w.t + 1.6)]; };
+    // kelimenin süresi: sonraki kelimeye kadar; satırın son kelimesi sonraki satıra kadar uzayabilir (düzeltme oraya sığar)
+    const tw = i => { const w = lw[idx[i]], nx = lw[idx[i] + 1]; return [w.t, nx ? Math.min(nx.t, w.t + 1.6) : Math.min(nextT != null ? nextT - .25 : w.t + .8, w.t + 2.6)]; };
     const items = [[tw(0)[0] - .2, tw(0)[0] - .19, ind]]; let last = tw(0)[0] - .18, pend = [], acc = ind, menu = null;
     const flush = a => { if (!pend.length) return; const d = Math.max(.02, (a - last) / (pend.length + 1)); pend.forEach((p, k) => { items.push([last + d * k, last + d * (k + .8), p.s]); acc += p.s; }); pend = []; };
     const tpl2 = []; for (const it of tpl){ if (it.up){ for (let i = it.up[0]; i < it.up[1]; i++){ if (i > it.up[0]) tpl2.push({s: '_'}); tpl2.push({w: i, U: 1}); } } else tpl2.push(it); }
@@ -189,7 +191,8 @@ function kodBuild(){
       if (it.w === undefined){ pend.push(it); continue; }
       const [a, b] = tw(it.w), right = it.U ? ws[idx[it.w]].toLocaleUpperCase(UPL) : ws[idx[it.w]], d = b - a; flush(a);
       const wrong = allW.length ? allW[Math.floor(hash01(li * 41 + it.w) * allW.length)] : '';
-      if (!menu && d >= 1.1 && right.length > 2 && wrong && wrong !== right && hash01(li * 59 + it.w) < .3){
+      if (!menu && d >= .95 && right.length > 2 && wrong && wrong !== right && (typoLeft || hash01(li * 59 + it.w) < .3)){
+        typoLeft = false;
         const fix = [], pre = acc;
         for (let j = 1; j <= wrong.length; j++) fix.push([a + d * .3 * j / wrong.length, pre + wrong.slice(0, j)]);
         for (let j = 1; j <= wrong.length; j++) fix.push([a + d * (.34 + .12 * j / wrong.length), pre + wrong.slice(0, wrong.length - j)]);
@@ -217,7 +220,8 @@ function kodBuild(){
     const x = kodClean(f[f.length - 1]) || 'sen', bl = D.blok[sec.ch ? 'nakarat' : 'kita'][Math.floor(hash01(si * 31 + sec.lines[0]) * 4)](x);
     const t0 = f[0].t - .55;
     if (bl[0]) synthRow(t0, D.bind + bl[0], sec.lines[0], tab, .35);
-    sec.lines.forEach(li => kodStmt(lineWords[li], li, bl[0] ? D.ind : D.bind, tab));
+    typoLeft = true;
+    sec.lines.forEach((li, j) => { const nl = lineWords.slice(li + 1).find(x => x && x.length); kodStmt(lineWords[li], li, bl[0] ? D.ind : D.bind, tab, nl ? nl[0].t : null); });
     endT = l[l.length - 1].t + .6;
     if (bl[1]) synthRow(endT, D.bind + bl[1], sec.lines[sec.lines.length - 1], tab, .25);
   });
