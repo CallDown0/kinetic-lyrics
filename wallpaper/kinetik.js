@@ -723,6 +723,8 @@ THEMES.gazete = {bg:['#e8e1d2'], fg:['#141414'], ac:['#c8202a'], big:{f:'Gloock'
 THEMES.kod = {bg:['#e6f3fc'], fg:['#1e3146'], ac:['#04689e'], big:{f:'JetBrains Mono', w:500}, small:{f:'JetBrains Mono', w:500}, film: true, mod: 'kod'};
 THEMES.iz = {bg:['#141519'], fg:['#ffffff'], ac:['#0a82fa'], big:{f:'Big Shoulders Display', w:800}, small:{f:'Big Shoulders Display', w:500}, film: true, mod: 'iz'};
 THEMES.teeth = {bg:['#fff4dc'], fg:['#680627'], ac:['#f49991'], big:{f:'Montserrat', w:800}, small:{f:'Montserrat', w:800}, film: true, mod: 'teeth'};
+THEMES.dracula = {bg:['#eeecf0'], fg:['#100f14'], ac:['#a681ff'], big:{f:'Big Shoulders Display', w:800}, small:{f:'Big Shoulders Display', w:500}, film: true, mod: 'dracula'};
+THEMES.yildiz = {bg:['#050507'], fg:['#ffde7b'], ac:['#ffc239'], big:{f:'Big Shoulders Display', w:800}, small:{f:'Big Shoulders Display', w:500}, film: true, mod: 'yildiz'};
 THEMES.altyazi = {bg:['#000000'], fg:['#f5f3ee'], ac:['#ffd27a'], big:{f:'Gloock', w:400}, small:{f:'Gloock', w:400}, film: true, mod: 'altyazi'};
 THEMES.film = {bg:['#17100D'], fg:['#EDE8E1'], ac:['#C2562C'], big:{f:'Gloock', w:400}, small:{f:'Gloock', w:400}, film: true};
 // özel tema (ayar tema = ozel): renkler ve yazı tipi ayarlardan gelir; otomatik seçime girmez
@@ -5581,6 +5583,43 @@ function filmFade(b, T){
   return 1 - filmIO(clamp((T - f0) / Math.max(.35, t1 - f0), 0, 1));
 }
 
+// ===== src/16-tarz-hece.js =====
+/* ---------- Dracula ve Yıldız temaları (16-tarz-hece.js) ----------
+   Yıldız: siyah zeminde her kelime altın bir yıldız olur, söylenen büyür ve parlar, kelimeler takımyıldız çizgileriyle bağlanır.
+   "Kinetik Dracula" dosyasının Dracula sahnesi (wallpaper/hece.js) bizim sözlerimiz ve sesimizle çizilir: seçim imleci,
+   harita rotası, fotoğraf yığını, kamera vizörü, tuval, kelime çarkı, mesajlaşma (her söz grubu sıradaki).
+   Sözler HECE biçimine çevrilir (satır + kelime zamanları), HECE kendi gruplarına böler; ses 48 bantlık spektrumdan gelir. */
+const HC = {key: '', groups: [], stage: null, w: 0, h: 0, t: 0};
+function hcGroups(){
+  const H = window.HECE, key = (M.key || '') + ':' + lineWords.length + ':' + (M.dur || 0);
+  if (HC.key === key) return HC.groups;
+  const rows = [];
+  lineWords.forEach(lw => {
+    if (!lw || !lw.length) return;
+    const ws = lw.map(w => (w.raw || '').trim()), wt = []; let ok = true;
+    lw.forEach((w, i) => { const a = w.t - EARLY, b = (lw[i + 1] ? lw[i + 1].t : w.t + .55) - EARLY; if (!isFinite(a)) ok = false; wt.push([a, Math.max(a + .05, b)]); });
+    for (let i = 1; i < wt.length; i++) if (wt[i][0] < wt[i - 1][0]) ok = false;
+    rows.push(ok ? {t: wt[0][0], words: ws, wt} : {t: lw[0].t - EARLY, words: ws});
+  });
+  HC.key = key; HC.groups = rows.length ? H.score(rows, M.dur || 0) : []; return HC.groups;
+}
+function drawHece(T, P, VW, VH, li){
+  const H = window.HECE;
+  if (!H || !H.Stage){ g.fillStyle = '#100f14'; g.fillRect(0, 0, VW, VH); return; }
+  if (!HC.stage) HC.stage = new H.Stage(cv);
+  if (HC.w !== VW || HC.h !== VH){ HC.w = VW; HC.h = VH; HC.stage.clear(); }
+  const now = nowS(), dt = clamp(now - (HC.t || now), 0, .1); HC.t = now;
+  const groups = hcGroups(), any = spStep(dt), bands = any ? Array.from(SP.v) : [];
+  const mx = (a, b) => { let m = 0; for (let i = a; i < b && i < bands.length; i++) m = Math.max(m, bands[i]); return m; };
+  const scene = TH.mod === 'yildiz' ? 'yildiz' : 'dracula';
+  const data = {t: T, groups, duration: M.dur || 0, title: (M.title || '').trim(), artist: (M.artist || '').trim(), bands,
+    strength: .8, bass: clamp(mx(0, 5) * .8, 0, 1), high: clamp(mx(19, 43) * .8, 0, 1), turkish: true, motion: .85, hud: false,
+    low: APP, scene};
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; if ('filter' in g) g.filter = 'none';
+  try { HC.stage.render(data); } catch (e){ diag('hece', {m: String(e && e.message).slice(0, 160)}); }
+  g.restore(); g.setTransform(1, 0, 0, 1, 0, 0); if ('letterSpacing' in g) g.letterSpacing = '0px'; g.textAlign = 'left';
+}
+
 // ===== src/16-tarz-iz.js =====
 /* ---------- İz · Hatıra teması (16-tarz-iz.js) ----------
    Kilit ekranı gibi bir düzlem: üstte tarih ve saat, altta telefonun "iz"leri olan kartlar. Şarkının her bölümü sıradaki karta
@@ -6167,11 +6206,13 @@ function kodBuild(){
   const [h1, h2] = D.head(sl, ti);
   synthRow(0, h1, -1, tab0, 0); synthRow(0, h2, -1, tab0, 0);
   // deyim: sözdizimi parçaları kelimenin hemen önüne / arkasına; uzun tutulan bazı kelimeler önce yanlış yazılır, düzeltilir
-  const kodStmt = (lw, li, ind, tab) => {
+  let typoLeft = false;   // her bölümde en az bir yazım hatası + otomatik tamamlama (uygun kelime varsa)
+  const kodStmt = (lw, li, ind, tab, nextT) => {
     const ws = lw.map(kodClean), idx = ws.map((w, i) => w ? i : -1).filter(i => i >= 0); if (!idx.length) return;
     const n = idx.length, pick = Math.floor(hash01(li * 23 + 5) * D.dey.length);
     let tpl = null; for (let k = 0; k < D.dey.length && !tpl; k++) tpl = D.dey[(pick + k) % D.dey.length](n, li);
-    const tw = i => { const w = lw[idx[i]], nx = lw[idx[i] + 1]; return [w.t, Math.min(nx ? nx.t : w.t + .8, w.t + 1.6)]; };
+    // kelimenin süresi: sonraki kelimeye kadar; satırın son kelimesi sonraki satıra kadar uzayabilir (düzeltme oraya sığar)
+    const tw = i => { const w = lw[idx[i]], nx = lw[idx[i] + 1]; return [w.t, nx ? Math.min(nx.t, w.t + 1.6) : Math.min(nextT != null ? nextT - .25 : w.t + .8, w.t + 2.6)]; };
     const items = [[tw(0)[0] - .2, tw(0)[0] - .19, ind]]; let last = tw(0)[0] - .18, pend = [], acc = ind, menu = null;
     const flush = a => { if (!pend.length) return; const d = Math.max(.02, (a - last) / (pend.length + 1)); pend.forEach((p, k) => { items.push([last + d * k, last + d * (k + .8), p.s]); acc += p.s; }); pend = []; };
     const tpl2 = []; for (const it of tpl){ if (it.up){ for (let i = it.up[0]; i < it.up[1]; i++){ if (i > it.up[0]) tpl2.push({s: '_'}); tpl2.push({w: i, U: 1}); } } else tpl2.push(it); }
@@ -6179,7 +6220,8 @@ function kodBuild(){
       if (it.w === undefined){ pend.push(it); continue; }
       const [a, b] = tw(it.w), right = it.U ? ws[idx[it.w]].toLocaleUpperCase(UPL) : ws[idx[it.w]], d = b - a; flush(a);
       const wrong = allW.length ? allW[Math.floor(hash01(li * 41 + it.w) * allW.length)] : '';
-      if (!menu && d >= 1.1 && right.length > 2 && wrong && wrong !== right && hash01(li * 59 + it.w) < .3){
+      if (!menu && d >= .95 && right.length > 2 && wrong && wrong !== right && (typoLeft || hash01(li * 59 + it.w) < .3)){
+        typoLeft = false;
         const fix = [], pre = acc;
         for (let j = 1; j <= wrong.length; j++) fix.push([a + d * .3 * j / wrong.length, pre + wrong.slice(0, j)]);
         for (let j = 1; j <= wrong.length; j++) fix.push([a + d * (.34 + .12 * j / wrong.length), pre + wrong.slice(0, wrong.length - j)]);
@@ -6207,7 +6249,8 @@ function kodBuild(){
     const x = kodClean(f[f.length - 1]) || 'sen', bl = D.blok[sec.ch ? 'nakarat' : 'kita'][Math.floor(hash01(si * 31 + sec.lines[0]) * 4)](x);
     const t0 = f[0].t - .55;
     if (bl[0]) synthRow(t0, D.bind + bl[0], sec.lines[0], tab, .35);
-    sec.lines.forEach(li => kodStmt(lineWords[li], li, bl[0] ? D.ind : D.bind, tab));
+    typoLeft = true;
+    sec.lines.forEach((li, j) => { const nl = lineWords.slice(li + 1).find(x => x && x.length); kodStmt(lineWords[li], li, bl[0] ? D.ind : D.bind, tab, nl ? nl[0].t : null); });
     endT = l[l.length - 1].t + .6;
     if (bl[1]) synthRow(endT, D.bind + bl[1], sec.lines[sec.lines.length - 1], tab, .25);
   });
@@ -6237,15 +6280,19 @@ function kodColors(str){
   }
   return out;
 }
+// satır görüntüsü bir kez çizilip saklanır. Uzaktaki satırların bulanıklığı filtreyle değil, küçük çözünürlükte çizip
+// büyütülerek verilir (telefonlarda filtre çok pahalıydı); renkler bölümün hedef paletinden (geçiş sırasında her karede yeniden çizilmesin)
 function kodSprite(str, i, mode, blur, cols){
-  const id = str + '¦' + i + '¦' + mode + '¦' + blur + '¦' + cols[1]; if (KOD.cache.has(id)) return KOD.cache.get(id);
-  const cv2 = document.createElement('canvas'), d = cv2.getContext('2d');
-  cv2.width = 2 * (210 + str.length * 30); cv2.height = 200; d.scale(2, 2); d.textBaseline = 'middle';
-  if (blur && 'filter' in d) d.filter = 'blur(' + blur * 2 + 'px)';
+  const id = str + '¦' + i + '¦' + mode + '¦' + blur + '¦' + cols[1] + cols[3] + cols[4]; if (KOD.cache.has(id)) return KOD.cache.get(id);
+  const k = blur ? 2 / (1 + blur * .55) : 2, cv2 = document.createElement('canvas'), d = cv2.getContext('2d');
+  cv2.width = Math.ceil(k * (210 + str.length * 30)); cv2.height = Math.ceil(k * 100); d.scale(k, k); d.textBaseline = 'middle';
   d.font = '500 28px ' + KOD_FONT; d.fillStyle = cols[2]; d.fillText(String(i + 1).padStart(2, '0'), 23, 50);
-  const cc = kodColors(str);
-  for (let j = 0; j < str.length; j++){ const col = cc[j]; d.fillStyle = cols[col]; d.font = (col === 4 || col === 2 ? 'italic ' : '') + (col === 1 ? '700' : '500') + ' 48px ' + KOD_FONT; d.fillText(str[j], 112 + KOD_CW * j, 50); }
-  if (KOD.cache.size > 64) KOD.cache.delete(KOD.cache.keys().next().value);
+  const cc = kodColors(str); let run = '', rc = -1, rx = 0;
+  const flush = () => { if (!run) return; d.fillStyle = cols[rc]; d.font = (rc === 4 || rc === 2 ? 'italic ' : '') + (rc === 1 ? '700' : '500') + ' 48px ' + KOD_FONT;
+    for (let j = 0; j < run.length; j++) d.fillText(run[j], 112 + KOD_CW * (rx + j), 50); run = ''; };
+  for (let j = 0; j < str.length; j++){ if (cc[j] !== rc){ flush(); rc = cc[j]; rx = j; } run += str[j]; }
+  flush(); cv2.kw = 210 + str.length * 30;
+  if (KOD.cache.size > 140) KOD.cache.delete(KOD.cache.keys().next().value);
   KOD.cache.set(id, cv2); return cv2;
 }
 const kodRR = (x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
@@ -6264,6 +6311,7 @@ function drawKod(T, P, VW, VH, li){
   if (!KOD.pc) KOD.pc = tp.slice(); else for (let k = 1; k < 7; k++) KOD.pc[k] = mixHex(KOD.pc[k], tp[k], 1 - Math.exp(-dt * 2.5));
   const [, light, mid, edge, accent, warm, mint] = KOD.pc, motion = 1;
   const C = [['#1e3146', '#12449a', '#00729b', '#ac4426', '#276957', '#657892'], ['#e9f6ff', accent, '#98d6ff', warm, mint, '#adc8da']];
+  const CS = [C[0], ['#e9f6ff', tp[4], '#98d6ff', tp[5], tp[6], '#adc8da']];   // satır görüntüleri için hedef palet
   const wantNight = (cur && cur.li >= 0 && isChorusLi(cur.li) ? 1 : 0);
   KOD.night += (wantNight - KOD.night) * (1 - Math.exp(-dt * 4)); const night = sm(KOD.night);
   const beat = S.beatflash !== false ? (L.beat || 0) : 0, menu = cur && cur.menu;
@@ -6273,14 +6321,17 @@ function drawKod(T, P, VW, VH, li){
   center += shake;
   const focusY = y * KOD_STEP, tilt = motion * (.125 + .039 * Math.sin(T * .52)), pitch = motion * (.29 + .12 * Math.sin(T * .58));
   g.save(); g.setTransform(scale, 0, 0, scale, VW / 2, VH / 2);
-  const gr = g.createRadialGradient(0, 26, 0, 0, 0, Math.max(W, H) * .72);
-  gr.addColorStop(0, mixHex(light, mid, night)); gr.addColorStop(.68, mixHex('#f3f6fa', edge, night)); gr.addColorStop(1, mixHex('#d6dfeb', '#030509', night));
-  g.fillStyle = gr; g.fillRect(-W / 2, -H / 2, W, H);
-  {   // cam yansıması: çapraz ışık bandı yavaşça geçer
-    const dx = -1300 + (T * 47) % 2600, bm = g.createLinearGradient(dx - 230, -390, dx + 410, 440);
+  // zemin ve cam yansıması küçük bir tuvalde çizilip büyütülür (tam ekran degradeler telefonda pahalı)
+  if (!KOD.bg){ KOD.bg = document.createElement('canvas'); KOD.bgc = KOD.bg.getContext('2d'); }
+  const bw = 192, bh = Math.max(48, Math.round(192 * H / W)), q = bw / W; if (KOD.bg.width !== bw || KOD.bg.height !== bh){ KOD.bg.width = bw; KOD.bg.height = bh; }
+  { const x = KOD.bgc; x.setTransform(q, 0, 0, q, bw / 2, bh / 2);
+    const gr = x.createRadialGradient(0, 26, 0, 0, 0, Math.max(W, H) * .72);
+    gr.addColorStop(0, mixHex(light, mid, night)); gr.addColorStop(.68, mixHex('#f3f6fa', edge, night)); gr.addColorStop(1, mixHex('#d6dfeb', '#030509', night));
+    x.fillStyle = gr; x.fillRect(-W / 2, -H / 2, W, H);
+    const dx = -1300 + (T * 47) % 2600, bm = x.createLinearGradient(dx - 230, -390, dx + 410, 440);   // cam yansıması: çapraz ışık bandı yavaşça geçer
     for (const [p, a] of [[0, 0], [.41, 0], [.57, .054], [.575, .014], [.82, 0], [1, 0]]) bm.addColorStop(p, 'rgba(204,235,255,' + a + ')');
-    g.fillStyle = bm; g.fillRect(-W / 2, -H / 2, W, H);
-  }
+    x.fillStyle = bm; x.fillRect(-W / 2, -H / 2, W, H); }
+  g.imageSmoothingEnabled = true; g.drawImage(KOD.bg, -W / 2, -H / 2, W, H);
   if (!T3){ g.restore(); g.setTransform(1, 0, 0, 1, 0, 0); return; }
   if (!KOD.cam){ KOD.cam = new T3.PerspectiveCamera(42, 1, 1, 10000); KOD.vec = new T3.Vector3(); }
   const cam = KOD.cam, vec = KOD.vec, dist = H * .5 / Math.tan(21 * Math.PI / 180) / z;
@@ -6309,15 +6360,15 @@ function drawKod(T, P, VW, VH, li){
     const str = state[i][0]; if (!str) continue;
     for (const mode of [0, 1]){
       const op = mode ? night : 1 - night; if (op < .003) continue;
-      const sp = kodSprite(str, i, mode, blur, C[mode]); g.globalAlpha = vis * op; g.drawImage(sp, -112, -50, sp.width / 2, 100);
+      const sp = kodSprite(str, i, mode, blur, CS[mode]); g.globalAlpha = vis * op; g.drawImage(sp, -112, -50, sp.kw, 100);
     }
   }
   g.globalAlpha = 1;
   // imleç
   if (cur && !cur.bar){
     place(0, focusY); const x = state[row][0].length * KOD_CW;
-    g.globalAlpha = .81 + .18 * Math.cos(13 * T); g.fillStyle = night > .5 ? accent : '#00baff'; g.shadowColor = g.fillStyle; g.shadowBlur = scale * 20;
-    g.fillRect(x + 3, -28, 5.6, 56); g.shadowBlur = 0; g.globalAlpha = 1;
+    g.globalAlpha = .81 + .18 * Math.cos(13 * T); g.fillStyle = night > .5 ? accent : '#00baff'; const cc = g.fillStyle; g.globalAlpha *= .25; g.fillRect(x - 3, -34, 17.6, 68); g.globalAlpha = .81 + .18 * Math.cos(13 * T); g.fillStyle = cc;   // ışıma: gölge bulanıklığı yerine (telefonda pahalı)
+    g.fillRect(x + 3, -28, 5.6, 56); g.globalAlpha = 1;
   }
   // konsepte özel canlı çizim
   if (cur && !cur.bar){ place(0, focusY + 109); kodWidget(LG, T, cur, state[row][0], night, ink, accent, edge, sm); }
@@ -6325,8 +6376,8 @@ function drawKod(T, P, VW, VH, li){
   if (menu && T >= menu.start && T < menu.start + menu.d){
     const f = (T - menu.start) / menu.d, op = sm(f * 6) * (1 - sm((f - .9) * 10)), sel = Math.min(2, Math.floor(f * 4));
     place(center - 165, focusY + 56 + 15 * (1 - op));
-    g.globalAlpha = op; g.shadowColor = '#001c4860'; g.shadowBlur = 25 * scale; g.shadowOffsetY = 12 * scale; g.fillStyle = night > .5 ? edge : '#fbfdff';
-    kodRR(0, 0, 490, 192, 13); g.fill(); g.shadowBlur = 0; g.shadowOffsetY = 0;
+    g.globalAlpha = op * .22; g.fillStyle = '#001c48'; kodRR(4, 12, 490, 192, 15); g.fill(); g.globalAlpha = op; g.fillStyle = night > .5 ? edge : '#fbfdff';   // gölge: bulanıklık yerine kaydırılmış koyu katman
+    kodRR(0, 0, 490, 192, 13); g.fill();
     g.fillStyle = night > .5 ? accent : '#1472c9'; kodRR(8, 7 + sel * 59, 474, 59, 9); g.fill();
     g.font = '500 30px ' + KOD_FONT; menu.items.forEach((v, j) => { g.fillStyle = sel === j ? (night > .5 ? edge : '#fff') : ink(0); g.fillText(v, 29, 37 + j * 59); });
     g.globalAlpha = 1;
@@ -6615,6 +6666,7 @@ function drawModBg(T, P, VW, VH, li){
   else if (TH.mod === 'kod') drawKod(T, P, VW, VH, li);   // 16-tarz-kod.js
   else if (TH.mod === 'iz') drawIz(T, P, VW, VH, li);     // 16-tarz-iz.js
   else if (TH.mod === 'teeth') drawTeeth(T, P, VW, VH, li);   // 16-tarz-teeth.js
+  else if (TH.mod === 'dracula' || TH.mod === 'yildiz') drawHece(T, P, VW, VH, li);   // 16-tarz-hece.js
   else drawAltyazi(T, P, VW, VH, li, im);
 }
 
