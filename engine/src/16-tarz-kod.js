@@ -270,12 +270,13 @@ const kodRR = (x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x
 function drawKod(T, P, VW, VH, li){
   const T3 = window.THREE, rows = kodBuild(), sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, lerp = (a, b, u) => a + (b - a) * u;
   const now = nowS(), dt = clamp(now - (KOD.t || now), 0, .1); KOD.t = now; KOD.song = T;
-  const scale = Math.min(VW, VH) / 1000, W = VW / scale, H = VH / scale;
+  // dikey ekranda (telefon) satırlar sığsın: biraz uzaklaş, kamera uzun satırda imleci yatayda izlesin
+  const portrait = VW < VH * .8, scale = portrait ? VW / 1220 : Math.min(VW, VH) / 1000, W = VW / scale, H = VH / scale;
   // aktif satırın konsepti ve paleti (palet renkleri yumuşakça geçer)
   // satır durumu ve kamera hedefi
   const state = rows.map(r => r.bar ? ['', 0] : kodSample(r, T, sm));
   let row = 1, y = 1;
-  const aim = i => rows[i].bar ? 304 : Math.max(142, Math.min(470, state[i][1] - 131));
+  const aim = i => rows[i].bar ? 304 : portrait ? Math.max(W * .3, state[i][1] - W * .14) : Math.max(142, Math.min(470, state[i][1] - 131));
   let center = aim(1);
   for (let i = 2; i < rows.length; i++){ const at = rows[i].at; if (T >= at) row = i; y += sm((T - at + .055) / .37); center = lerp(center, aim(i), sm((T - at + .055) / .43)); }
   const cur = rows[row], LG = (cur && cur.lang) || KOD.lang, DK = KOD_DIL[LG] || {}, tp = KOD_PAL[DK.pal != null ? DK.pal : 0];
