@@ -323,15 +323,15 @@ let realAt = -1e9, realAsked = false, realWarned = false;
 function realAudio(){ if (NV && NV.audio && APPS.real && !realAsked){ realAsked = true; try { NV.audio(true); } catch(e){} } }
 window.KKN.audio = csv => {
   const a = csv.split(','); realAt = performance.now();
-  if (!playing || inBg) return;
+  if (!playing || inBg || rnd) return;
   for (let b = 0; b < 64; b++){ const v = (+a[b] || 0) / 255; spec[b] = spec[b + 64] = v > 1 ? 1 : v; }
   emit('Audio', spec);
 };
 window.KKN.audioState = ok => { if (!ok && !realWarned && APPS.real){ realWarned = true; toast('Telefonun sesi okunamadı; ritim sözlerden üretiliyor.'); } };
-setInterval(() => { if (inBg) return; if (playing) timeline(); uiTime(); }, 250);
-setInterval(() => {
-  const mo = window.KK.motor; if (!playing || !mo || inBg || performance.now() - realAt < 400) return;
-  const T = mo.curT(), W = mo.words || [];
+setInterval(() => { if (inBg || rnd) return; if (playing) timeline(); uiTime(); }, 250);
+// sözlerden ritim: verilen şarkı anı için spektrum (canlıda her 33 ms, kare kare renderda her kare)
+function synthSpec(T, mo){
+  const W = mo.words || [];
   let lo = 0, hi = W.length - 1, idx = -1;
   while (lo <= hi){ const m = (lo + hi) >> 1; if (W[m].t <= T){ idx = m; lo = m + 1; } else hi = m - 1; }
   let kick = 0, den = 0;
@@ -344,7 +344,10 @@ setInterval(() => {
     const v = body * (1 - f * .6) + kick * (b < 5 ? .75 : b < 24 ? .42 * (1 - f) : .12) + Math.min(1, den) * (b >= 5 ? .1 : 0) + n * .05;
     spec[b] = spec[b + 64] = v < 0 ? 0 : v > 1 ? 1 : v;
   }
-  emit('Audio', spec);
+}
+setInterval(() => {
+  const mo = window.KK.motor; if (rnd || !playing || !mo || inBg || performance.now() - realAt < 400) return;
+  synthSpec(mo.curT(), mo); emit('Audio', spec);
 }, 33);
 
 /* ---------- kitaplık: favoriler ve çalma listeleri ---------- */
@@ -458,6 +461,151 @@ async function recordClip(a, b){
     else toast(r.status === 403 ? 'Video kaydedilemedi: depolama izni verilmedi.' : 'Video kaydedilemedi.');
   };
   $('recbar').hidden = false; mr.start(1000); if (ses) try { NV.recMark(); } catch(e){} rec.raf = requestAnimationFrame(draw);
+}
+/* ---------- kare kare render (ekran kaydı yok) ----------
+   1) Ses: seçilen ses dosyasından okunur ya da bölüm bir kez çalınıp çalardan alınır (görüntü bu sırada kaydedilmez).
+   2) Görüntü: motorun saati durdurulur, her kare şarkının tam anına göre tek tek çizilir ve telefonun video kodlayıcısına
+      (WebCodecs, H.264) verilir; telefon yavaşsa render uzar ama kare kaçmaz, ses ve görüntü aynı zamandan çıkar.
+   3) Uygulama kabuğu sesi videoya ekleyip Filmler › Kinetik Klip'e kaydeder. */
+let rnd = null, recFile = null;
+const renderOk = () => !!(window.VideoEncoder && window.VideoFrame && window.Mp4Muxer);
+// ses dosyasını 44,1 kHz stereo 16 bit'e çevirip a–b aralığını kes
+async function sesDosyasi(file, a, b){
+  try {
+    const buf = await file.arrayBuffer(), AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
+    const dec = await ctx.decodeAudioData(buf); try { ctx.close(); } catch(e){}
+    const n = Math.max(1, Math.round((b - a) * 44100)), off = new OfflineAudioContext(2, n, 44100), src = off.createBufferSource();
+    src.buffer = dec; src.connect(off.destination); src.start(0, Math.max(0, a), b - a);
+    const r = await off.startRendering(), L0 = r.getChannelData(0), R0 = r.numberOfChannels > 1 ? r.getChannelData(1) : L0;
+    const pcm = new Int16Array(n * 2); for (let i = 0; i < n; i++){ pcm[i * 2] = Math.max(-1, Math.min(1, L0[i])) * 32767; pcm[i * 2 + 1] = Math.max(-1, Math.min(1, R0[i])) * 32767; }
+    return {pcm, dur: dec.duration};
+  } catch(e){ return null; }
+}
+// seçilen dosyanın sesinden bir karenin spektrumu (64 bant, 40 Hz – 16 kHz, logaritmik)
+const FFTN = 2048, HANN = new Float32Array(FFTN).map((_, i) => .5 - .5 * Math.cos(2 * Math.PI * i / (FFTN - 1)));
+function fftMag(re, im){
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++){ let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j){ [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }
+  for (let len = 2; len <= n; len <<= 1){ const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+    for (let i = 0; i < n; i += len){ let cr = 1, ci = 0; for (let k = 0; k < len / 2; k++){ const ar = re[i + k + len / 2] * cr - im[i + k + len / 2] * ci, ai = re[i + k + len / 2] * ci + im[i + k + len / 2] * cr;
+      re[i + k + len / 2] = re[i + k] - ar; im[i + k + len / 2] = im[i + k] - ai; re[i + k] += ar; im[i + k] += ai; const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } } }
+}
+function pcmSpec(pcm, t){
+  const c = Math.round(t * 44100) - FFTN / 2, re = new Float32Array(FFTN), im = new Float32Array(FFTN);
+  for (let i = 0; i < FFTN; i++){ const k = (c + i) * 2; re[i] = k >= 0 && k + 1 < pcm.length ? (pcm[k] + pcm[k + 1]) / 65534 * HANN[i] : 0; }
+  fftMag(re, im);
+  for (let bnd = 0; bnd < 64; bnd++){
+    const f0 = 40 * Math.pow(400, bnd / 64), f1 = 40 * Math.pow(400, (bnd + 1) / 64), i0 = Math.max(1, Math.floor(f0 * FFTN / 44100)), i1 = Math.max(i0 + 1, Math.ceil(f1 * FFTN / 44100));
+    let m = 0; for (let i = i0; i < i1 && i < FFTN / 2; i++) m = Math.max(m, Math.hypot(re[i], im[i]));
+    const db = 20 * Math.log10(m / (FFTN / 4) + 1e-9), v = (db + 58) / 52;
+    spec[bnd] = spec[bnd + 64] = v < 0 ? 0 : v > 1 ? 1 : v;
+  }
+}
+// sesi uygulama kabuğuna parça parça ver (videoya kayıt sonunda eklenir)
+async function sesYolla(pcm){
+  try { NV.tapBegin(); } catch(e){ return false; }
+  const u8 = new Uint8Array(pcm.buffer), N = 288000;
+  for (let o = 0; o < u8.length; o += N){ let s2 = ''; const part = u8.subarray(o, o + N); for (let i = 0; i < part.length; i += 8192) s2 += String.fromCharCode.apply(null, part.subarray(i, i + 8192)); try { NV.tapPcm(btoa(s2)); } catch(e){ return false; } if (o % (N * 8) === 0) await new Promise(r => setTimeout(r, 0)); }
+  return true;
+}
+async function renderClip(a, b){
+  if (rec || rnd || !cur || !yt) return;
+  if (!renderOk()) return toast('Bu telefonda kare kare render desteklenmiyor; canlı kayıt yöntemini kullan.');
+  const dur = ytDur(); a = Math.max(0, +a || 0); b = +b || 0; if (dur) b = Math.min(b, dur - .4);
+  if (!(b - a >= 2)) return toast('Bitiş, başlangıçtan en az 2 saniye sonra olmalı.');
+  if (b - a > 300) b = a + 300;
+  closeSheets();
+  const fps = 30, N = Math.round((b - a) * fps), cvEl = $('cv'), bgEl = $('bg3');
+  rnd = {stop: false}; document.body.classList.add('rec'); $('toast').hidden = true; clearTimeout(toastT); $('recbar').hidden = false;
+  const durum = t => { $('rect').textContent = t; };
+  const bitir = (msg, act, fn) => { $('recbar').hidden = true; document.body.classList.remove('rec'); rnd = null; window.KK.dpr = 0; dispatchEvent(new Event('resize')); wake(); if (msg) toast(msg, act, fn); };
+  // 1) ses
+  let pcm = null, snaps = null, ses = false;
+  try { yt.pauseVideo(); } catch(e){}
+  if (recFile){
+    durum('Ses dosyası okunuyor…');
+    const r = await sesDosyasi(recFile, a, b);
+    if (r){ pcm = r.pcm; if (dur && Math.abs(r.dur - dur) > 4) toast('Ses dosyasının süresi şarkıdan farklı (' + fmt(r.dur) + ' / ' + fmt(dur) + '); ses kayık olabilir.'); }
+    else toast('Ses dosyası okunamadı; ses çalardan alınacak.');
+  }
+  if (rnd.stop) return bitir('Render durduruldu.');
+  if (pcm){ ses = NV && NV.tapPcm ? await sesYolla(pcm) : false; }
+  else if (APPS.recSes !== false && NV && NV.tapBegin){
+    ses = await tapHazir();
+    if (ses){
+      snaps = [];
+      try { yt.seekTo(Math.max(0, a - 1.6), true); yt.playVideo(); } catch(e){}
+      await new Promise(r => setTimeout(r, 500));
+      const hazir = await bekle(() => yt.getPlayerState() === 1 && yt.getCurrentTime() >= a - .04 && yt.getCurrentTime() < a + 3, 20000);
+      if (!hazir || rnd.stop){ try { yt.pauseVideo(); } catch(e){} tapMsg('kk-tap-off'); try { NV.recStop(); } catch(e){} return bitir(rnd && rnd.stop ? 'Render durduruldu.' : 'Ses alınamadı: çalar başlamadı.'); }
+      try { NV.tapBegin(); } catch(e){} tapMsg('kk-tap-go');
+      const w0 = performance.now();
+      await bekle(() => { const t = ytPos(); durum('1/2 · Ses alınıyor · ' + Math.max(0, Math.ceil(b - t)) + ' sn'); snaps.push([t, spec.slice(0, 64)]); return rnd.stop || t >= b || t < a - 2 || performance.now() - w0 > (b - a) * 1600 + 8000; }, 1e9);
+      tapMsg('kk-tap-off'); try { yt.pauseVideo(); } catch(e){}
+      if (rnd.stop){ try { NV.recStop(); } catch(e){} return bitir('Render durduruldu.'); }
+    }
+  }
+  // 2) görüntü: kodlayıcı
+  window.KK.dpr = Math.min(2, devicePixelRatio || 1); dispatchEvent(new Event('resize'));
+  await new Promise(r => setTimeout(r, 300));
+  const k = Math.min(1, 1080 / Math.min(cvEl.width, cvEl.height)), W = Math.round(cvEl.width * k) & ~1, H = Math.round(cvEl.height * k) & ~1;
+  let cfg = null;
+  for (const codec of ['avc1.640028', 'avc1.4D4028', 'avc1.42E028', 'avc1.42E01F']){
+    const c = {codec, width: W, height: H, bitrate: W * H > 1.5e6 ? 10e6 : 6e6, framerate: fps, avc: {format: 'avc'}};
+    try { if ((await VideoEncoder.isConfigSupported(c)).supported){ cfg = c; break; } } catch(e){}
+  }
+  if (!cfg){ try { NV.recStop(); } catch(e){} return bitir('Bu telefonun video kodlayıcısı bu boyutu desteklemiyor.'); }
+  const muxer = new Mp4Muxer.Muxer({target: new Mp4Muxer.ArrayBufferTarget(), video: {codec: 'avc', width: W, height: H, frameRate: fps}, fastStart: 'in-memory', firstTimestampBehavior: 'offset'});
+  let hata = null;
+  const enc = new VideoEncoder({output: (ch, meta) => { try { muxer.addVideoChunk(ch, meta); } catch(e){ hata = e; } }, error: e => { hata = e; }});
+  try { enc.configure(cfg); } catch(e){ try { NV.recStop(); } catch(_){} return bitir('Video kodlayıcı başlatılamadı.'); }
+  const out = document.createElement('canvas'); out.width = W; out.height = H; const x = out.getContext('2d');
+  const zemin = getComputedStyle(document.documentElement).backgroundColor || '#0E0F12';
+  // sanal saat: motor (performance.now) ve kare istekleri (requestAnimationFrame) bizim adımımızla ilerler; GSAP elle sürülür
+  const pnow = performance.now.bind(performance), rAF = window.requestAnimationFrame, cAF = window.cancelAnimationFrame;
+  let vt = pnow(), q = [], gt = gsap.ticker.time;
+  performance.now = () => vt; window.requestAnimationFrame = cb => { q.push(cb); return q.length; }; window.cancelAnimationFrame = () => {};
+  gsap.ticker.remove(gsap.updateRoot);
+  const mo = window.KK.motor;
+  emit('MediaPlayback', {state: PB.PLAYBACK_PLAYING}); emit('MediaTimeline', {position: a, duration: ytDur()});
+  let snapI = 0;
+  try {
+    for (let i = 0; i < N && !rnd.stop && !hata; i++){
+      vt += 1000 / fps; gt += 1 / fps; const T = a + (i + 1) / fps;
+      if (i % 30 === 0) emit('MediaTimeline', {position: T, duration: ytDur()});   // kayma birikmesin
+      // müziğe tepki: dosyanın sesi, ses alınırken kaydedilen spektrum ya da sözlerden ritim
+      if (pcm) pcmSpec(pcm, T - a);
+      else if (snaps && snaps.length){ while (snapI + 1 < snaps.length && snaps[snapI + 1][0] <= T) snapI++; const sv = snaps[snapI][1]; for (let bb = 0; bb < 64; bb++) spec[bb] = spec[bb + 64] = sv[bb]; }
+      else if (mo) synthSpec(T, mo);
+      emit('Audio', spec);
+      gsap.updateRoot(gt);
+      const cbs = q; q = []; for (const cb of cbs){ try { cb(vt); } catch(e){} }
+      x.fillStyle = zemin; x.fillRect(0, 0, W, H);
+      try { if (!bgEl.hidden && bgEl.style.display !== 'none') x.drawImage(bgEl, 0, 0, W, H); if (cvEl.style.visibility !== 'hidden') x.drawImage(cvEl, 0, 0, W, H); } catch(e){}
+      const fr = new VideoFrame(out, {timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps)});
+      enc.encode(fr, {keyFrame: i % (fps * 2) === 0}); fr.close();
+      while (enc.encodeQueueSize > 3 && !hata) await new Promise(r => setTimeout(r, 4));
+      if (i % 3 === 0){ durum((snaps || pcm ? '2/2 · ' : '') + 'Render · %' + Math.floor(i / N * 100) + ' · dokununca durur'); await new Promise(r => setTimeout(r, 0)); }
+    }
+    if (!hata) await enc.flush();
+  } catch(e){ hata = e; }
+  // gerçek saate dön (geri gitmesin: render gerçek zamandan hızlıysa aradaki fark eklenir)
+  const fark = Math.max(0, vt - pnow()); performance.now = () => pnow() + fark;
+  window.requestAnimationFrame = rAF; window.cancelAnimationFrame = cAF; gsap.ticker.add(gsap.updateRoot);
+  const kalan = q; q = []; kalan.forEach(cb => rAF(cb));
+  try { enc.close(); } catch(e){}
+  emit('MediaPlayback', {state: PB.PLAYBACK_PAUSED}); timeline();
+  if (rnd.stop || hata){ try { NV.recStop(); } catch(e){} return bitir(rnd.stop ? 'Render durduruldu.' : 'Render yarıda kaldı: ' + String(hata && hata.message || hata).slice(0, 80)); }
+  muxer.finalize();
+  const blob = new Blob([muxer.target.buffer], {type: 'video/mp4'});
+  window.KKApp.lastClip = blob;
+  if (!NV || !NV.saveBegin) return bitir('Video hazır (' + (blob.size / 1048576).toFixed(1) + ' MB).');
+  durum('Video kaydediliyor…');
+  const r = await saveBlob(blob, recAd() + '.mp4');
+  const [h, sesli, bilgi] = (r.text || '').split('|');
+  APPS.sonKayit = 'kare kare render (' + cfg.codec + ', ' + W + '×' + H + ', ses: ' + (pcm ? 'dosya' : ses ? 'çalar' : 'yok') + ') · ' + r.status + ' · ' + (r.text || ''); appSave();
+  if (r.status === 200) bitir((ses && sesli !== '1' ? 'Video sessiz kaydedildi (ses eklenemedi)' : 'Video kaydedildi') + ' · MP4 ' + W + '×' + H + (bilgi && bilgi !== 'x' ? ', ' + bilgi : '') + ': Filmler › Kinetik Klip', 'Paylaş', () => { try { NV.share(h); } catch(e){} });
+  else bitir(r.status === 403 ? 'Video kaydedilemedi: depolama izni verilmedi.' : 'Video kaydedilemedi.');
 }
 // çaların çerçevesine haber: ses oradan okunur (uygulama kabuğu çerçeveye küçük bir betik ekler)
 const tapMsg = m => { try { yt.getIframe().contentWindow.postMessage(m, '*'); } catch(e){} };
@@ -619,8 +767,19 @@ function renderLib(){
       const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Şu an'; b.onclick = e => { e.preventDefault(); try { inp.value = fmt(yt.getCurrentTime() || 0); } catch(_){} };
       row.appendChild(inp); row.appendChild(b); el.appendChild(row); return inp; };
     const iA = alan('Başlangıç', 'rec-a', simdi), iB = alan('Bitiş', 'rec-b', Math.min(simdi + 30, Math.max(simdi + 2, ytDur() - .5 || simdi + 30)));
+    if (renderOk()){
+      const row = document.createElement('label'); row.className = 'set';
+      const nm = document.createElement('span'); nm.textContent = recFile ? 'Ses dosyası: ' + recFile.name : 'Ses dosyası (isteğe bağlı, en sağlam ses)'; row.appendChild(nm);
+      const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'audio/*'; fi.style.cssText = 'max-width:140px';
+      fi.addEventListener('change', () => { recFile = fi.files && fi.files[0] || null; nm.textContent = recFile ? 'Ses dosyası: ' + recFile.name : 'Ses dosyası (isteğe bağlı, en sağlam ses)'; }); row.appendChild(fi);
+      if (recFile){ const x0 = document.createElement('button'); x0.type = 'button'; x0.textContent = 'Kaldır'; x0.onclick = e => { e.preventDefault(); recFile = null; fi.value = ''; nm.textContent = 'Ses dosyası (isteğe bağlı, en sağlam ses)'; }; row.appendChild(x0); }
+      el.appendChild(row);
+      note('Kare kare render: ekran kaydı kullanılmaz, her kare tek tek çizilir; kare kaçmaz, ses ve görüntü tam oturur. Ses dosyası seçmezsen bölüm önce bir kez çalınıp sesi alınır. Telefon yavaşsa render biraz sürer.');
+    }
     const a = document.createElement('div'); a.className = 'acts';
-    const kay = document.createElement('button'); kay.type = 'button'; kay.textContent = 'Bu aralığı kaydet';
+    if (renderOk()){ const rb = document.createElement('button'); rb.type = 'button'; rb.textContent = 'Kare kare render (önerilen)';
+      rb.onclick = () => { const x0 = sureOku(iA.value), y0 = sureOku(iB.value); if (!isFinite(x0) || !isFinite(y0)) return toast('Süreyi dakika:saniye olarak yaz, örneğin 1:05.'); renderClip(x0, y0); }; a.appendChild(rb); }
+    const kay = document.createElement('button'); kay.type = 'button'; kay.textContent = renderOk() ? 'Canlı kaydet (eski yöntem)' : 'Bu aralığı kaydet';
     kay.onclick = () => { const x = sureOku(iA.value), y = sureOku(iB.value); if (!isFinite(x) || !isFinite(y)) return toast('Süreyi dakika:saniye olarak yaz, örneğin 1:05.'); recordClip(x, y); };
     a.appendChild(kay);
     [15, 30, 60].forEach(n => { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Şu andan ' + n + ' sn'; b.onclick = () => { let t = 0; try { t = yt.getCurrentTime() || 0; } catch(e){} recordClip(t, t + n); }; a.appendChild(b); });
@@ -749,6 +908,7 @@ addEventListener('DOMContentLoaded', () => {
   // sahneye dokunmak kontrolleri açar/kapatır; açık panel varsa önce onu kapatır
   document.addEventListener('click', e => {
     // panel dokunuşla yeniden çizildiyse dokunulan öğe artık sayfada değildir: sahneye dokunuş sayılmaz
+    if (rnd){ if (!(e.target.closest && e.target.closest('.glass'))) rnd.stop = true; return; }   // renderda dokunmak durdurur
     if (rec){ if (!(e.target.closest && e.target.closest('.glass'))) rec.stop = true; return; }   // kayıt sırasında ekrana dokunmak kaydı bitirir
     if (!e.target.isConnected || (e.target.closest && e.target.closest('.glass'))) return;
     if (sheetOpen() || document.activeElement === $('q')){ closeSheets(); $('q').blur(); return; }
@@ -760,6 +920,7 @@ addEventListener('DOMContentLoaded', () => {
 addEventListener('load', buildSettings); // motor wallpaperPropertyListener'ı kurduktan sonra
 // deneme kancası
 window.KKApp = {search, playNow, next, get state(){ return {cur, playing, queue: queue.slice(), bad: [...bad]}; }, ytSearch, lyricsFor, parseSearchItem, parseRadio, get lib(){ return LIB; }, toggleFav, recordClip, lastClip: null};
+window.KKApp.renderClip = renderClip; window.KKApp.setRecFile = f => { recFile = f; };   // deneme ve kısayollar için
 })();
 // sayfa çöküp yeniden açıldıysa söyle (çoğunlukla video kaydında bellek yetmemesi)
 setTimeout(() => { let c = ''; try { c = NV && NV.cokme ? NV.cokme() : ''; } catch(e){} if (c) toast('Uygulama yeniden açıldı (' + c + '). Kayıt yarıda kaldı; daha kısa bir bölüm deneyebilirsin.'); }, 1800);

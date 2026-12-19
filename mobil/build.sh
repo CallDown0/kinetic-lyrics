@@ -12,7 +12,7 @@ BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
 AJ=$(ls -d "$ANDROID_HOME"/platforms/android-* | sort -V | tail -1)/android.jar
 PKG=com/ferhat/kinetikklip
 rm -rf build; mkdir -p build/assets/app build/gen build/classes build/dex
-cp app/index.html app/app.js build/assets/app/
+cp app/index.html app/app.js app/mp4-muxer.js build/assets/app/
 for f in kinetik.js three.bundle.js gsap.min.js fonts.js hece.js project.json; do cp "../wallpaper/$f" build/assets/app/; done
 "$BT/aapt2" compile --dir res -o build/res.zip
 "$BT/aapt2" link -o build/base.apk -I "$AJ" --manifest AndroidManifest.xml -A build/assets --java build/gen \

@@ -709,7 +709,8 @@ public class MainActivity extends Activity {
                     OutputStream out; String[] info;
                     synchronized (saveOut) { out = saveOut.remove(h); info = saveInfo.remove(h); }
                     File video = new File(recDir(), h + ".video"), mixed = new File(recDir(), h + ".mp4");
-                    boolean hadAudio = capOn;
+                    tapClose();
+                    boolean hadAudio = capOn || pcmFile().length() > 20000;   // kare kare render: ses çalardan ya da seçilen dosyadan önceden yazıldı
                     stopCapture();
                     try {
                         if (out != null) synchronized (out) { out.flush(); out.close(); }
