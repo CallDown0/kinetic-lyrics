@@ -5,82 +5,82 @@
 		"properties": {
 			"parlama": {
 				"order": 244,
-				"text": "ui_kk_080",
+				"text": "Parlama ve ışık sızıntısı (koyu temalarda ışık halesi, sakin bölümde renk lekeleri) · Bloom and light leaks (glow on dark themes, colour washes in calm sections)",
 				"type": "bool",
 				"value": true
 			},
 			"spektrum": {
 				"order": 255,
-				"text": "ui_kk_089",
+				"text": "Ses spektrumu · Audio spectrum",
 				"type": "combo",
 				"value": "tel",
 				"options": [
 					{
-						"label": "ui_kk_082",
+						"label": "Kapalı · Off",
 						"value": "kapali"
 					},
 					{
-						"label": "ui_kk_090",
+						"label": "Tel (tek çizgi) · Wire (single line)",
 						"value": "tel"
 					},
 					{
-						"label": "ui_kk_091",
+						"label": "İzler (katmanlı çizgiler) · Traces (layered lines)",
 						"value": "izler"
 					},
 					{
-						"label": "ui_kk_092",
+						"label": "Cetvel (ince çentikler) · Ruler (fine ticks)",
 						"value": "cetvel"
 					},
 					{
-						"label": "ui_kk_084",
+						"label": "Yarım ton (baskı noktaları) · Halftone (print dots)",
 						"value": "yarimton"
 					},
 					{
-						"label": "ui_kk_093",
+						"label": "Halka (ortada) · Ring (centred)",
 						"value": "halka"
 					}
 				]
 			},
 			"plak": {
 				"order": 425,
-				"text": "ui_kk_106",
+				"text": "Kartta kapak plak gibi dönsün · Spin the cover like a record on the card",
 				"type": "bool",
 				"value": true
 			},
 			"tani": {
 				"order": 540,
-				"text": "ui_kk_113",
+				"text": "Tanı kayıtları (sorun ararken aç) · Diagnostic logs (turn on when troubleshooting)",
 				"type": "bool",
 				"value": false
 			},
 			"tema": {
 				"order": 100,
-				"text": "ui_kk_001",
+				"text": "Tema · Theme",
 				"type": "combo",
 				"value": "oto",
 				"options": [
 					{
-						"label": "ui_kk_002",
+						"label": "Otomatik (şarkının kapak renkleri) · Automatic (album cover colours)",
 						"value": "oto"
 					},
 					{
-						"label": "ui_kk_003",
+						"label": "Manşet · Headline",
 						"value": "manset"
 					},
 					{
-						"label": "ui_kk_004",
+						"label": "Kontrast · Contrast",
 						"value": "kontrast"
 					},
 					{
-						"label": "ui_kk_005",
+						"label": "Pop",
 						"value": "pop"
 					},
 					{
-						"label": "ui_kk_006",
+						"label": "Zarif · Elegant",
 						"value": "zarif"
 					},
 					{
-						"label": "ui_kk_010",
+						"label": "Beyaz · White",
 						"value": "beyaz"
 					},
 					{
@@ -124,7 +124,7 @@
 						"value": "prizma"
 					},
 					{
-						"label": "ui_kk_013",
+						"label": "Özel (renkleri aşağıdan seç) · Custom (pick the colours below)",
 						"value": "ozel"
 					}
 				]
@@ -132,32 +132,32 @@
 			"stil": {
 				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
 				"order": 120,
-				"text": "ui_kk_017",
+				"text": "Animasyon türü · Animation style",
 				"type": "combo",
 				"value": "oto",
 				"options": [
 					{
-						"label": "ui_kk_018",
+						"label": "Otomatik (hepsi karışık) · Automatic (all mixed)",
 						"value": "oto"
 					},
 					{
-						"label": "ui_kk_019",
+						"label": "Sade ve akıcı · Clean and smooth",
 						"value": "sade"
 					},
 					{
-						"label": "ui_kk_020",
+						"label": "Kayan ve düşen · Sliding and falling",
 						"value": "kayan"
 					},
 					{
-						"label": "ui_kk_021",
+						"label": "Harf harf · Letter by letter",
 						"value": "harf"
 					},
 					{
-						"label": "ui_kk_022",
+						"label": "3D",
 						"value": "uc"
 					},
 					{
-						"label": "ui_kk_023",
+						"label": "Sert ve gösterişli · Bold and flashy",
 						"value": "sert"
 					}
 				]
@@ -165,28 +165,28 @@
 			"dizilis": {
 				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
 				"order": 130,
-				"text": "ui_kk_024",
+				"text": "Kelime dizilişi · Word layout",
 				"type": "combo",
 				"value": "oto",
 				"options": [
 					{
-						"label": "ui_kk_025",
+						"label": "Otomatik · Automatic",
 						"value": "oto"
 					},
 					{
-						"label": "ui_kk_026",
+						"label": "Dikey kelimeler · Vertical words",
 						"value": "dikey"
 					},
 					{
-						"label": "ui_kk_027",
+						"label": "Kelime kelime kamera · Word-by-word camera",
 						"value": "kamera"
 					},
 					{
-						"label": "ui_kk_028",
+						"label": "Merdiven · Staircase",
 						"value": "merdiven"
 					},
 					{
-						"label": "ui_kk_029",
+						"label": "Düz sıralar · Straight rows",
 						"value": "satir"
 					}
 				]
@@ -194,72 +194,72 @@
 			"arkaplan": {
 				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
 				"order": 140,
-				"text": "ui_kk_030",
+				"text": "Arka plan · Background",
 				"type": "combo",
 				"value": "oto",
 				"options": [
 					{
-						"label": "ui_kk_031",
+						"label": "Otomatik (her şarkıda farklı) · Automatic (different for every song)",
 						"value": "oto"
 					},
 					{
-						"label": "ui_kk_032",
+						"label": "3D Galaksi · 3D Galaxy",
 						"value": "3d-parcacik"
 					},
 					{
-						"label": "ui_kk_033",
+						"label": "3D Arazi · 3D Terrain",
 						"value": "3d-zemin"
 					},
 					{
-						"label": "ui_kk_034",
+						"label": "3D Tünel · 3D Tunnel",
 						"value": "3d-tunel"
 					},
 					{
-						"label": "ui_kk_035",
+						"label": "3D Deniz · 3D Sea",
 						"value": "3d-su"
 					},
 					{
-						"label": "ui_kk_036",
+						"label": "3D Bulutlar · 3D Clouds",
 						"value": "3d-bulut"
 					},
 					{
-						"label": "ui_kk_037",
+						"label": "3D Ses manzarası (spektrum) · 3D Soundscape (spectrum)",
 						"value": "3d-spektrum"
 					},
 					{
-						"label": "ui_kk_047",
+						"label": "3D Mekân, otomatik (şarkıya göre seçilir, bölümden bölüme değişir) · 3D Place, automatic (chosen per song, changes between sections)",
 						"value": "3d-mekan"
 					},
 					{
-						"label": "ui_kk_048",
+						"label": "Albüm kapağı (bulanık) · Album cover (blurred)",
 						"value": "kapak"
 					},
 					{
-						"label": "ui_kk_049",
+						"label": "Işık huzmeleri · Light beams",
 						"value": "isin"
 					},
 					{
-						"label": "ui_kk_050",
+						"label": "Çizgiler · Lines",
 						"value": "cizgi"
 					},
 					{
-						"label": "ui_kk_051",
+						"label": "Halkalar · Rings",
 						"value": "halka"
 					},
 					{
-						"label": "ui_kk_052",
+						"label": "Şekiller · Shapes",
 						"value": "sekil"
 					},
 					{
-						"label": "ui_kk_053",
+						"label": "Izgara · Grid",
 						"value": "izgara"
 					},
 					{
-						"label": "ui_kk_054",
+						"label": "Şeritler · Stripes",
 						"value": "serit"
 					},
 					{
-						"label": "ui_kk_055",
+						"label": "Yok · None",
 						"value": "yok"
 					}
 				]
@@ -267,88 +267,88 @@
 			"gecis": {
 				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
 				"order": 150,
-				"text": "ui_kk_057",
+				"text": "Ekran geçişi · Screen transition",
 				"type": "combo",
 				"value": "oto",
 				"options": [
 					{
-						"label": "ui_kk_025",
+						"label": "Otomatik · Automatic",
 						"value": "oto"
 					},
 					{
-						"label": "ui_kk_058",
+						"label": "Bölünme · Split",
 						"value": "bol"
 					},
 					{
-						"label": "ui_kk_059",
+						"label": "Zoom",
 						"value": "zoom"
 					},
 					{
-						"label": "ui_kk_060",
+						"label": "Jaluzi · Blinds",
 						"value": "jaluzi"
 					},
 					{
-						"label": "ui_kk_061",
+						"label": "Kayma · Slide",
 						"value": "kayma"
 					},
 					{
-						"label": "ui_kk_062",
+						"label": "Mürekkep · Ink",
 						"value": "murekkep"
 					},
 					{
-						"label": "ui_kk_063",
+						"label": "İris · Iris",
 						"value": "iris"
 					},
 					{
-						"label": "ui_kk_064",
+						"label": "Sayfa çevirme · Page turn",
 						"value": "sayfa"
 					},
 					{
-						"label": "ui_kk_065",
+						"label": "Sade · Plain",
 						"value": "sade"
 					}
 				]
 			},
 			"cikis": {
 				"order": 160,
-				"text": "ui_kk_066",
+				"text": "Satır sonu efekti · Line exit effect",
 				"type": "combo",
 				"value": "oto",
 				"options": [
 					{
-						"label": "ui_kk_025",
+						"label": "Otomatik · Automatic",
 						"value": "oto"
 					},
 					{
-						"label": "ui_kk_067",
+						"label": "Kum · Sand",
 						"value": "kum"
 					},
 					{
-						"label": "ui_kk_068",
+						"label": "Erime · Melt",
 						"value": "erime"
 					},
 					{
-						"label": "ui_kk_069",
+						"label": "Domino",
 						"value": "domino"
 					},
 					{
-						"label": "ui_kk_070",
+						"label": "Kırılma · Shatter",
 						"value": "kirilma"
 					},
 					{
-						"label": "ui_kk_071",
+						"label": "Yanma · Burn",
 						"value": "yanma"
 					},
 					{
-						"label": "ui_kk_072",
+						"label": "Buharlaşma · Evaporate",
 						"value": "buhar"
 					},
 					{
-						"label": "ui_kk_073",
+						"label": "Piksellere dağılma · Pixel scatter",
 						"value": "piksel"
 					},
 					{
-						"label": "ui_kk_055",
+						"label": "Yok · None",
 						"value": "yok"
 					}
 				]
@@ -356,45 +356,45 @@
 			"mekanrenk": {
 				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma' && (arkaplan.value == '3d-mekan' || arkaplan.value == 'oto')",
 				"order": 146,
-				"text": "ui_kk_056",
+				"text": "Mekânlarda doğal renkler (deniz mavi, çim yeşil…; kapalıyken tek renk tonları) · Natural colours in places (blue sea, green grass…; off = single-colour tones)",
 				"type": "bool",
 				"value": true
 			},
 			"kelimekarma": {
 				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
 				"order": 210,
-				"text": "ui_kk_074",
+				"text": "Her kelime farklı animasyon · Different animation for every word",
 				"type": "bool",
 				"value": true
 			},
 			"muzik": {
 				"order": 220,
-				"text": "ui_kk_075",
+				"text": "Müziğe tepki (bas, vuruş, nefes, hızlı satır, vuruş ışığı) · React to music (bass, beat, breathing, fast lines, beat flash)",
 				"type": "bool",
 				"value": true
 			},
 			"anlam": {
 				"order": 230,
-				"text": "ui_kk_076",
+				"text": "Kelime anlamı efektleri (çizimler, duygular, hece uzama) · Word meaning effects (drawings, emotions, stretched syllables)",
 				"type": "bool",
 				"value": true
 			},
 			"sahnefx": {
 				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
 				"order": 240,
-				"text": "ui_kk_077",
+				"text": "Sahne efektleri (renk silme, bölünmüş ekran, final posteri) · Scene effects (colour wipe, split screen, final poster)",
 				"type": "bool",
 				"value": true
 			},
 			"sinema": {
 				"order": 242,
-				"text": "ui_kk_078",
+				"text": "Sinema efektleri (şok dalgası, gren, renk kayması) · Cinematic effects (shockwave, grain, colour shift)",
 				"type": "bool",
 				"value": true
 			},
 			"sinemasiddet": {
 				"order": 243,
-				"text": "ui_kk_079",
+				"text": "Sinema efektlerinin şiddeti · Cinematic effect strength",
 				"type": "slider",
 				"value": 60,
 				"min": 0,
@@ -407,19 +407,19 @@
 			"parcacik": {
 				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
 				"order": 250,
-				"text": "ui_kk_087",
+				"text": "Parçacıklar · Particles",
 				"type": "bool",
 				"value": true
 			},
 			"fare": {
 				"order": 260,
-				"text": "ui_kk_095",
+				"text": "Fareyle etkileşim · Mouse interaction",
 				"type": "bool",
 				"value": true
 			},
 			"takip": {
 				"order": 310,
-				"text": "ui_kk_096",
+				"text": "Kamera hareketi · Camera movement",
 				"type": "slider",
 				"min": 0,
 				"max": 100,
@@ -428,7 +428,7 @@
 			},
 			"sarsinti": {
 				"order": 320,
-				"text": "ui_kk_097",
+				"text": "Vuruş sarsıntısı · Beat shake",
 				"type": "slider",
 				"min": 0,
 				"max": 100,
@@ -438,7 +438,7 @@
 			"donus": {
 				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
 				"order": 330,
-				"text": "ui_kk_098",
+				"text": "90° dönüşler · 90° turns",
 				"type": "slider",
 				"min": 0,
 				"max": 100,
@@ -447,44 +447,44 @@
 			},
 			"saat": {
 				"order": 410,
-				"text": "ui_kk_099",
+				"text": "Müzik yokken saat · Clock when no music is playing",
 				"type": "bool",
 				"value": true
 			},
 			"sarkibilgisi": {
 				"order": 420,
-				"text": "ui_kk_105",
+				"text": "Şarkı kartı · Song card",
 				"type": "bool",
 				"value": true
 			},
 			"durum": {
 				"order": 430,
-				"text": "ui_kk_107",
+				"text": "Durum yazısı · Status text",
 				"type": "bool",
 				"value": true
 			},
 			"buyukharf": {
 				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
 				"order": 440,
-				"text": "ui_kk_108",
+				"text": "Büyük harf · Uppercase",
 				"type": "bool",
 				"value": true
 			},
 			"yapayzeka": {
 				"order": 500,
-				"text": "ui_kk_109",
+				"text": "Yapay zeka araçları (kelime senkronu, sesten söz çıkarma; yerel sunucu gerekir, kapatınca sunucu da kapanır) · AI tools (word sync, lyrics from audio; needs the local server, turning off also stops the server)",
 				"type": "bool",
 				"value": false
 			},
 			"ceviri": {
 				"order": 510,
-				"text": "ui_kk_110",
+				"text": "Yabancı sözlerde Türkçe çeviri · Turkish translation for foreign lyrics",
 				"type": "bool",
 				"value": false
 			},
 			"sozkaydir": {
 				"order": 520,
-				"text": "ui_kk_111",
+				"text": "Sözleri kaydır (sn, + öne alır) · Shift lyrics (sec, + is earlier)",
 				"type": "slider",
 				"min": -3,
 				"max": 3,
@@ -495,72 +495,72 @@
 			},
 			"senkronsifirla": {
 				"order": 530,
-				"text": "ui_kk_112",
+				"text": "Bu şarkının tıklama senkronunu sıfırla · Reset click sync for this song",
 				"type": "bool",
 				"value": false
 			},
 			"ozelzemin": {
 				"order": 111,
-				"text": "ui_kk_014",
+				"text": "Özel tema: zemin rengi · Custom theme: background colour",
 				"type": "color",
 				"value": "0.055 0.059 0.071",
 				"condition": "tema.value == 'ozel'"
 			},
 			"ozelyazi": {
 				"order": 112,
-				"text": "ui_kk_015",
+				"text": "Özel tema: yazı rengi · Custom theme: text colour",
 				"type": "color",
 				"value": "0.925 0.914 0.886",
 				"condition": "tema.value == 'ozel'"
 			},
 			"ozelvurgu": {
 				"order": 113,
-				"text": "ui_kk_016",
+				"text": "Özel tema: vurgu rengi · Custom theme: accent colour",
 				"type": "color",
 				"value": "0.910 0.333 0.227",
 				"condition": "tema.value == 'ozel'"
 			},
 			"saatturu": {
 				"order": 411,
-				"text": "ui_kk_100",
+				"text": "Saat türü · Clock style",
 				"type": "combo",
 				"value": "dijital",
 				"condition": "saat.value == true",
 				"options": [
 					{
-						"label": "ui_kk_101",
+						"label": "Dijital · Digital",
 						"value": "dijital"
 					},
 					{
-						"label": "ui_kk_102",
+						"label": "Analog",
 						"value": "analog"
 					},
 					{
-						"label": "ui_kk_103",
+						"label": "Dev rakamlar · Giant digits",
 						"value": "dev"
 					},
 					{
-						"label": "ui_kk_104",
+						"label": "Çevirmeli kartlar · Flip cards",
 						"value": "flip"
 					}
 				]
 			},
 			"filtre": {
 				"order": 245,
-				"text": "ui_kk_081",
+				"text": "Ekran filtresi · Screen filter",
 				"type": "combo",
 				"value": "kapali",
 				"options": [
 					{
-						"label": "ui_kk_082",
+						"label": "Kapalı · Off",
 						"value": "kapali"
 					},
 					{
-						"label": "ui_kk_083",
+						"label": "VHS / CRT",
 						"value": "vhs"
 					},
 					{
-						"label": "ui_kk_084",
+						"label": "Yarım ton (baskı noktaları) · Halftone (print dots)",
 						"value": "yarimton"
 					}
 				]
@@ -568,27 +568,27 @@
 			"bozulma": {
 				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
 				"order": 246,
-				"text": "ui_kk_085",
+				"text": "Ekran bozulmaları (glitch, bas dalgası, kaleydoskop) · Screen distortions (glitch, bass ripple, kaleidoscope)",
 				"type": "bool",
 				"value": true
 			},
 			"derinlik": {
 				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
 				"order": 247,
-				"text": "ui_kk_086",
+				"text": "Derinlik bulanıklığı ve kelime izi · Depth blur and word trails",
 				"type": "bool",
 				"value": true
 			},
 			"hava": {
 				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
 				"order": 251,
-				"text": "ui_kk_088",
+				"text": "Hava olayları (yağmur, kar, yaprak, kor, toz, konfeti, şimşek) · Weather (rain, snow, leaves, embers, dust, confetti, lightning)",
 				"type": "bool",
 				"value": true
 			},
 			"spektrumboy": {
 				"order": 256,
-				"text": "ui_kk_094",
+				"text": "Spektrum boyutu · Spectrum size",
 				"type": "slider",
 				"min": 50,
 				"max": 200,
