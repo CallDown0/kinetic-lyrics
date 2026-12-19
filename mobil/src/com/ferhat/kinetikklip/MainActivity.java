@@ -169,6 +169,15 @@ public class MainActivity extends Activity {
     }
 
     private class Client extends WebViewClient {
+        /* sayfanın çizim süreci çökerse (çoğunlukla video kaydında bellek yetmez) uygulama kapanmasın: kayıt durur, sayfa yeniden açılır */
+        @Override
+        public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+            try { appRun = false; appRelease(); } catch (Throwable ignored) { }
+            try { getSharedPreferences("kk", MODE_PRIVATE).edit().putString("cokme", (d != null && d.didCrash() ? "çöktü" : "bellek yetmedi") + (appUsed ? " · kayıt sırasında" : "")).apply(); } catch (Throwable ignored) { }
+            try { if (web != null){ ((android.view.ViewGroup) web.getParent()).removeView(web); web.destroy(); web = null; } } catch (Throwable ignored) { }
+            try { recreate(); } catch (Throwable ignored) { }
+            return true;
+        }
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
             Uri u = r.getUrl();
@@ -442,7 +451,7 @@ public class MainActivity extends Activity {
     /* kaydı kapatır (çağıran arka plan iş parçacığıdır); appDone: dosya düzgün kapandı */
     private void appStop() {
         boolean was = appRun; appRun = false;
-        try { if (appTh != null) { appTh.quitSafely(); appTh.join(1500); } } catch (Throwable ignored) { }
+        try { if (appTh != null) { appTh.quitSafely(); appTh.join(4000); } } catch (Throwable ignored) { }
         appTh = null;
         if (appRec != null && was) { try { appRec.stop(); appDone = true; } catch (Throwable ignored) { } }
         appRelease();
@@ -452,8 +461,7 @@ public class MainActivity extends Activity {
         appRun = false;
         try { if (appRec != null) appRec.release(); } catch (Throwable ignored) { }
         appRec = null; appSurf = null;
-        try { if (appBmp != null) appBmp.recycle(); } catch (Throwable ignored) { }
-        appBmp = null;
+        appBmp = null;   // geri dönüştürülmez: bekleyen bir pencere kopyası yarıda kalırsa çökme olurdu; çöp toplayıcı temizler
     }
 
     /* ses yakalama hazır (ya da olmadı): sayfaya haber ver */
@@ -579,6 +587,9 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+        /* son çökme notu (varsa bir kez döner) */
+        @JavascriptInterface
+        public String cokme() { try { android.content.SharedPreferences p = getSharedPreferences("kk", MODE_PRIVATE); String v = p.getString("cokme", ""); p.edit().remove("cokme").apply(); return v; } catch (Throwable e) { return ""; } }
         /* YouTube Music iç arayüzüne istek (yalnız bu adres): arama, radyo, sözler */
         @JavascriptInterface
         public void post(final String id, final String url, final String body) {

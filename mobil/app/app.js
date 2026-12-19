@@ -404,7 +404,7 @@ async function recordClip(a, b){
   if (!yerel && !mime){ birak(); return toast('Bu cihazda video kaydı desteklenmiyor.'); }
   rec = {stop: false, raf: 0, mr: null};
   document.body.classList.add('rec'); $('toast').hidden = true; clearTimeout(toastT);
-  window.KK.dpr = Math.min(2.5, Math.max(devicePixelRatio || 1, 2)); dispatchEvent(new Event('resize')); // kayıt boyunca tuval yüksek çözünürlükte
+  window.KK.dpr = Math.min(2, devicePixelRatio || 1); dispatchEvent(new Event('resize')); // kayıt boyunca tuval ekranın kendi çözünürlüğünde (fazlası belleği taşırıp çökertiyordu; video zaten en çok 1080 genişlik)
   // başlangıcın biraz öncesine sar; çalar tam başlangıç anına gelince kayıt başlar (ses ve görüntü aynı anda)
   try { yt.seekTo(Math.max(0, a - 1.6), true); yt.playVideo(); } catch(e){}
   await new Promise(r => setTimeout(r, 500));
@@ -761,3 +761,5 @@ addEventListener('load', buildSettings); // motor wallpaperPropertyListener'ı k
 // deneme kancası
 window.KKApp = {search, playNow, next, get state(){ return {cur, playing, queue: queue.slice(), bad: [...bad]}; }, ytSearch, lyricsFor, parseSearchItem, parseRadio, get lib(){ return LIB; }, toggleFav, recordClip, lastClip: null};
 })();
+// sayfa çöküp yeniden açıldıysa söyle (çoğunlukla video kaydında bellek yetmemesi)
+setTimeout(() => { let c = ''; try { c = NV && NV.cokme ? NV.cokme() : ''; } catch(e){} if (c) toast('Uygulama yeniden açıldı (' + c + '). Kayıt yarıda kaldı; daha kısa bir bölüm deneyebilirsin.'); }, 1800);
