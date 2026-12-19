@@ -518,7 +518,11 @@ async function renderClip(a, b){
   const fps = 30, N = Math.round((b - a) * fps), cvEl = $('cv'), bgEl = $('bg3');
   rnd = {stop: false}; document.body.classList.add('rec'); $('toast').hidden = true; clearTimeout(toastT); $('recbar').hidden = false;
   const durum = t => { $('rect').textContent = t; };
-  const bitir = (msg, act, fn) => { $('recbar').hidden = true; document.body.classList.remove('rec'); rnd = null; window.KK.dpr = 0; dispatchEvent(new Event('resize')); wake(); if (msg) toast(msg, act, fn); };
+  const bitir = (msg, act, fn) => { if (window.requestAnimationFrame !== rAF && typeof birak2 === 'function') birak2(); $('recbar').hidden = true; document.body.classList.remove('rec'); rnd = null; window.KK.dpr = 0; dispatchEvent(new Event('resize')); wake(); if (msg) toast(msg, act, fn); };
+  // ses alınırken motor durur (kareler çizilmez): telefon yalnız çalara çalışsın, ses kesilip gelmesin
+  const rAF = window.requestAnimationFrame, cAF = window.cancelAnimationFrame; let q = [];
+  window.requestAnimationFrame = cb => { q.push(cb); return q.length; }; window.cancelAnimationFrame = () => {};
+  const birak2 = () => { window.requestAnimationFrame = rAF; window.cancelAnimationFrame = cAF; const k2 = q; q = []; k2.forEach(cb => rAF(cb)); };
   // 1) ses
   let pcm = null, snaps = null, ses = false;
   try { yt.pauseVideo(); } catch(e){}
@@ -538,9 +542,9 @@ async function renderClip(a, b){
       await new Promise(r => setTimeout(r, 500));
       const hazir = await bekle(() => yt.getPlayerState() === 1 && yt.getCurrentTime() >= a - .04 && yt.getCurrentTime() < a + 3, 20000);
       if (!hazir || rnd.stop){ try { yt.pauseVideo(); } catch(e){} tapMsg('kk-tap-off'); try { NV.recStop(); } catch(e){} return bitir(rnd && rnd.stop ? 'Render durduruldu.' : 'Ses alınamadı: çalar başlamadı.'); }
-      try { NV.tapBegin(); } catch(e){} tapMsg('kk-tap-go');
+      try { NV.tapBegin(); if (NV.tapOrigin) NV.tapOrigin(a); } catch(e){} tapMsg('kk-tap-go');
       const w0 = performance.now();
-      await bekle(() => { const t = ytPos(); durum('1/2 · Ses alınıyor · ' + Math.max(0, Math.ceil(b - t)) + ' sn'); snaps.push([t, spec.slice(0, 64)]); return rnd.stop || t >= b || t < a - 2 || performance.now() - w0 > (b - a) * 1600 + 8000; }, 1e9);
+      await bekle(() => { const t = ytPos(); durum('1/2 · Ses alınıyor · ' + Math.max(0, Math.ceil(b - t)) + ' sn'); if (performance.now() - realAt > 400 && window.KK.motor) synthSpec(t, window.KK.motor); snaps.push([t, spec.slice(0, 64)]); return rnd.stop || t >= b || t < a - 2 || performance.now() - w0 > (b - a) * 1600 + 8000; }, 1e9);
       tapMsg('kk-tap-off'); try { yt.pauseVideo(); } catch(e){}
       if (rnd.stop){ try { NV.recStop(); } catch(e){} return bitir('Render durduruldu.'); }
     }
@@ -562,9 +566,9 @@ async function renderClip(a, b){
   const out = document.createElement('canvas'); out.width = W; out.height = H; const x = out.getContext('2d');
   const zemin = getComputedStyle(document.documentElement).backgroundColor || '#0E0F12';
   // sanal saat: motor (performance.now) ve kare istekleri (requestAnimationFrame) bizim adımımızla ilerler; GSAP elle sürülür
-  const pnow = performance.now.bind(performance), rAF = window.requestAnimationFrame, cAF = window.cancelAnimationFrame;
-  let vt = pnow(), q = [], gt = gsap.ticker.time;
-  performance.now = () => vt; window.requestAnimationFrame = cb => { q.push(cb); return q.length; }; window.cancelAnimationFrame = () => {};
+  const pnow = performance.now.bind(performance);
+  let vt = pnow(), gt = gsap.ticker.time;
+  performance.now = () => vt;
   gsap.ticker.remove(gsap.updateRoot);
   const mo = window.KK.motor;
   emit('MediaPlayback', {state: PB.PLAYBACK_PLAYING}); emit('MediaTimeline', {position: a, duration: ytDur()});
@@ -591,8 +595,8 @@ async function renderClip(a, b){
   } catch(e){ hata = e; }
   // gerçek saate dön (geri gitmesin: render gerçek zamandan hızlıysa aradaki fark eklenir)
   const fark = Math.max(0, vt - pnow()); performance.now = () => pnow() + fark;
-  window.requestAnimationFrame = rAF; window.cancelAnimationFrame = cAF; gsap.ticker.add(gsap.updateRoot);
-  const kalan = q; q = []; kalan.forEach(cb => rAF(cb));
+  gsap.ticker.add(gsap.updateRoot); birak2();
+  setTimeout(timeline, 600);   // çalarla yeniden eşitle
   try { enc.close(); } catch(e){}
   emit('MediaPlayback', {state: PB.PLAYBACK_PAUSED}); timeline();
   if (rnd.stop || hata){ try { NV.recStop(); } catch(e){} return bitir(rnd.stop ? 'Render durduruldu.' : 'Render yarıda kaldı: ' + String(hata && hata.message || hata).slice(0, 80)); }

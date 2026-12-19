@@ -213,7 +213,7 @@ public class MainActivity extends Activity {
         + "node=ctx.createScriptProcessor(4096,2,2);var z=ctx.createGain();z.gain.value=0;src.connect(node);node.connect(z);z.connect(ctx.destination);"
         + "node.onaudioprocess=function(e){if(!on)return;var a=e.inputBuffer.getChannelData(0),b=e.inputBuffer.numberOfChannels>1?e.inputBuffer.getChannelData(1):a,n=a.length,o=new Uint8Array(n*4),i,x,y,s='';"
         + "for(i=0;i<n;i++){x=Math.max(-1,Math.min(1,a[i]))*32767|0;y=Math.max(-1,Math.min(1,b[i]))*32767|0;o[i*4]=x&255;o[i*4+1]=x>>8&255;o[i*4+2]=y&255;o[i*4+3]=y>>8&255;}"
-        + "for(i=0;i<o.length;i+=8192)s+=String.fromCharCode.apply(null,o.subarray(i,i+8192));try{N.tapPcm(btoa(s));}catch(_){}};return 1;}catch(_){return 0;}}"
+        + "for(i=0;i<o.length;i+=8192)s+=String.fromCharCode.apply(null,o.subarray(i,i+8192));try{if(N.tapPcmAt)N.tapPcmAt(btoa(s),v.currentTime-n/ctx.sampleRate);else N.tapPcm(btoa(s));}catch(_){}};return 1;}catch(_){return 0;}}"
         + "window.addEventListener('message',function(e){var d=e.data;if(d==='kk-tap-prep'){var ok=setup();try{if(ctx)ctx.resume();}catch(_){}"
         + "try{parent.postMessage({kkTap:ok},'*');}catch(_){}}else if(d==='kk-tap-go'){on=!!src;}else if(d==='kk-tap-off'){on=false;}});})();";
 
@@ -255,8 +255,21 @@ public class MainActivity extends Activity {
 
     /* çalardan okunan ham ses (44,1 kHz, stereo, 16 bit) kayıt boyunca dosyaya eklenir */
     private OutputStream tapOut; private volatile long tapBytes;
-    private synchronized void tapOpen() { tapClose(); tapBytes = 0; try { pcmFile().delete(); tapOut = new java.io.BufferedOutputStream(new FileOutputStream(pcmFile()), 65536); } catch (Throwable e) { tapOut = null; } }
+    private synchronized void tapOpen() { tapClose(); tapBytes = 0; tapT0 = -1; try { pcmFile().delete(); tapOut = new java.io.BufferedOutputStream(new FileOutputStream(pcmFile()), 65536); } catch (Throwable e) { tapOut = null; } }
     private synchronized void tapWrite(byte[] b) { if (tapOut == null) return; try { tapOut.write(b); tapBytes += b.length; } catch (Throwable ignored) { } }
+    /* zamanlı yazım: her parça şarkıdaki yerine konur; boşluk sessizlikle doldurulur, üst üste binen kısım atlanır
+       (yoğun anlarda parça kaçarsa ses kaymasın ve sonraki ses öne kaymasın) */
+    private volatile double tapT0 = -1;
+    private synchronized void tapWriteAt(byte[] b, double t) {
+        if (tapOut == null) return;
+        if (tapT0 < 0) tapT0 = t;
+        long want = Math.round((t - tapT0) * 44100.0) * 4L, have = tapBytes;
+        try {
+            if (want > have + 4096) { long pad = Math.min(want - have, 44100L * 4 * 3); byte[] z = new byte[8192]; while (pad > 0) { int k = (int) Math.min(z.length, pad); tapOut.write(z, 0, k); tapBytes += k; pad -= k; } }
+            else if (want < have - 4096) { int skip = (int) Math.min(b.length, have - want); skip -= skip % 4; if (skip >= b.length) return; tapOut.write(b, skip, b.length - skip); tapBytes += b.length - skip; return; }
+            tapOut.write(b); tapBytes += b.length;
+        } catch (Throwable ignored) { }
+    }
     private synchronized void tapClose() { try { if (tapOut != null) tapOut.close(); } catch (Throwable ignored) { } tapOut = null; }
 
     static byte[] readAll(InputStream in) throws Exception {
@@ -746,6 +759,12 @@ public class MainActivity extends Activity {
         /* Video kaydı tam şu an başladı: ses bu andan itibaren dosyaya yazılır */
         @JavascriptInterface
         public void tapBegin() { tapOpen(); }
+        /* gömülü çaların çerçevesinden gelir: bir parça ham ses ve şarkıdaki başlangıç anı (sn) */
+        @JavascriptInterface
+        public void tapPcmAt(String b64, double t) { if (tapOut == null || b64 == null || b64.length() > 400000) return; try { tapWriteAt(Base64.decode(b64, Base64.DEFAULT), t); } catch (Throwable ignored) { } }
+        /* sesin videodaki sıfır anı (şarkıda sn): ilk parça bundan sonra gelirse arası sessizlikle doldurulur */
+        @JavascriptInterface
+        public void tapOrigin(double t) { tapT0 = t; }
         /* gömülü çaların çerçevesinden gelir: bir parça ham ses */
         @JavascriptInterface
         public void tapPcm(String b64) { if (tapOut == null || b64 == null || b64.length() > 400000) return; try { tapWrite(Base64.decode(b64, Base64.DEFAULT)); } catch (Throwable ignored) { } }
