@@ -124,13 +124,17 @@
 						"value": "prizma"
 					},
 					{
+						"label": "Blok (MC tarzı: blok harfler, gündüz/gece, kırılan satırlar) · Blocks",
+						"value": "blok"
+					},
+					{
 						"label": "Özel (renkleri aşağıdan seç) · Custom (pick the colours below)",
 						"value": "ozel"
 					}
 				]
 			},
 			"stil": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma' && tema.value != 'blok'",
 				"order": 120,
 				"text": "Animasyon türü · Animation style",
 				"type": "combo",
@@ -163,7 +167,7 @@
 				]
 			},
 			"dizilis": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma' && tema.value != 'blok'",
 				"order": 130,
 				"text": "Kelime dizilişi · Word layout",
 				"type": "combo",
@@ -192,7 +196,7 @@
 				]
 			},
 			"arkaplan": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma' && tema.value != 'blok'",
 				"order": 140,
 				"text": "Arka plan · Background",
 				"type": "combo",
@@ -265,7 +269,7 @@
 				]
 			},
 			"gecis": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma' && tema.value != 'blok'",
 				"order": 150,
 				"text": "Ekran geçişi · Screen transition",
 				"type": "combo",
@@ -354,14 +358,14 @@
 				]
 			},
 			"mekanrenk": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma' && (arkaplan.value == '3d-mekan' || arkaplan.value == 'oto')",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma' && tema.value != 'blok' && (arkaplan.value == '3d-mekan' || arkaplan.value == 'oto')",
 				"order": 146,
 				"text": "Mekânlarda doğal renkler (deniz mavi, çim yeşil…; kapalıyken tek renk tonları) · Natural colours in places (blue sea, green grass…; off = single-colour tones)",
 				"type": "bool",
 				"value": true
 			},
 			"kelimekarma": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma' && tema.value != 'blok'",
 				"order": 210,
 				"text": "Her kelime farklı animasyon · Different animation for every word",
 				"type": "bool",
@@ -380,7 +384,7 @@
 				"value": true
 			},
 			"sahnefx": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma' && tema.value != 'blok'",
 				"order": 240,
 				"text": "Sahne efektleri (renk silme, bölünmüş ekran, final posteri) · Scene effects (colour wipe, split screen, final poster)",
 				"type": "bool",
@@ -405,7 +409,7 @@
 				"condition": "sinema.value == true"
 			},
 			"parcacik": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma' && tema.value != 'blok'",
 				"order": 250,
 				"text": "Parçacıklar · Particles",
 				"type": "bool",
@@ -436,7 +440,7 @@
 				"value": 50
 			},
 			"donus": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma' && tema.value != 'blok'",
 				"order": 330,
 				"text": "90° dönüşler · 90° turns",
 				"type": "slider",
@@ -464,7 +468,7 @@
 				"value": true
 			},
 			"buyukharf": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma' && tema.value != 'blok'",
 				"order": 440,
 				"text": "Büyük harf · Uppercase",
 				"type": "bool",
@@ -566,21 +570,21 @@
 				]
 			},
 			"bozulma": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma' && tema.value != 'blok'",
 				"order": 246,
 				"text": "Ekran bozulmaları (glitch, bas dalgası, kaleydoskop) · Screen distortions (glitch, bass ripple, kaleidoscope)",
 				"type": "bool",
 				"value": true
 			},
 			"derinlik": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma' && tema.value != 'blok'",
 				"order": 247,
 				"text": "Derinlik bulanıklığı ve kelime izi · Depth blur and word trails",
 				"type": "bool",
 				"value": true
 			},
 			"hava": {
-				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma'",
+				"condition": "tema.value != 'film' && tema.value != 'polaroid' && tema.value != 'gazete' && tema.value != 'altyazi' && tema.value != 'kod' && tema.value != 'iz' && tema.value != 'teeth' && tema.value != 'dracula' && tema.value != 'yildiz' && tema.value != 'prizma' && tema.value != 'blok'",
 				"order": 251,
 				"text": "Hava olayları (yağmur, kar, yaprak, kor, toz, konfeti, şimşek) · Weather (rain, snow, leaves, embers, dust, confetti, lightning)",
 				"type": "bool",
