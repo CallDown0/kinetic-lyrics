@@ -5661,15 +5661,11 @@ function drawBlok(T, P, VW, VH, li){
   const prog = clamp(T / dur, 0, 1), d3 = b3dInit();
   if (d3){ b3dDraw(T, VW, VH, BLK.sky, prog, chorus); x.clearRect(0, 0, W, H); }
   else blkBg2d(x, T, W, H, prog, portrait);
-  // sözler: blok harfler
-  const shake = cur && cur.ch && T - cur.t0 < .5 ? Math.round(Math.sin(T * 60) * 1.5) : 0;
-  plan.forEach(p => { if (T >= p.t0 && T < p.tb + 1.2) blkLine(x, p, T, W, H, shake); });
-  // ilerleme çubuğu (şarkının neresindeyiz)
-  const bw = Math.round(W * .5), bx = Math.round((W - bw) / 2), by = H - 6;
-  x.fillStyle = '#1b1b1b'; x.fillRect(bx - 1, by - 1, bw + 2, 4); x.fillStyle = '#3a3a3a'; x.fillRect(bx, by, bw, 2);
-  x.fillStyle = '#7fd34e'; x.fillRect(bx, by, Math.round(bw * prog), 2);
-  // ekrana: pikseller büyütülerek (3D varsa sözler onun üstüne)
-  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(BLK.lr, 0, 0, VW, VH); g.restore(); g.imageSmoothingEnabled = true;
+  // ekrana: 3D yoksa 2D manzara pikselli büyütülür
+  if (!d3){ g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(BLK.lr, 0, 0, VW, VH); g.restore(); g.imageSmoothingEnabled = true; }
+  // sözler: Minecraft /title yazısı gibi, tam çözünürlükte keskin
+  blkTitle(plan, cur, T, VW, VH);
+  blkXP(plan, T, VW, VH, prog);
 }
 function blkBg2d(x, T, W, H, prog, portrait){
   const s0 = BLK.sky, A = s0 < 1 ? BLK_SKY.gun : BLK_SKY.bat, B = s0 < 1 ? BLK_SKY.bat : BLK_SKY.gece, u = s0 < 1 ? s0 : s0 - 1;
@@ -5925,7 +5921,7 @@ function b3Init(){
   if (B3D.ok !== null) return B3D.ok;
   try {
     if (!window.THREE) throw 0;
-    const r = new THREE.WebGLRenderer({antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance'});
+    const r = new THREE.WebGLRenderer({antialias: !APP, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance'});
     r.setPixelRatio(1); r.outputColorSpace = THREE.SRGBColorSpace; B3D.r = r;
     B3D.shadow = !APP; if (B3D.shadow){ r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; }
     const sc = new THREE.Scene(); B3D.sc = sc; B3D.cam = new THREE.PerspectiveCamera(62, 16 / 9, .3, 220);
@@ -6003,7 +5999,7 @@ function b3Init(){
 }
 const b3dInit = b3Init;
 function b3dDraw(T, VW, VH, sky, prog, chorus){
-  const r = B3D.r, w = B3D.w, k = APP ? .4 : .5, rw = Math.max(160, Math.round(VW * k)), rh = Math.max(90, Math.round(VH * k)), Z = w.Z, WL = B3X.WL;
+  const r = B3D.r, w = B3D.w, k = APP ? .7 : 1, rw = Math.max(160, Math.round(VW * k)), rh = Math.max(90, Math.round(VH * k)), Z = w.Z, WL = B3X.WL;
   const cs = r.getSize(new THREE.Vector2()); if (cs.x !== rw || cs.y !== rh){ r.setSize(rw, rh, false); B3D.cam.aspect = rw / rh; B3D.cam.updateProjectionMatrix(); }
   const night = clamp(sky - 1, 0, 1), sunset = 1 - Math.abs(clamp(sky, 0, 2) - 1), day = 1 - night;
   const A = sky < 1 ? BLK_SKY.gun : BLK_SKY.bat, Bc = sky < 1 ? BLK_SKY.bat : BLK_SKY.gece, u = sky < 1 ? sky : sky - 1;
@@ -6066,6 +6062,67 @@ function b3dDraw(T, VW, VH, sky, prog, chorus){
   });
   r.render(B3D.sc, cam);
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(r.domElement, 0, 0, VW, VH); g.restore();
+}
+
+// söz satırı: Minecraft başlık yazısı. Söylenen kelimeler beyaz (nakaratta altın), şu anki sarı ve hafif büyür,
+// henüz gelmeyenler soluk. Altında bir sonraki satır küçük gri alt yazı olarak görünür.
+const BLK_FONT = '"Pixelify Sans", "Courier New", monospace';
+function blkWrap(ws, fs, maxW){
+  g.font = `500 ${fs}px ${BLK_FONT}`; const sp = g.measureText(' ').width, rows = [[]]; let w = 0;
+  ws.forEach((t, i) => { const ww = g.measureText(t).width; if (rows[rows.length - 1].length && w + sp + ww > maxW){ rows.push([]); w = 0; } w += (w ? sp : 0) + ww; rows[rows.length - 1].push({t, i, ww}); });
+  return {rows, sp};
+}
+function blkText(t, x, y, fs, col, a){
+  const o = Math.max(2, Math.round(fs / 11)); g.globalAlpha = a;
+  g.fillStyle = mixHex(col, '#000000', .75); g.fillText(t, x + o, y + o);
+  g.fillStyle = col; g.fillText(t, x, y);
+}
+function blkTitle(plan, cur, T, VW, VH){
+  const portrait = VW < VH, show = plan.filter(p => T >= p.t0 && T < p.tb + .45);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.textBaseline = 'middle'; g.textAlign = 'left';
+  // okunurluk için yazının arkasında yumuşak koyuluk
+  if (show.length){ const cy = VH * .4, gr = g.createRadialGradient(VW / 2, cy, 0, VW / 2, cy, Math.max(VW, VH) * .55);
+    gr.addColorStop(0, 'rgba(0,0,0,.32)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(0, 0, VW, VH); }
+  show.forEach(p => {
+    const lw = lineWords[p.li], ws = lw.map(w => (w.raw || '').trim()); if (!ws.some(Boolean)) return;
+    const inA = clamp((T - p.t0) / .25, 0, 1), outA = clamp(1 - (T - p.tb) / .4, 0, 1), a = inA * outA;
+    const sc = 1 + (1 - inA) * .08, lift = (1 - outA) * VH * .03;
+    let fs = Math.round(portrait ? VW * .1 : Math.min(VH * .1, VW * .068)), L2;
+    for (;;){ L2 = blkWrap(ws, fs, VW * .86); if (L2.rows.length <= 3 || fs < 14) break; fs = Math.round(fs * .88); }
+    const lh = fs * 1.25, y0 = VH * .4 - (L2.rows.length - 1) * lh / 2 - lift;
+    const base = p.ch ? '#ffcc33' : '#ffffff';
+    g.font = `500 ${fs}px ${BLK_FONT}`;
+    L2.rows.forEach((row, r) => {
+      const rw = row.reduce((s2, c) => s2 + c.ww, 0) + L2.sp * (row.length - 1); let x = VW / 2 - rw / 2;
+      row.forEach(c => {
+        const w = lw[c.i], wt = w.t - EARLY, nx = lw[c.i + 1], sung = T >= wt, now = sung && (!nx || T < nx.t - EARLY);
+        const pop = now ? 1 + .14 * Math.max(0, 1 - (T - wt) / .18) : 1, cx = x + c.ww / 2, cy = y0 + r * lh;
+        g.save(); g.translate(VW / 2 + (cx - VW / 2) * sc, VH * .4 + (cy - VH * .4) * sc); g.scale(sc * pop, sc * pop);
+        blkText(c.t, -c.ww / 2, 0, fs, now ? '#ffff55' : base, a * (sung ? 1 : .32));
+        g.restore(); x += c.ww + L2.sp;
+      });
+    });
+    // alt yazı: sıradaki satır
+    if (p === cur){
+      const nx = plan[plan.indexOf(p) + 1];
+      if (nx && nx.t0 - T < 4.5){ const ts = nx && lineWords[nx.li].map(w => (w.raw || '').trim()).join(' '), sfs = Math.round(fs * .42);
+        g.font = `500 ${sfs}px ${BLK_FONT}`; const tw = Math.min(g.measureText(ts).width, VW * .9);
+        blkText(ts, VW / 2 - tw / 2, y0 + (L2.rows.length - 1) * lh + fs * 1.15, sfs, '#c8c8c8', a * .8); }
+    }
+  });
+  g.restore(); g.globalAlpha = 1;
+}
+// Minecraft deneyim çubuğu: şarkının ilerlemesi, üstünde satır numarası (seviye)
+function blkXP(plan, T, VW, VH, prog){
+  const portrait = VW < VH, bw = Math.round(Math.min(VW * (portrait ? .8 : .46), 900)), bh = Math.max(6, Math.round(bw / 72)), bx = Math.round((VW - bw) / 2), by = Math.round(VH - bh - VH * (portrait ? .06 : .05));
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = .95;
+  g.fillStyle = '#000000'; g.fillRect(bx - 2, by - 2, bw + 4, bh + 4); g.fillStyle = '#2c2c2c'; g.fillRect(bx, by, bw, bh);
+  const fw = Math.round(bw * prog); g.fillStyle = '#80ff20'; g.fillRect(bx, by, fw, bh); g.fillStyle = '#c8ff80'; g.fillRect(bx, by, fw, Math.max(1, Math.round(bh / 3)));
+  g.fillStyle = 'rgba(0,0,0,.55)'; for (let k = 1; k < 18; k++) g.fillRect(bx + Math.round(bw * k / 18), by, Math.max(1, Math.round(bh / 5)), bh);
+  const lvl = plan.filter(p => T >= p.t0).length, fs = Math.round(bh * 2.4);
+  g.font = `500 ${fs}px ${BLK_FONT}`; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.lineWidth = Math.max(2, fs / 6); g.strokeStyle = '#000000';
+  g.strokeText(String(lvl), VW / 2, by - bh * .4); g.fillStyle = '#80ff20'; g.fillText(String(lvl), VW / 2, by - bh * .4);
+  g.restore(); g.globalAlpha = 1;
 }
 
 // ===== src/16-tarz-hece.js =====
