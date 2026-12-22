@@ -5585,6 +5585,40 @@ function filmFade(b, T){
   return 1 - filmIO(clamp((T - f0) / Math.max(.35, t1 - f0), 0, 1));
 }
 
+// ===== src/16-tarz-blok-doku.js =====
+/* Blok teması dokuları: Pixel Perfection (XSSheep), VoxeLibre üzerinden — CC BY-SA 4.0
+   https://www.planetminecraft.com/texture_pack/131pixel-perfection/ · https://github.com/VoxeLibre/voxelibre (LEGAL.md)
+   Bu dokular aynı lisansla paylaşılır; ayrıntı: wallpaper/DOKU-LISANS.txt */
+const BLK_TEX = {
+  'mcl_core_grass_block_top': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABK0lEQVR42nVTMY6EMAyci7agiARYlFAg6K+4X90Prr/vUdCzomBLFEBKQXdX7No4gU0TyR6PZxzn4/fn+w/qUG4BAG7xEmubEsP9gfi0TQmjA5vfT0QazDfnhvvjIODgOM0gykCUnToyhijD5ndsfodhZgCoqwKpTQK5m9/R9QOcW6Vr1w/4+mwB4KmgbcrAMwMptwJ0ixcMx1KbhBY0CeVWbKQ2eTubW9cPqKtC5GowADi3ynA559yKcZoPC1re5vfjKV9AlqyxqU1QVwUMs1JuRYkGa7+BvVcTGSJRJszjND+fM7cy/Sv/bvG48cRjdvZ4ldfDNrEkPqlNxK/OxQtm4t3XRUGhUqVX3rwr0H9AS+ZnPw0x3nm3+JNcXvXgN+rieBOvvjDjmPwfzeWuBotvRdkAAAAASUVORK5CYII=',
+  'mcl_core_grass_block_side_overlay': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABDUlEQVR42u2QP0vDQBjGf8kYypHe4hKKkJsyRLK4+wFEEN1cnN3rd6h7O3Zx9AO4uQtS7NDpDkq4pUtaSnE9h3ixoRYRFwdfOHj/PM/zvs8Fw0HfAUgZU1UrfA7srbfxoZQx1XLz2VxuiIQgEqJFBlo4X4cAKk3QxhIJgUoT7LzcIWtjyYus6WljAWoBgLzImE5mDcGLVNWqAW+HLhfIbqcW8OfqctGy4nPZ7TSzSAi0sRwfpbUFbSynlzdB4/PjozwBIDnsAfC2XmPnZb1dxqg0IXDO7Zw3urt1z68G1TsgLzIAppMZKk14fHphfP8QXF9duPOzE3DOffuGg77bN/vygp9EyC/jX+AvCLwDfJab0oFiYiIAAAAASUVORK5CYII=',
+  'default_dirt': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABNElEQVR42nWTTW6EMAyFX6NIKAlZ8CMhZcMcYG7SE/QcPXE3SJUoLAJErKYLsGuC6pVHY8d+/h5vnx/vL5wR1w3eWcjfMmLa4U3BNXHdoGRRTPulOaYd3ll4ZxHTjtBWR75u/LjquwZ1aTCM818jNZuCHwxtxTlt4J2FmpaEaUl4PsKlwZsCMe0YxvkmpS4N54qSaUnwzqLvGl6bJntnecO6NJiWxHK11Nx3DaYlXbaQEqQ8ABjGGXoYZy6UzbdjnjV8VDoirZhjo9w7e0w/ieSH1DlnGX3X8GaSggwlr0yTaAIR+s9YFwqyIN/kdhMhT+VTn4+A0FaMLbc5uZJCEy7vLDNmIwlkEikhDG11YJSaZdBENo+81SlFk2XllygfJQrSvrJWS9vSH4RMFn59/1w+IopfVOPbcct2TGQAAAAASUVORK5CYII=',
+  'default_stone': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABgklEQVR42nWTPW/bMBCGnwYSIoGqBoESJzuDh/y+Ap3zPzN4cJwOshShkElQgod2kI8WbYTT8UjevR/HH2+/f/3jm5UXKsRbo/loewC8deHsqa4r8kIxTo5xcnx9/WWclgtF/kyRPwMwjOcQy/LWkchmt9lg/Qx6OQCwfqbtTwC0QJmp6DHA0/54DMl1B28d3jrKTGF0g9ENr7uXB2oJQNufHjrIJSlU1xXDeA75uq6wfiYpMxX4Wj/jrQt6rAsK0nUuIJDHUrmmCnvhWmY3oS/uQnptkAB03RBV3RqN9XNwoeuGCLoIHGwMnesKbx3v+wMAVfkz0mOcXHgoyJN1wvo5gijw16vtT/irDlujSeTS/njE6IbdZhOKia0i7r2A7/vDokFeqMjbNec1QrFuazTDeF5slPFNVfowcffiSuFhPN9sNLoBfeN3P0xtf8LoJqLTdQPj5G5zID/N6CYSC+DiLqGB0JHPV2ZqEXG4+i3CWT9jdLNMJY7Pwx9SlUboJP4PbDXztUDXoEsAAAAASUVORK5CYII=',
+  'default_sand': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABC0lEQVR42oWTMU/DMBCFH/IFVZFdb3TJP+XH8HeYYKo6VN2yhAnXaVURWTCYS88XB958n/3uPfvh7eX5G7/yrgEAuNZAy1uD/emCeJ7yzDbPUg32Nh8QxoR4TQCAfrgtYACgGshimCVBvpTYroalXQ3zpfMKEg5jKuxK2LsGrjWI1zTnRN4a9B9fGY4Z0rsyyGvJkGl/uiwS13a7p0fU5K0B1ZJldbvNYj0ZbD/ccgbS6uyiLavk9YqWzhPIbZsiHP2Q1mC+mLrdpuic4cMx/tn/3IK27K3B6/vnaoVaVHvvugUNymBJ7tkP9yBDnP6Fw5hAh2OsVrhmOYz3zwUgt1AMxAkc7NqXljX+AM1ShrdBH4fXAAAAAElFTkSuQmCC',
+  'default_snow': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABH0lEQVR42oVTPavDMAy8hGJEhmA8lfz/X/WmviW0ixEZjPCSNyRn5LT03WZs6T4kD49X3jdVzDFimiYAgOYMIqaEUgoAYFMFgO7tDQ58GFOC5tyKqxmCSFdMktaA3eV8aGYA0IrJ6IkAYKxmEBHMMXaFVyuaM6q7CyIIIocCMkzThOe6NiVsZieJBxXfWExZItKY2MSHRgu860L0YGjev/ce2KCaNUb6AtCp8nkEZ0VEMPJgZthUWxallObzCioKIkcGPGyqb0tTz8acEourGWJKRwZXpm8qNGeYGe7LglIKhp/fdfdjiim9ea5fxjlyPT+ttEdMCfdlaekTw+OVd/yD6ydjXt1f8DL9p6GaT6paA7/jc4xtnNeAOTH/rf8AypfN0q84TAoAAAAASUVORK5CYII=',
+  'mcl_core_grass_side_snowed': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABdUlEQVR42oWRTUrDUBSFv5ZQXpOmDcVGLQGlA8E9uAHBHTh3KS7CieAWdANOXEQHYiFY0oaSND+GTuogvY/XNuId5Z577znnnbSms+9tVVUopQDwhkMAktUKgI5SbKoKAHNPqg3Q97w9sCxLDssbDjkbj+koRbUjBGh9Rast/5Rt20eu1kkCgCVLpk1xZdu2dtPkShNsDEt9z2OdJFpVlETZxPqehyXHMtzsgirLkjCKCU5PONyRIMMorkOUxiw5Mt2FUUwYxXSUYpHmdYgvr+9bgMnFuV4U1Y5ShFHM52zOx/MjAFd3DwBM357Ifgpa97c3WwC36wCQ/RSYvdSgV/dpXug+zQsst+vooRAcYlJpXhzhbVE02U2sicR00Q5GPuFyodmvJ5cI1qQ+6Dl7Apa8d9BzcF2bLCt1Bmle/JlJuFwQjHwsURr0HH1sBmcSi/Vg5OunWG63tmQGZJICZFmJ69qNYVqiYg6CkX+0GM6X+tv8E7+rf9QOFK+kNwAAAABJRU5ErkJggg==',
+  'default_tree': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABfklEQVR42n2TwUrDQBiEP0M9GNuGRIoYqClFsAE9BFH7AKKee/IBfEgPvoBeevDQCgoJLZFS0zRtjYUe9FB2uzHB/7bJ/DOZ2cnW3fX5D8AkSQHwXAeAbi/Acx32q9s890OquzsA+GGEZegAvA8/KQFctGwAHp7eiJMFgASNZismSSoJVDGzoqOJQ38QS8Ds65uiadVNABr2Hg17DwDt77IfRrlFy9AxjTKj2WqtbJQxjTLxPF0TiAeCvdNuAhCEY4JwzH+jAcTJQnpv1U2G06X0KchUjDgD6xD9MJKeVDtiWZ14nmaISiLtIu/D6VL69sOIeJ7mQtbUa1TzsAxdLst3FR3vuI5j13Ds2oYA4PbyKONN9So6IGyquFwP/DCSyXd7QWHyqkiuB0LFsWuy1gD3Nye06mYuK01tGMDV6QGddlOqiIXhdJlpavd1sLlG9QseXz6kkqqmBjpJUsyKnm2iOoLQcx0sQ8/9G57rSHtaUfKC8OywkimTwKkV/wUO4smD+WvzXAAAAABJRU5ErkJggg==',
+  'default_tree_top': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAACAUlEQVR42pWTQW8SURSFP4ZSmBnCCPJ0oMZ0BE2oyURd1LiwuzGuu/Rf+A/6a7o2bll20zQuGmICMZCaFBjiFOojnakFjS7wPQddeZPZ3DfnvHPueTfz6vnjn/yuimORrplM/umlzwA2ALbrt/VB0crTrDl8WywZThMC36U7mlPYzNEPJVfJDQAl2+TzeLoiUMDAdwEQjk0kYwqbOQCG04Q3Lxt4wuQsugbgdPAFAEMRpMGHRwO6ozn9UGplkYwRjo0nTNKWjYpjUbTydEdzAA6PBgS+S2urBKBvPIuuiWQMgCdMnjTurCtobZVodyZroGbNoR9KAt9lt1nV/XQZ6kfh2AS+q0GABisLaRJlZeNvRk+YeMKkO5ozjr7SHVns7dS0fKWwH0pmMlkReMIkkjHtzoRmzQGgd37JTCac9MY6DWUR4GN/DEC2Xi0fHHdDrpYZAt+lbOd4VL9FvPhOwSzQul/hoVvkw2BK4LsYRpbXT+/hP6jyaSxXKbzdf0bgu9pfJGP2dmp6uCpmpSCSsU7NSE9dDUlFpuyo96HsCsfWtgw17fSkd5tVhGPrfrsz4aR/oVVEMtYvMVuvlg+swiZkDEQpT3Kz1J9hZHl/PGD/xTZle3Vj426RdmfCYvmD8GL+J8be+SXDabIm2xMm72SiLSpFaqEAMul1/p+VVuv8Cyuh9Avr7V4wAAAAAElFTkSuQmCC',
+  'default_leaves': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABuklEQVR42m2TMasaQRSFvxmsBkFcVFhEeGKXxuYh5B+8Lrx/8EgpCa+y2zKd/db5B/6LV4hNCrdKXImIJC4rC8tg5aRI7jD78qZa9p575txzz6jF549uPOoBMD9atbq/c4+bveLfSYfGyff8aBXAF3NzUbfN/GhVa6mNSsEBLG7WAazu79w221HVV8A0mkNCAMXzJ8JmUQOQHwoAltoowUhdai0BS6G81ETdNgDnsgJg9fDO3/qyzhiPeoxHPfJDgRbJAkisVuWl9ipm0wmn028AttnOq5FLtTTH8QBpTKxW+aGgH3U80TbbkVitxA/BtppF7U3KD9ablw6Ni7ptFnXhxJPEaoW16MfNXn3/+Yun4uRCh89l1ZAbyg5xenGzrh91+PDwnnDf/ajjNzM/WiWuv86HDtcUxwPW3340VpoOjXsqTk428vroUKYk8FxWhA2ibqmNKi81cTwgjgd/CdKhcenQ+Ph+7cWeUMDh/8Rq9bLOfPj0W5mfTSfMphMSq9U22zXmFpyQtMJ5ZHbJv39Ym/1/m8gPBUttlA5DIfOH0sPb5UGFxuvFzbqqvnpGgKq+eolvPemQ6A8gH/3Uo8cxyAAAAABJRU5ErkJggg==',
+  'mcl_core_log_birch': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABsklEQVR42nWTMWtiQRSFv4hdILCESOQhqIWCxWuCkG3yCgsJgqTYzgWR/I/Uu0kf2GJJArvNskVIk58QYXjNFA98hQoiiiKCYJ0U5t7MM8mtZu7M3HPPPWd2fl1dPAOcNs8A2N3bZ71a6FpivVrw88clAJ12i9AYANIAR9Uqbjw+3GOjmCA4oVZvaMEgOGE5nybupr8cHCYS69UCG8UAFPM5ze/u7W/2Ts5GMenlfKrJ7lOXWr1Bp90CIJP1ElRkP5uM2QDHGwqSFES5KB1JEZlPfzjS8xRAaAyZrJd4KA9mkzGPD/f8//M70Y3MIsVWCKJEfzjCRjE2ihn0LOvVgmI+p3NSFWaTMaEx2Cim025ReG23mM9RzG9mUij7CuBXStgofuvA5XVz91fXhbKfoNd96uqZXym9ySgSuZ4Qvq65XGmVwkeSuTNxc5mspzIu51NS284a9CyDnuWj2B6wjV59EBrDadNL8A+CEbV6Q9Fnk7GeidHeqZDJeviVEgDHX48TaPLYr5ToD0fqAx1iaAxHVfj2/VxbHfQshbL/DlV+IsDOv9vrZ9fC0vJnX1roSJEX3RjKFB2I0RQAAAAASUVORK5CYII=',
+  'mcl_core_log_birch_top': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABrklEQVR42m2Tv4vUQBTHPx4pthDkGMxmCHsswWq30atW18r6wEau2tb/7CrRSv+AAw1uIauyJNWxHFnCbLIMQbDYTovce8l6viaTmfm+9/2RPPh2/fHP5naLVDIe6bq/P3s+03XtSj0LAN5dXWEfnwLwGUgiA8CnLz+YPBmRRIYPP5dt053H7RsALheLtoGABQhgzYDTRw+ZT+NubxjqvXR9QzIetQ364PPJGa6qkcbOH+iq5nxyxiovdOhJaLsJfbAANzuvjJw/4Kq2CUBo446BgNOsJImMXtrsvILlCbUyPhH6rqqxw5AkMq1RVY01A/rVlyPMguXXJf8rnbhveH/dqGaAdN1onEFHs/NiPo1Js5J03dD8+s3b1zNNYJUXvHn1TL0KAPKbLW7fThFt/UhFt75XNc4feGFjgmQ84uLlU6wZkGblnbbWB5mUZiVg7nmiMYoh82lMErUX59NYafaZSDpHHvSri+p+SdR2GJJm34lvtwS1K1tn7/K3ZnA0ZZUXR2DnDzhf6HkAqIGi3/lCmWx2niQyrPJCpQpGG1wuFvor9z9t0fnvnuwD/AXIHOVnZ+qzLAAAAABJRU5ErkJggg==',
+  'default_wood': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABIklEQVR42oVTPU/DMBB9VEdqx1ioUlARsDB0YaArEj+Bf8Gv7czAVnUpECmRIgROQqiAoZzlr8BN8Tv77t57l4P7u9tv/MaxkvgrXk0XYbRczFE1gwW0mtjvN/MF0/UYa6CkAAHAySzzEv2ws8W0yr2C0QSrxycPMP1Hcnwlpkmcbq7Oo+48upICWk0gMhrVhVz+YZiuh1a5V9TlDwCUAt0zdxfZXhMuxO9oXdbeo/c21uAon0Y5xqjQyrscnv/L0XIxT15mK8Mo6xZKCms9Vc1g+bAGri4cp0XunVl8ethsk9yZI/sfasU4XV9eWPC5bnBWzLx13jtAozSJF4Z3nb0v6zay1N0PK2LKe+bsduZlCovR+qUa/QfC/ZeHPpXuc4cf1leD6IenrOMAAAAASUVORK5CYII=',
+  'default_cobble': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABvElEQVR42mWTX4sTMRTFf5Z5SBraIQzs0nbAUvq2DAi+CPqpBN/8eAq+CEJREIZSod3SYdIwymzytj64uU67eQo398855568+Pjh/WO93VHYHKUUADFGuQMcjicWs1u01gBoY9hsvrNeLcnq7Y7F7FYSAQqbS3GMkesT+p7C5tTbHdkweb1ayt17j/Mdhc0l7r2Xd2stSilGSikOx9OzSc53kphgz8vyIgYwSrAFXghoY6iqO6GijXnWOIQA8J9CekhTxsZcTAI4ty0AX79tyKeTfw2GCdtfe+ZlydgYXNMI78Td+Y7u9x9WL0vmZUnoe0bOd1hrWa+W5NMJ57aV4hACzney0sLm5NOJFANkVXV3sQXvPTFGoZSOUooYI4XNObeteCIb7lYbg/cea61ocb/fi7FSE601IQRijIxC3wuc0PcopS5UT0L++FlzOJ4EmdYa57tLEYeuTA2TeO/evpHY0FDZtcKp+9CR69WSsTE8PNEMIYjts6GA2hg+ff5C+lxDN7qmobi54eEJVcofJbG0MYS+5/WrShw4/CcArmm43+85HE+iU5Z4Jpddr24xU9TbnUy11uJ8J/r8BTJZ8tIMfgC2AAAAAElFTkSuQmCC',
+  'default_glass': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAgElEQVR42q2Suw3AIAxEz0yQFWhSZZfMyi5UNF6BDZyKyCC+IVdazyd/jpijoCNrDwKAJjcy6Ik5iimLIjI0bDKrzc4HeVeYWaXK7NwAAMxOs/NBtgy2J/jHICXtNy0HSb/xSwqNNiIiGgVJM9kbZ25RY0ivkADnQzbmfZ1U1pIeJodfLqKldMoAAAAASUVORK5CYII=',
+  'default_gravel': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAACTUlEQVR42l2TTUsbURiFn0SrFWfG6k28pDOJgg3YSGKM0BbaQqFGa1f+gu668k/4S4rgtutSqN21iy4SQikiBONHZhhvPlodI0ax2EWYq+nsLpz3vOc950xkbbV4YzsJpJSUSxWEELTbbQBsJ0E2N0dDtSiXKhQW8wAopQCQUjJoOwkAyqUK4RcCAT5/2tZkAJMypkmq1T2iUkqklBpUWMijlNJAIYTeBtBQLSZlDM/1ef7iKYMhm+0kKC6v4B3VCYIOW1sfiYsHCCEQQnB4UOf+yFCf2oZqMTA2OrphWSZB0GHMMAEIzk75e32N7SSwnYdcXnbJZbPEY3GarSbp9CM65+cIMdFTAHAWnPFl+6s+JbxZKUUQdLBTSbyjOlJKJmXs1oMwgTdvlzAtUw9KKfFcX5NvfthkZ3dHSwewLONWQUO1SKdnUEqRmc0A0Gyf9KWilKJcqmBaJun0DABRz/X7IuxeXGGnkgDk5x/3xSel1O/cfB4xLoisv39347k+pmUydK/nclik/8t0t0BiXGCnkgyGPVBK6aynppN9zQsjDf26e0o03BQEHarVPV2gu9LDPnQvrjg8qGtzLcsgsrZavCks9trnuT7N9oneFgJDJeG/MjWd1KZGbSeBUopsbo7CYl4Pdy+uEELQbJ/0qSos9Mwrlyp4rk+0uLyC5/o6W9tJkJnNUFjobV1ZfsX3bz/0AICdSmJaJsWl1wy8fPZko1bb5+evXUxjBIC92j6ObfPn9DeGYSDEBNGBCLV9l+Njn2ZTMTw8RDwW5x8iWAX75aEfLwAAAABJRU5ErkJggg==',
+  'mcl_flowers_poppy': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABHklEQVR42mP8//8/AyWAiYFCQLEBLLgk5lsY/2dgYGD48PUXQ+Hly4y41DFiCwOY5gOPPzMwMDAwOMjyMjAwMDAknjjLSJQXPnz9xfDwzRcGflYmOJ8kF6C75OGbLwwNd25i98b////xYk0Xpf8w9jxzo//zzI3+I8vjjQXTUIP/QkqSKF478PgzQ4OK+n+8YTDfwvh/v67u/9OrL6A4e7bENwZFTkYGeREe3NE438L4/4HHn+EByMDAwKDlqvz/2u67jEJKkgwNu48w4o2FD19/MShyMjLsUf0NF7u2+y6jaajBf5IC0TrN+v////8ZTEL0/6MHJsFA1HJVhtv29cNnrOJ4A/Ha7ruMP999gRjw/jOKONGZCdlmdIOQAQDkKrruLaJR+wAAAABJRU5ErkJggg==',
+  'flowers_dandelion_yellow': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA8UlEQVR42mP8//8/AyWAiYFCMNwNeHYk/v/RCY54Q5kFmyBME6+kIMPLJ5/wuoARPRqfHYn/z8DAwHBiwxWGmosfGK7tvsvIwMDAcGll0H8RaV4GKZuFjHi98ObpZ4b7Zx4x1Fz8gCL++fl7FNfBwf///3FikxD9/9Zp1v/////PoOmi9H9tsdH/I/0O/5HVMBJKiTbpNv9/vvvC8PXDZ7h3CAYiMvj57gvD6dUXGImORpt0m/826TZwZ3398BmrOE4Djsw8wsjAwMBgGmoAVwxjw+SICkRNF6X/////Z5AzFv1vEqL/H5c6opIyzBvYAABwjKmMLtd61AAAAABJRU5ErkJggg==',
+  'mcl_flowers_tallgrass': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABfUlEQVR42qWSz0pCQRTGfyMtJC6lU0sTpV6nZfQALkKENmFWrtNU2gQXVz6AuPQRXGfUopWByF0lHO+VS7ibFjEXb5oEzuqcYc4335+jjDFscxJseXb+8+j65jGqmw9XUV29uP4fg+bDFfmDT5M/+DQbGfR7rgHwxhOK5Yay9+1WxWRyWbzxZLMH9kEml6XdqpjlYQCZhZsBiuWGent5B0DrFPd3JaN1CoC3l3eqNVf9CdBuVUy/55pqzVWDwRCAIFwA8DWfrx1em0K/55p9Jxn1In5EfVnO6VlJxRgUyw1lPdBpB4D80SGZXJYgXNBuVWJy1nogs5Cv+Tzq7W/7ThI77I0nMTmJ3/p/u70cnYgfi3fFg26nbs4Lt+r+rmQsVZ12IknFckN1O3Wzu7dngVViHfWT4wwifpSC1ilEfLqdugEYDIYRkwRAteaq0Yf3s/eXhZV1HX14yCxExOf5dUTzqaNWJAThAhGfqQRYsKkE2EiDcIFOO0wliIF/A+Q6wgstpb43AAAAAElFTkSuQmCC',
+  'mcl_core_planks_big_oak': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA40lEQVR42pVTPQ+CMBA9kluOMyQQwEFjnJ1djT/AX+C/N0YHkWBihI446DVHKYhvansfvff6GhwP+xYcMBMAAIQhwRCaxkBdG0BmmpToNpc1SpJAJ2vUxgAT9eJYlJXdPJ4vGIOOx9Hs0yBPE3uYp4l3Aj12UVaga1AKRAtXD6GnG+s1Xm53+BeaCgoXJhotsiIaR8T1auF9OoFQyr7nrkfwdL52JnBvGAMTATJRzxxDnvDFJosYRzM7XUfE5TzriDTF2uID+xdc7r6391Gxf2HIJLrAN1XTGAh2203r4/vLQII3AMx70zobqQYAAAAASUVORK5CYII=',
+  'default_torch_on_floor': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAtklEQVR42mNgGAW0A56env9hbFNT0/+41DHh0vzmzRuGP2cq/1zMU/8jIiKC0xAWbIJv3rxhePfuHcPVResYDmx8zvBGjI/h3bt3WF3AiMtppqam/0VEROCG3b17l5HkcDA1Nf2vrKz8H58aJnySRrL8DOqSfAxkGeDp6fn/0XdWhtc/WRjwuQKvC2D+FxISIi8tpAe5/A90MMUbBiz4JAX52Bi+fWdnIDsQf/76y/Dl+0+8BgAAm6tDtBAd1oAAAAAASUVORK5CYII=',
+  'mcl_core_water_source_animation': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAEACAYAAAC6UvZOAAAEGElEQVR42u1bQY7kMAhko0g++Maz50f7Kd9yyG0PKzKYBhvobk1nEksrraaTGGMoiorz5+vr6y8AQCkFaOz7DgAAiAgAAK014AMRj78toAxEPG62Bv2+yNkjAxFhlTfv+/6wBD5KKbBtGwAA1Fr/W0A31Vq7i1trsG3b0MKFZpNr02YupXQWbtv27URuGiIes/IJtP8vlsflxXJ5NFYyhW7Y9326hXypq5xtdDF3JgXSam1TKeUwm0ciObJbAg9Z/mOt9SGMpbVLa+24SK69tabGAG2pmQt81Fq7ByMi1Fq/t1E6RRuWhS4L5IPkRIvm/VlYP8SBdJQnkIZL0Ey1rFg0POBDLouWSok3xYNpOs/ywO0DMk2mdxoPpF8sPFg4Huz77vI+D/M0HtBkJ8cDRJyn8wgPWmu+dP7FeJAq7yEfaOU9hAeu8h7BAzWdLe9aofvgA8IDi2Ck8cCztI5kefDADCQ5PHjQMdURLs7wYOWZRhyY8yUrJjofjPBgZt2axYMhW7e8H8KDp+j+W/Hg5XR/9aayZO9kyRQPpuXdkzi0XhfBsPBgCCgc696CB9PC4sEDWamHDYeFB5qlq8w0foPleTceWASD/+5qOKTz1IbDW95VPNDSOYQHHjRO4QGPCZmFbjyQ25cu79Z2LhlOEMaDaXmf4cGQ7tOMdLOXmXSgKjMuLECM8KC1FhcgRlEZbji0HeF4sPKnc5GN44HlUDceuASIER6MGo4Q3dcelKb7U0C5Et23HBSi+xIPQu1/Fg+6bcwKEKYgKa1J4cEJBcmMAPEZeKCqeR45UBWmEbHzMjnR4geIeCa679YT03gwMj2FB6Hy7n1BoaVzWoAw274rC5IaHrgFSYtUugSImbrvKizZ9h8RYY3SfXKe+zXRBeh+SJhO48GovLsFCEvlCwuSqg9Gb3ZSgqTWAp9AkPQIEBoeqP2Ct288liD5gWzEhu8bZ0Hkajg8dJ8DCv3rjg+M6mAKD05G973gYdL9kbmyIVfL+wwPhuU9IkiqPriYIOkmGBaMaXxq4S095z7u8wejIHILEF48SB0n4njgIhg33fe/b3RTnGl59+rHVjqHBUkTUG5B8glBkpdrT8MRxoOXHC/UKG7oeKEVVF1h+Xy6z697Pd0/Lx601nIChOqDtwiSHgHiFwiS93Hjm+6bFtAsbrrPt1KaOKX7MzzQnBo68CzxIKUjuQRJDih0YVqQ9PYKHyZI8uPGIUFSwwPtISc6bsx9kqb7vP35fLo/fXX+FB687AOIafvvxYOXHnju8GD0NVUaD7wkwy1I8hfaKQFCtkSHIHkfN77p/v1B1Is+iLoFyTMdN04fL+RVKfSGYwSkU7rPfXIVuv+WDyBCgfSzH0SdR5C08OCp8wdHbbz4ceOr0X1t/APs1WfvSwY1GAAAAABJRU5ErkJggg==',
+  'mobs_mc_cow': 'data:image/png;base64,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',
+  'mobs_mc_chicken': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAYAAACinX6EAAAEGklEQVR42u1YT2gcVRz+3iKSS7pinR3SdFmXqcOmBFrE1IMeltAeIlovCrYo3mrxUMhNS0vVQ0vxUPCWQ0U96FLiwUjZi64ri4IG1hxKsox5TSdrus4MLp1NwYDg82B+r+9tdidJSWcD2R8s82Z/8+d93/t+f94wKFb97CORtGwAQMgdpJ5+hh3Mn0KUiZtnhHdrCQBgjmax8M0vmn9lLWAnvrgb+Yw/r54Q/977gw1dnkfcllBPkpYNI52Dkc6BiNjMTl+6AXM0C3M0i9OXbuBJKyV96jgKvDmaReKJgwI9sMeinPvt5zadOABg7DUAwJcfPvA3uY8m9zE8YIj5M0ZXJZBqRl59vhf4wXiloDFvpHMAgKBe0y4MuQM1PAZ+/lqucpP7G8bt1o2Au++PQJX+wjtHxcjUHIstBELuyJMLk2cR1GsI6jVcmDyrgfdcjpA7cpz9YJqtrAXM+/Zv/DM/iMUf1/Drp8u4/dVttrIWbPh1m8Djhwe0862EzY6HAK3u1HRZOqamywjqNRBBZsaC53I5JnODAACwdP8+AODc6iq+w+CWJ/DUW79BvKmHRKwEeC7XAHWyduCey1EZywuAIZ81NAI+GR4W+B6wWi328urqtifk3VqC+VKMBBAokrca53JV1lefiFCNFLBT1hMFEMi52SowW5XOo2PPaqAbfggAGEolMfbe66x5/jrQagEArB2a0F/NWbY/ziogxIMi8PEbx+T4+MQrgnoDVRGH8idlhTDSOQT1Gox0DoOZI+zmvn3aw7caAuocGucPI86GqGsfkLRsGRZkh/IntargoAgzY8nS+TAx324HrixAXI4xBBjrXKGOTzgS8GJ5BknLlkfP5Xjh7UkAwE+fX0OyXsNg5sjDy5Ax9MoSUQpYLM9oaqBwMDOW7Bc2qyC73bqGgFMqwh6f0EhwSkUJ2CkVJRkhd4AXt/diXikIp1TE0vIye/f6D7uPgIYfolEoYCiVBID/KwSAhl+V/1FP0PBD3Pn91LZfTlWlpwrglYJQE53a+Kimgm6XvT1uI+SO4JWCrA6knG5bakqc3XKCWhkeaQ6giVB8t4Nv+OGGlaJr6B56hpHOyapBvqgd5W6whPodgORMgFXg6n8NP4Tncu27gXqkPmGr3xR6SoC67TUzlib1bjaUSmphQJsmelbInUiJdwqrnuUA6uYWyzNS2lETI5/ncmC9L1Clr47Xj6J1Z052jCrh9vgEbEC0Ll7T/Ov3sVi3w536/ajMTX5abSKiPQzUZ1NipHZaTZaqv1MSfuQhQF2fCnyzMd2jfjdQ9wnUNVLPQDmBgNJRbbnjBK8lwU7ljcB2UgNdqyY6FVC7YkLuwCkVJUAVsOdyzM1WZRJGr3aDe9ES2OPWJ6BPQJ+APgF9AvoE7GH7D0JkO6HSX9BsAAAAAElFTkSuQmCC',
+  'mobs_mc_pig': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAYAAACinX6EAAAEnUlEQVR42t1Zz2sbRxT+FIRYr9crWUTsIhtKMMEUGkoxubX/RUh6dSg99JhjSk6hkEMJOTeB9hSKb7n0H0h6CEaY0oJx0xICtthBoB/r9Wqji3qQ3mRmdmZ/2Map/MBgz4/ded97873vrSvIsaOdZ1MAsFq+NJ70AgBA/5Bl7r9x7/sK/sdWLbLIavmoufXUOIEAAKOTRJqrL1tYBLtS1HnHa8Px2qjZDgCg5tZ5VqjOm8YWEgDVaisuB+EyWGEAJschLqNVyyy+jCDkAiASnQRGOOJz9WVrYUmwUAYkvQBJL5BKoQrMojisWuVo59lUdIzK3SQcyeSnlEHTvDie9ALEw9m1sRuutJ7Gr397r6LqDppLorFckZwl/ix3Y7OQgytbX2XqkKrO+RTzz8cdrw0AiFgXNbeeAoHW0rjV8hEPQyTROOWM6JA266KxtpSa9kzCkfRuky/aK9Dd+wPNdY9vDDq7sBsurJYvpX9fiS45mfQC9N/8DX/rJueG/iFD+4vPSwslin6WxcMQriYbVRAKl8HRScJTyvHaUrSslo+79x9xcAjZu/cfyZwQjXmGuBubksNlhJJ6VUxrRKcBoHn9UyS9YHb+eXCKAFFVUYxYF6OTBE1h0fOnT3iU6QDPnz5JORSxbuEXZ0W3TJYkvQDuxib+2vmVX494GMISqlQuAJ63iv1Xr+F5q8Yq8Pbg3YcBNsA1TYMUdHZn02xgfFaR6MbDEJazlEmC4jUMOrv47PbXAIB/fnuRWb5TACS9AHbDhTc/uIh83kPE+fqyxfd73irshjvjj2hs1Ak6YlRBKHJFkmiM33/+hT+X+KwQAP1Dhua6x0HQppnmoP1DJh3QcpZSERJb5aI6IR6GsBtuJheopbW57sHSlNsihJqqkX8+/mFK0aJIirZ2+5vUnjc/PZ6Kf1MmkH354CHfc9x5OdWpSdH5MkCZWnbiIVMW0/WtZrEzYwN+NXRgkPP+1k1JI6CzmxI4klawHUziiB+YDmkSS7r0NzlPzxa1gAoCrZ+Eo/xu0G64uLb5SWZkbt3ZRsS6iFgXt+5sZ7fTQitNdVslU9MV1KW06AyAGbD0zcJ24PhruHpjS/px/DW+JpUBnrcqkSG9NIvZf/xuG+G/B/z3Qt8V5gcQVaMaKZF7kmicIkUCjoBUAc49g1tH5dXDB1ORoNSXiIeg60HrRyeJdL+L2Pv9vQ8cME9V9b6aCFglWQJA57yUCSuutq2fxBGq9WULlrNkTHEap0OJ9fm0tb6oFjgPU52nMQKhKqon0v9qrRedNzUkx52XeV1ZaTVo0glnNfHDTlV8URKN0RRSi5oaUwqeV5Qu2qQMUCMqOqVTYyoxLaKJGXCFsQHv1ymybw/eIR6GYGwwk7TzeaoOjA1SYufUhzlD45Rqh+ekWoYXqmVZ/NyiIIiVs4IgKUCB/SnaOiI89f8FLsKKyuE8oWWqAh8dgLxUzSLXPHBUbZH3Kf+jAKDKYVWvc6GT8c3QxCNlMmASjnDh9//9/t5UjZKpa8tqhlQ5rCrCKDiC469lKsEoOLp4AMR2WG2JT9sO6/57LWWF5gsxzf8HcVm9d6QDZWQAAAAASUVORK5CYII=',
+  'mobs_mc_sheep': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAYAAACinX6EAAAEq0lEQVR42uVYz2sbRxh9MjoVoxVrrbQIIVtERNQYhzZOaWkbeqr7Izn02GPpqfRg2lP/A59CTqGn0EshtIemEJzWxSWFtLQkTktFabBQsGzEstLKwmMWHaMe5G/87Uj7Q1r3h9wBodHs7GrfN2/e975JIKRtb97uA4BhGgAAx3YAAK1mY+T8t9//KIEpajNRJhF4tQ8AVvsAVvsA09pmooCf1TT54UHgwKc1CJEYoGcM6JkBaArCWWkz+J+3ZJRJ+0/qZ27lIzOAVN8VQn5oLJ+dk/N4/8wxwLGdoTQ47cCpJbY3b/cJHNHcFcIDtlQpe27a3al7ssGo+yh7kHh2Ow5cITB/4ZWEn98wTAPf3f3WM/76W2/I56kLwfsrq+9M5D+SPK8/+PJz2V9cvQoA+OzTG+geHnmzQjqF9z74EADw5+adoXsIvNqCdET1F35b0Y+ZsTSA5/j9jsD96mM54V7NQqlgej73apa8fr/6GPsdAfU5xIZux0G343jG/AA6tjOkK6rzVFnp2I6vKx1bAxZXr+Lp9kMUM5r8o7Url7FnWZjP5wEAe5aFtSuX5Z+/uvwsns6ZWFy5NPTw3Z26fLlcYSFwtVrNBnKFBeQKC3L+KMvdajZQqpShZwz88v2WnDdxAFRqLa1c8kS9UKkAAN48jvg3AAqVinxh48KLEpiqHb/9+sjjFJ97/mLoCwWtJl376tYXkiFxVh8Akq1mQ4Lxe5FqrY49a0B74fZkUOg+HsQoAEY11UrzuXSNtoeaeeLY8H+8cqPqkkCO+/IEPir1w7JDEv9iIxA8CK22d0vmskao5+BZhwvtqMwRGoCNm9f7/PfdOxsyDerpFG58vRWLNZTPOc3z2TlY7YMh8BSQXNbwgKfAqaKqZwzs7tTleJQUmQxamVazge7hEUoFc6DqTftUVp4HIeoWUHVANUSuENKgjWLDf6oaJPCTpDC6h57B3WipUoZhnpTuE9cCXIH1dEp6AOH2Ti0IKv2jCiD3FQScVlrPDJjw6KefIzvExMbN633VdIT9jnMGuPf7j30A+GP7YagABgnh0rHxonpj/0l9iGGGafjWHpIB9CDHdqRbU4++6IFLituLorJhVB5HB/LZuaFtQyU6ABTPlaXtjlwLkAePejDq2I70/HELEb4NouZ/lYX0/sVzJxUr70fWAA5GVU+VCTzVxBHBOFmAV4KG6d0CqjYEMuDa+joA4JO1j+HYTuA3zb22vi7HJk2DcbOAmutnNU2uPN8WoSL47msv9CnPC7eH7uER9HRqUMoe97XZZzw+gF+/9cODiURQLWP9jBCJoGqEOAP5OYN6KBMqggQGgAS6fL4siyAa48D5WNz9z+mdyxq+QbDaBx4dULfsrKZJI3Tx5ZeibwECQ7keAIoZDcXMSVTpGp/L50+iAbz2H0cE6T5VuAmsYRpjZYIZ4fY8YPjq8v58Pn8qRmhU6RwkhOQBaA5njprB+LkEP70O3AIqnYXbk0dcwu0NBUS4PcmOai2+I1TBc9MTtA1Oy48k6ZiLWLB8vszoX5YHIfRN+nDS3xrrDyc9vf27WnK3aUNPp1Ct1dE9PAL9JpXnNYDf9WlufwFPJrgmnoxuoQAAAABJRU5ErkJggg==',
+  'mobs_mc_sheep_fur': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAYAAACinX6EAAAD1UlEQVR42u1ZMWvbQBT+HDQaBLZPMsYEmxi8ZImTQPYECu3U39Chc/aO3TO0S6GdS5d2akhLu3Uo2EkoeKjBwW4wxvLFAYF3d0je5fksqSfbdeK0b8lJOsn33r3ve9+7JBBitU8fRiIrAABJ2wYAtBpNeJ124PxHT/YTWEKzwh6IrMDqWgkAcHkh1T2v00a3P4DXv7rnOgI5J41lNctkUiojVBC48wDGxstoK1EPyen7bH/MAArC0Pf/rQDIngy8R3i/LxyQ4GwvexLFcgmtRjPyJZrD3+NjIkzZk9h68DixFBmQtO2JxZ+eHI/t9EZlUzlK7wRBg8+58xAIWiwFI4jtSRPoDsueVBqB/rr5gvFCKBN5NlGA+cbwoNPcWTJthadtsVzC0PcjCY+eF8ulQK7o9gfo9gdT7QYFlweZxuR81NypAkA7R47Va1XllOvcZAeNZU+iXquq+V6nreZzx6cNAjfiIsqIoe/j+9cvSpuEqdJYEKCP8J30Om24+QI2KpsTL0TNn8VEVoxlHsGQ35M9iW5/gIfXCrXbH2Do+zNxjnXXNLzXaSuHgjgl56Tx+sVLAEDOSY9xxl+Twouwz4dHSk/ohKrDKeek4eYL8DpteJ02Tk+Op9cBi3b0149vI91Jvb/g3BMkuNx8YUKD6GRsWh1uJQMI3zu7exj6PrqHRwCAZwevAhf7fP/pCADWt7aRtG20Gk1VDqka6SIsadtGFWIiAB/fHIz0e5SCOSc9t76fL9xESvM5/F0e1DBhFjsDiNF1/M2jtFE5IwiYfNN1xJW+uOYJDoGh7yNp20hlbq7pHOP8rHn3SJALGJEVcDXJHWUkxXlqk+P6901beSusFPHU4xCYx+7rCi4uBPT2nA5sUhkxNjaBgxWE+agf1+fH5QR+vqgHO1Qb9K/acC7COA+Qw7oRFCKlMOHdzRfG1Jx+rTc3Qc/jZACx9c7unvHR2s7u3pjoITnOv0m4v7yQRjCwuGMiKyCyAvVaVdVREhw8UFytzaMKmBAhzdHLG4054VE2GJEgFxQkKnhAKAhB17NWAQBGKo6E0fu371R/wjeAYz8IbkYkGNbQ0H2uz9e3tkOPzeJUgaHvY6OyacQDvPyFOUZBOD9rGrfJFpekYU1I0Dkhf2/a3TeFEZFgWJusl8PVtZJR+gOAtegzO8Jwq9FEvVaNzQGUkboavLyQShRREIxJcJFGiyyWSzc7WKvitP4zkgNyTlpBj5zk7M9LXpz/Zyw8AES2PIVNM2Bdg4B+VJbKCJX6pn3BrbfDKrUN2mGdDHk7TP0Ax/4yHMv/t9u23zhLkeg/c4rCAAAAAElFTkSuQmCC',
+};
+
 // ===== src/16-tarz-blok.js =====
 /* ---------- Blok teması (16-tarz-blok.js) ----------
    Blok dünyası (MC tarzı): sahne düşük çözünürlükte çizilip pikselleri büyütülerek gösterilir.
@@ -5658,7 +5692,7 @@ function drawBlok(T, P, VW, VH, li){
   const cur = plan.find(p => T >= p.t0 && T < p.tb + .4), chorus = cur ? cur.ch : false;
   const nextP = plan.find(p => p.t0 > T), gap = !cur && (!nextP || nextP.t0 - T > 2.5);
   const want = gap ? 2 : chorus ? 1 : 0; BLK.sky = BLK.sky == null ? want : BLK.sky + (want - BLK.sky) * .03;
-  const prog = clamp(T / dur, 0, 1), d3 = b3dInit();
+  const prog = clamp(T / dur, 0, 1), d3 = b3Load() && b3dInit();
   if (d3){ b3dDraw(T, VW, VH, BLK.sky, prog, chorus); x.clearRect(0, 0, W, H); }
   else blkBg2d(x, T, W, H, prog, portrait);
   // ekrana: 3D yoksa 2D manzara pikselli büyütülür
@@ -5748,44 +5782,37 @@ function b3N(x, z, s, seed){   // z yönünde periyodik değer gürültüsü
   return (a + (b - a) * sm(fx)) * (1 - sm(fz)) + (c + (d - c) * sm(fx)) * sm(fz);
 }
 const b3SS = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-// doku atlası: 8x3 karo, her biri 16x16 piksel
+// gerçek dokular (Pixel Perfection, CC BY-SA 4.0; bkz. 16-tarz-blok-doku.js) önce yüklenir
+const B3IMG = {}; let b3ImgN = -1;
+function b3Load(){
+  if (b3ImgN < 0){ const ks = Object.keys(BLK_TEX); b3ImgN = ks.length; ks.forEach(k => { const im = new Image(); im.onload = im.onerror = () => b3ImgN--; im.src = BLK_TEX[k]; B3IMG[k] = im; }); }
+  return b3ImgN === 0;
+}
+function b3Tint(name, hex, base){   // oyundaki gibi: gri dokuyu renkle çarp (çimen, yaprak, su)
+  const im = B3IMG[name], c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d');
+  if (base) x.drawImage(B3IMG[base], 0, 0);
+  const t = document.createElement('canvas'); t.width = im.width; t.height = im.height; const tx = t.getContext('2d'); tx.drawImage(im, 0, 0);
+  if (hex){ const d = tx.getImageData(0, 0, t.width, t.height), r = parseInt(hex.slice(1, 3), 16) / 255, gg = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
+    for (let i = 0; i < d.data.length; i += 4){ d.data[i] *= r; d.data[i + 1] *= gg; d.data[i + 2] *= b; } tx.putImageData(d, 0, 0); }
+  x.drawImage(t, 0, 0); return c;
+}
+const B3_GRASS = '#91bd59', B3_OAK = '#77ab2f', B3_BIRCH = '#80a755', B3_WATER = '#3f76e4';
 function b3Atlas(){
   const c = document.createElement('canvas'); c.width = 128; c.height = 48; const x = c.getContext('2d');
-  let ox = 0, oy = 0; const P = (i, j, col) => { x.fillStyle = col; x.fillRect(ox + i, oy + j, 1, 1); };
-  const N = (base, amt, seed) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) P(i, j, blkCol(base, (blkH(i * 16 + j, seed) - .5) * amt)); };
-  const band = (col, amt, seed, mn) => { for (let i = 0; i < 16; i++){ const d = mn + Math.floor(blkH(i, seed) * 3); for (let j = 0; j < d; j++) P(i, j, blkCol(col, (blkH(i * 9 + j, seed + 1) - .5) * amt)); } };
-  const planks = (base, line, seed) => { N(base, .12, seed); for (let k = 0; k < 4; k++){ for (let i = 0; i < 16; i++) P(i, k * 4 + 3, line); P((k * 5 + 3) % 16, k * 4, line); P((k * 5 + 3) % 16, k * 4 + 1, line); P((k * 5 + 3) % 16, k * 4 + 2, line); } };
-  const flower = (pet, mid, seed) => { for (let j = 7; j < 16; j++) P(7, j, '#3f7f2a'); P(6, 11, '#4f9a34'); P(5, 10, '#4f9a34'); P(8, 12, '#4f9a34'); P(9, 11, '#4f9a34');
-    for (let i = 5; i <= 9; i++) for (let j = 3; j <= 7; j++) if (Math.abs(i - 7) + Math.abs(j - 5) <= 3) P(i, j, blkCol(pet, (blkH(i * 16 + j, seed) - .5) * .3)); P(7, 5, mid); };
-  const T = [
-    () => { N('#6aa84f', .35, 1); for (let k = 0; k < 18; k++) P(Math.floor(blkH(k, 31) * 16), Math.floor(blkH(k, 32) * 16), '#4e8a37'); },
-    () => { N('#866043', .3, 2); band('#6aa84f', .3, 33, 3); },
-    () => { N('#866043', .3, 3); for (let k = 0; k < 10; k++) P(Math.floor(blkH(k, 34) * 16), Math.floor(blkH(k, 35) * 16), k % 2 ? '#5d4128' : '#a07a58'); },
-    () => { N('#7f7f7f', .22, 4); for (let k = 0; k < 9; k++){ const i = Math.floor(blkH(k, 36) * 13), j = Math.floor(blkH(k, 37) * 16), c = k % 3 ? '#686868' : '#999999'; for (let l = 0; l < 2 + k % 3; l++) P(i + l, j, c); } },
-    () => { N('#dbd3a0', .12, 5); for (let k = 0; k < 10; k++) P(Math.floor(blkH(k, 38) * 16), Math.floor(blkH(k, 39) * 16), '#c4b982'); },
-    () => N('#f4f8fb', .06, 6),
-    () => { N('#7f7f7f', .22, 7); band('#f4f8fb', .06, 40, 3); },
-    () => { for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) P(i, j, blkCol(i % 4 === 0 || i % 5 === 3 ? '#4a3620' : '#6b5133', (blkH(i * 16 + j, 8) - .5) * .25)); },
-    () => { for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++){ const r = Math.max(Math.abs(i - 7.5), Math.abs(j - 7.5)); P(i, j, r > 6.5 ? '#5a4428' : Math.floor(r) % 2 ? '#b8945a' : '#9c7a46'); } },
-    () => { for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++){ const n = blkH(i * 16 + j, 10); if (n > .17) P(i, j, blkCol('#3c7a28', (n - .55) * .6)); } },
-    () => { N('#dcdad2', .08, 11); for (let k = 0; k < 9; k++){ const i = Math.floor(blkH(k, 41) * 13), j = Math.floor(blkH(k, 42) * 16); for (let l = 0; l < 2 + k % 2; l++) P(i + l, j, '#2e2e2e'); } },
-    () => { for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++){ const n = blkH(i * 16 + j, 12); if (n > .17) P(i, j, blkCol('#80a845', (n - .55) * .55)); } },
-    () => planks('#a2824e', '#6e5532', 13),
-    () => { const pts = []; for (let k = 0; k < 10; k++) pts.push([blkH(k, 43) * 16, blkH(k, 44) * 16, blkH(k, 45)]);
-      for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++){ let d1 = 99, d2 = 99, s0 = 0; pts.forEach(p => { for (const ox2 of [-16, 0, 16]) for (const oy2 of [-16, 0, 16]){ const d = Math.hypot(i + .5 - p[0] - ox2, j + .5 - p[1] - oy2); if (d < d1){ d2 = d1; d1 = d; s0 = p[2]; } else if (d < d2) d2 = d; } });
-        P(i, j, d2 - d1 < 1.1 ? '#4a4a4a' : blkCol('#8a8a8a', (s0 - .5) * .35 + (blkH(i * 16 + j, 46) - .5) * .12)); } },
-    () => { for (let i = 0; i < 16; i++){ P(i, 0, '#dfeff5'); P(i, 15, '#dfeff5'); P(0, i, '#dfeff5'); P(15, i, '#dfeff5'); } for (let k = 3; k < 7; k++){ P(k, k + 2, '#ffffff'); P(k + 1, k + 2, '#ffffff'); } },
-    () => { const cs = ['#857d77', '#6d6560', '#9a928b', '#5a524d']; for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) P(i, j, cs[Math.floor(blkH(i * 16 + j, 15) * 4)]); },
-    () => flower('#d8322a', '#2b1a10', 16),
-    () => flower('#f2d03a', '#d79a1a', 17),
-    () => { for (let k = 0; k < 7; k++){ const x0 = 1 + k * 2 + Math.floor(blkH(k, 47) * 2), h = 6 + Math.floor(blkH(k, 48) * 9), lean = blkH(k, 49) > .5 ? 1 : -1; for (let j = 0; j < h; j++) P(clamp(x0 + (j > h * .6 ? lean : 0), 0, 15), 15 - j, blkCol('#5f9e3e', (blkH(k * 16 + j, 50) - .5) * .4)); } },
-    () => planks('#5b3c22', '#3a2614', 19)
-  ];
-  T.forEach((f, k) => { ox = (k % 8) * 16; oy = Math.floor(k / 8) * 16; f(); });
+  const T = [b3Tint('mcl_core_grass_block_top', B3_GRASS), b3Tint('mcl_core_grass_block_side_overlay', B3_GRASS, 'default_dirt'), 'default_dirt', 'default_stone', 'default_sand', 'default_snow',
+    'mcl_core_grass_side_snowed', 'default_tree', 'default_tree_top', b3Tint('default_leaves', B3_OAK), 'mcl_core_log_birch', b3Tint('default_leaves', B3_BIRCH), 'default_wood', 'default_cobble',
+    'default_glass', 'default_gravel', 'mcl_flowers_poppy', 'flowers_dandelion_yellow', b3Tint('mcl_flowers_tallgrass', B3_GRASS), 'mcl_core_planks_big_oak', 'mcl_core_log_birch_top', 'default_torch_on_floor'];
+  T.forEach((t, k) => x.drawImage(typeof t === 'string' ? B3IMG[t] : t, 0, 0, 16, 16, (k % 8) * 16, Math.floor(k / 8) * 16, 16, 16));
   const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-// blok kimlikleri: 1 çimen 2 toprak 3 taş 4 kum 5 kar 6 meşe kütük 7 meşe yaprak 8 huş kütük 9 huş yaprak 10 tahta 11 parke taş 12 cam 13 çakıl 14 çatı | 20 gelincik 21 karahindiba 22 uzun ot
-const B3TILE = {1: [0, 1, 2], 2: [2, 2, 2], 3: [3, 3, 3], 4: [4, 4, 4], 5: [5, 6, 3], 6: [8, 7, 8], 7: [9, 9, 9], 8: [8, 10, 8], 9: [11, 11, 11], 10: [12, 12, 12], 11: [13, 13, 13], 12: [14, 14, 14], 13: [15, 15, 15], 14: [19, 19, 19], 20: 16, 21: 17, 22: 18};
+function b3Wool(){   // koyun yünü: gri dokuyu beyaz yüne aç
+  const im = B3IMG.mobs_mc_sheep_fur, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height); for (let i = 0; i < d.data.length; i += 4){ const l = (d.data[i] + d.data[i + 1] + d.data[i + 2]) / 3, v = 255 - (255 - Math.min(255, l * 1.6)) * .5; d.data[i] = d.data[i + 1] = v; d.data[i + 2] = v * .97; }
+  x.putImageData(d, 0, 0); return c;
+}
+const b3Img = (src, rep) => { const t = new THREE.Texture(src); t.needsUpdate = true; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+// blok kimlikleri: 1 çimen 2 toprak 3 taş 4 kum 5 kar 6 meşe kütük 7 meşe yaprak 8 huş kütük 9 huş yaprak 10 tahta 11 parke taş 12 cam 13 çakıl 14 çatı | 20 gelincik 21 karahindiba 22 uzun ot 23 meşale
+const B3TILE = {1: [0, 1, 2], 2: [2, 2, 2], 3: [3, 3, 3], 4: [4, 4, 4], 5: [5, 6, 3], 6: [8, 7, 8], 7: [9, 9, 9], 8: [20, 10, 20], 9: [11, 11, 11], 10: [12, 12, 12], 11: [13, 13, 13], 12: [14, 14, 14], 13: [15, 15, 15], 14: [19, 19, 19], 20: 16, 21: 17, 22: 18, 23: 21};
 function b3World(){
   const {Y, Z, WL} = B3X, X = B3X.X = APP ? 72 : 96, V = new Uint8Array(X * Y * Z), id = (x, y, z) => (z * Y + y) * X + x;
   const set = (x, y, z, v) => { z = ((z % Z) + Z) % Z; if (x >= 0 && x < X && y >= 0 && y < Y) V[id(x, y, z)] = v; };
@@ -5824,7 +5851,7 @@ function b3World(){
     for (let k = 0; k <= 4; k++) for (let a = -(4 - k); a <= 4 - k; a++) for (let b = -(4 - k); b <= 4 - k; b++) set(hx + a, hg + 4 + k, hz + b, 14);
     for (let y = hg + 4; y <= hg + 8; y++) set(hx + 2 * s, y, hz + 2, 11);
     chim.push([hx + 2 * s, hg + 9, hz + 2]);
-    torch.push([hx - s * 4, hg + 1, hz - 1.5], [hx - s * 4, hg + 1, hz + 1.5]);
+    [-2, 2].forEach(b => { set(hx - s * 4, hg + 1, hz + b, 23); torch.push([hx - s * 4, hg + 1, hz + b]); });
     for (let t = 4; t < 20; t++){ const px = hx - s * t; if (H[hi(px, hz)] <= WL) break; set(px, H[hi(px, hz)], hz, 13); res[hi(px, hz)] = 1; }
   });
   // ağaçlar ve otlar
@@ -5858,18 +5885,18 @@ function b3Mesh(w){
   const see = (me, nb) => nb === 0 || nb >= 20 || ((nb === 7 || nb === 9 || nb === 12) && nb !== me);
   const occ = (x, y, z) => { const v = get(x, y, z); return v > 0 && v < 20 && v !== 12 ? 1 : 0; };
   const UV = (t, u, v) => [((t % 8) * 16 + .05 + u * 15.9) / 128, 1 - (Math.floor(t / 8) * 16 + .05 + (1 - v) * 15.9) / 48];
-  const AO = [.5, .68, .84, 1];
+  const AO = [.58, .74, .88, 1];
   const mk = () => ({p: [], n: [], u: [], c: [], i: []}), S = mk(), Pm = mk();
   for (let z = 0; z < Z; z++) for (let y = 0; y < Y; y++) for (let x = 0; x < X; x++){
     const b = V[(z * Y + y) * X + x]; if (!b) continue;
     const wx = x - X / 2;
     if (b >= 20){
-      const t = B3TILE[b], base = Pm.p.length / 3, j = blkH(x * 5 + z, 19) * .3 - .15;
+      const t = B3TILE[b], j = b === 23 ? 0 : blkH(x * 5 + z, 19) * .3 - .15;
       [[0, 0, 1, 1], [0, 1, 1, 0]].forEach(([ax, az, bx, bz], q) => {
         const b0 = Pm.p.length / 3;
         [[ax, 0, az, 0, 0], [bx, 0, bz, 1, 0], [ax, 1, az, 0, 1], [bx, 1, bz, 1, 1]].forEach(([cx, cy, cz, u, v]) => {
           Pm.p.push(wx + .15 + cx * .7 + j, y + cy * .95, z + .15 + cz * .7 - j); Pm.n.push(0, 1, 0); Pm.u.push(...UV(t, u, v)); Pm.c.push(1, 1, 1); });
-        Pm.i.push(b0, b0 + 1, b0 + 2, b0 + 2, b0 + 1, b0 + 3);
+        Pm.i.push(b0, b0 + 1, b0 + 2, b0 + 2, b0 + 1, b0 + 3, b0, b0 + 2, b0 + 1, b0 + 2, b0 + 3, b0 + 1);   // iki yüz de yukarı bakan normal: arka yüz kararmasın
       });
       continue;
     }
@@ -5892,29 +5919,39 @@ function b3Mesh(w){
     g2.setAttribute('uv', new THREE.Float32BufferAttribute(m.u, 2)); g2.setAttribute('color', new THREE.Float32BufferAttribute(m.c, 3)); g2.setIndex(m.i); return g2; };
   return {solid: G(S), plant: G(Pm)};
 }
-// hayvanlar: kutulardan, yürüyüşte bacaklar sallanır, dururken otlar
+// hayvanlar: Minecraft model ölçüleri (1 piksel = 1/16 blok) ve gerçek deri dokuları
+function b3Box(w, h, d, u0, v0, scl){
+  const geo = new THREE.BoxGeometry(w / 16 * (scl ? scl[0] : 1), h / 16 * (scl ? scl[1] : 1), d / 16 * (scl ? scl[2] : 1)), uv = geo.attributes.uv;
+  const R = [[u0, v0 + d, d, h], [u0 + d + w, v0 + d, d, h], [u0 + d, v0, w, d], [u0 + d + w, v0, w, d], [u0 + d, v0 + d, w, h], [u0 + 2 * d + w, v0 + d, w, h]];
+  R.forEach(([x, y, rw, rh], f) => { const L = x / 64, Rr = (x + rw) / 64, Tp = 1 - y / 32, B = 1 - (y + rh) / 32; [[L, Tp], [Rr, Tp], [L, B], [Rr, B]].forEach(([a, b], k) => uv.setXY(f * 4 + k, a, b)); });
+  return geo;
+}
 function b3Mob(kind){
-  const L2 = c => new THREE.MeshLambertMaterial({color: c}), box = (w, h, d, m, x, y, z, par) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; (par || grp).add(o); return o; };
+  const mat = t => new THREE.MeshLambertMaterial({map: t, alphaTest: .1}), skin = mat(B3D.mobTex[kind]), fur = kind === 'koyun' ? mat(B3D.mobTex.fur) : null;
   const grp = new THREE.Group(), head = new THREE.Group(), legs = [];
-  const K = {
-    koyun: {body: '#ecebe6', skin: '#d8b49a', leg: '#d8b49a', bw: .8, bh: .75, bd: 1.15, lh: .55, hs: .5},
-    inek: {body: '#5b3a24', skin: '#5b3a24', leg: '#4a2f1d', bw: .85, bh: .8, bd: 1.35, lh: .6, hs: .55},
-    domuz: {body: '#f0a6a6', skin: '#f0a6a6', leg: '#e59494', bw: .75, bh: .6, bd: 1.0, lh: .35, hs: .5},
-    tavuk: {body: '#f4f4f0', skin: '#f4f4f0', leg: '#e8b030', bw: .35, bh: .35, bd: .45, lh: .3, hs: .3}
-  }[kind];
-  const by = K.lh + K.bh / 2;
-  box(K.bw, K.bh, K.bd, L2(K.body), 0, by, 0);
-  if (kind === 'inek'){ box(.3, .3, .5, L2('#f2f0ea'), K.bw / 2 + .001, by + .1, .1); box(.3, .25, .4, L2('#f2f0ea'), -K.bw / 2 - .001, by - .05, -.25); }
-  head.position.set(0, by + K.bh * .35, K.bd / 2); grp.add(head);
-  box(K.hs, K.hs, K.hs * .9, L2(kind === 'koyun' ? '#ecebe6' : K.skin), 0, 0, K.hs * .4, head);
-  if (kind === 'koyun') box(K.hs * .8, K.hs * .7, .05, L2(K.skin), 0, -.03, K.hs * .87, head);
-  if (kind === 'domuz') box(.25, .17, .08, L2('#e0848a'), 0, -.08, K.hs * .88, head);
-  if (kind === 'inek'){ box(.3, .15, .06, L2('#c99a84'), 0, -.15, K.hs * .87, head); box(.08, .14, .08, L2('#e8e2d0'), .2, .3, .3, head); box(.08, .14, .08, L2('#e8e2d0'), -.2, .3, .3, head); }
-  if (kind === 'tavuk'){ box(.12, .07, .12, L2('#f0a020'), 0, -.02, K.hs * .55 + .05, head); box(.06, .1, .05, L2('#d02020'), 0, -.12, K.hs * .55, head); }
-  const eye = L2('#111111'); box(.06, .06, .02, eye, K.hs * .28, .06, K.hs * .87, head); box(.06, .06, .02, eye, -K.hs * .28, .06, K.hs * .87, head);
-  const lm = L2(K.leg), lw = kind === 'tavuk' ? .06 : .22;
-  (kind === 'tavuk' ? [[.08, 0], [-.08, 0]] : [[K.bw / 2 - lw / 2, K.bd / 2 - lw / 2], [-(K.bw / 2 - lw / 2), K.bd / 2 - lw / 2], [K.bw / 2 - lw / 2, -(K.bd / 2 - lw / 2)], [-(K.bw / 2 - lw / 2), -(K.bd / 2 - lw / 2)]]).forEach(([lx, lz]) => {
-    const pv = new THREE.Group(); pv.position.set(lx, K.lh, lz); grp.add(pv); box(lw, K.lh, lw, lm, 0, -K.lh / 2, 0, pv); legs.push(pv); });
+  const part = (dims, uv, m, pos, par, rot, scl) => { const geo = b3Box(dims[0], dims[1], dims[2], uv[0], uv[1], scl); if (rot) geo.rotateX(-Math.PI / 2);
+    const o = new THREE.Mesh(geo, m); o.position.set(pos[0] / 16, pos[1] / 16, pos[2] / 16); o.castShadow = true; (par || grp).add(o); return o; };
+  const leg = (dims, uv, m, x, z, top) => { const pv = new THREE.Group(); pv.position.set(x / 16, top / 16, z / 16); grp.add(pv); part(dims, uv, m, [0, -dims[1] / 2, 0], pv); legs.push(pv); };
+  if (kind === 'inek'){
+    [[-4, 7], [4, 7], [-4, -7], [4, -7]].forEach(([x, z]) => leg([4, 12, 4], [0, 16], skin, x, z, 12));
+    part([12, 18, 10], [18, 4], skin, [0, 17, 0], null, true);
+    head.position.set(0, 20 / 16, 9 / 16); grp.add(head); part([8, 8, 6], [0, 0], skin, [0, 0, 3], head);
+    part([1, 3, 1], [22, 0], skin, [4.5, 4.5, 2], head); part([1, 3, 1], [22, 0], skin, [-4.5, 4.5, 2], head);
+  } else if (kind === 'domuz'){
+    [[-3, 5], [3, 5], [-3, -5], [3, -5]].forEach(([x, z]) => leg([4, 6, 4], [0, 16], skin, x, z, 6));
+    part([10, 16, 8], [28, 8], skin, [0, 10, 0], null, true);
+    head.position.set(0, 12 / 16, 8 / 16); grp.add(head); part([8, 8, 8], [0, 0], skin, [0, 0, 4], head); part([4, 3, 1], [16, 16], skin, [0, -1.5, 8.5], head);
+  } else if (kind === 'koyun'){
+    [[-3, 5], [3, 5], [-3, -5], [3, -5]].forEach(([x, z]) => leg([4, 12, 4], [0, 16], skin, x, z, 12));
+    part([8, 16, 6], [28, 8], fur, [0, 16, 0], null, true, [1.44, 1.22, 1.58]);
+    head.position.set(0, 19 / 16, 7 / 16); grp.add(head); part([6, 6, 8], [0, 0], skin, [0, 0, 3], head); part([6, 6, 6], [0, 0], fur, [0, .6, 2], head, false, [1.2, 1.2, 1.2]);
+  } else {
+    [[-1.5, 1], [1.5, 1]].forEach(([x, z]) => leg([3, 5, 3], [26, 0], skin, x, z, 5));
+    part([6, 8, 6], [0, 9], skin, [0, 8, 0], null, true);
+    part([1, 4, 6], [24, 13], skin, [3.5, 9, 0]); part([1, 4, 6], [24, 13], skin, [-3.5, 9, 0]);
+    head.position.set(0, 10 / 16, 3.5 / 16); grp.add(head); part([4, 6, 3], [0, 0], skin, [0, 2, 0], head);
+    part([4, 2, 2], [14, 0], skin, [0, 2.5, 2.5], head); part([2, 2, 2], [14, 4], skin, [0, .5, 2], head);
+  }
   return {grp, head, legs, kind};
 }
 function b3Init(){
@@ -5928,37 +5965,32 @@ function b3Init(){
     sc.fog = new THREE.Fog('#c4dcff', 30, APP ? 85 : 115);
     const w = b3World(), m = b3Mesh(w), atlas = b3Atlas(); B3D.w = w;
     const mat = new THREE.MeshLambertMaterial({map: atlas, vertexColors: true, alphaTest: .5});
-    const pmat = new THREE.MeshLambertMaterial({map: atlas, vertexColors: true, alphaTest: .5, side: THREE.DoubleSide});
+    const pmat = new THREE.MeshLambertMaterial({map: atlas, vertexColors: true, alphaTest: .5});
     // dünya iki kopya (ileri yönde kesintisiz döngü)
     B3D.copies = [0, 1].map(k => { const gr = new THREE.Group(); gr.position.z = k * w.Z;
       const a = new THREE.Mesh(m.solid, mat); a.castShadow = a.receiveShadow = true; gr.add(a);
-      const b = new THREE.Mesh(m.plant, pmat); b.receiveShadow = true; gr.add(b); sc.add(gr); return gr; });
+      const b = new THREE.Mesh(m.plant, pmat); gr.add(b); sc.add(gr); return gr; });
     // su
-    const wc = document.createElement('canvas'); wc.width = wc.height = 16; const wx = wc.getContext('2d');
-    for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++){ wx.fillStyle = blkCol('#3a6ad0', (blkH(i * 16 + j, 60) - .5) * .18 + (j % 5 === 0 && blkH(i, 61) > .5 ? .12 : 0)); wx.fillRect(i, j, 1, 1); }
-    const wt = new THREE.CanvasTexture(wc); wt.magFilter = wt.minFilter = THREE.NearestFilter; wt.generateMipmaps = false; wt.colorSpace = THREE.SRGBColorSpace;
-    wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(w.X, w.Z * 2); B3D.wt = wt;
-    const water = new THREE.Mesh(new THREE.PlaneGeometry(w.X, w.Z * 2), new THREE.MeshLambertMaterial({map: wt, transparent: true, opacity: .82}));
+    const wt = b3Img(b3Tint('mcl_core_water_source_animation', B3_WATER), true); wt.repeat.set(w.X, w.Z * 2 / 16); B3D.wt = wt;
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(w.X, w.Z * 2), new THREE.MeshLambertMaterial({map: wt, transparent: true, opacity: 1}));
     water.rotation.x = -Math.PI / 2; water.position.set(0, B3X.WL + .86, w.Z); water.receiveShadow = true; sc.add(water);
     // pencere ışıkları ve meşaleler (her kopyada)
     const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
       gr.addColorStop(0, 'rgba(255,220,140,1)'); gr.addColorStop(.4, 'rgba(255,170,60,.45)'); gr.addColorStop(1, 'rgba(255,150,40,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
     B3D.winMat = new THREE.MeshBasicMaterial({color: '#ffcf6a', transparent: true, opacity: 0, fog: false});
     B3D.glowMat = new THREE.PointsMaterial({map: glowTex, size: 3.2, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending});
-    const stick = new THREE.MeshLambertMaterial({color: '#6b5133'}), flame = new THREE.MeshBasicMaterial({color: '#ffb640'});
     const gpos = [];
     w.win.forEach(([x, y, z]) => gpos.push(x - w.X / 2 + .5, y + .5, z + .5));
-    w.torch.forEach(([x, y, z]) => gpos.push(x - w.X / 2 + .5, y + .75, z + .5));
+    w.torch.forEach(([x, y, z]) => gpos.push(x - w.X / 2 + .5, y + .7, z + .5));
     B3D.copies.forEach(gr => {
       w.win.forEach(([x, y, z]) => { const o = new THREE.Mesh(new THREE.BoxGeometry(.86, .86, .86), B3D.winMat); o.position.set(x - w.X / 2 + .5, y + .5, z + .5); gr.add(o); });
-      w.torch.forEach(([x, y, z]) => { const s1 = new THREE.Mesh(new THREE.BoxGeometry(.14, .6, .14), stick); s1.position.set(x - w.X / 2 + .5, y + .3, z + .5); gr.add(s1);
-        const f = new THREE.Mesh(new THREE.BoxGeometry(.18, .18, .18), flame); f.position.set(x - w.X / 2 + .5, y + .66, z + .5); gr.add(f); });
       const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(gpos, 3)); gr.add(new THREE.Points(gg, B3D.glowMat));
     });
     // baca dumanı
     const smk = new THREE.MeshLambertMaterial({color: '#d8d8d8', transparent: true, opacity: .55, depthWrite: false});
     B3D.smoke = []; w.chim.forEach(c => { for (let k = 0; k < 7; k++){ const o = new THREE.Mesh(new THREE.BoxGeometry(.5, .5, .5), smk); sc.add(o); B3D.smoke.push({o, c, k}); } });
     // hayvanlar
+    B3D.mobTex = {inek: b3Img(B3IMG.mobs_mc_cow), domuz: b3Img(B3IMG.mobs_mc_pig), koyun: b3Img(B3IMG.mobs_mc_sheep), fur: b3Img(b3Wool()), tavuk: b3Img(B3IMG.mobs_mc_chicken)};
     const kinds = ['koyun', 'koyun', 'koyun', 'inek', 'inek', 'domuz', 'domuz', 'tavuk', 'tavuk', 'tavuk'];
     B3D.mobs = [];
     for (let k = 0, tries = 0; B3D.mobs.length < (APP ? 14 : 22) && tries < 4000; tries++){
@@ -6018,10 +6050,10 @@ function b3dDraw(T, VW, VH, sky, prog, chorus){
   B3D.stars.position.set(cx, 0, cz); B3D.stars.material.opacity = night;
   const ld = night > .5 ? B3D.moon.position.clone().sub(cam.position).normalize() : sd, tgt = new THREE.Vector3(cx, WL, cz + 26);
   B3D.dir.target.position.copy(tgt); B3D.dir.position.copy(tgt).addScaledVector(ld, 110);
-  B3D.dir.color.set(mixHex(mixHex('#fff6e8', '#ffa860', sunset), '#8aa0ff', night)); B3D.dir.intensity = 1.6 - night * 1.25;
-  B3D.hemi.color.set(mixHex(mixHex('#cfe3ff', '#ffc9a0', sunset), '#4a5a98', night)); B3D.hemi.groundColor.set(mixHex('#6b5a3a', '#1a1a30', night)); B3D.hemi.intensity = .95 - night * .5;
+  B3D.dir.color.set(mixHex(mixHex('#fff6e8', '#ffa860', sunset), '#8aa0ff', night)); B3D.dir.intensity = 1.9 - night * 1.5;
+  B3D.hemi.color.set(mixHex(mixHex('#cfe3ff', '#ffc9a0', sunset), '#4a5a98', night)); B3D.hemi.groundColor.set(mixHex('#6b5a3a', '#1a1a30', night)); B3D.hemi.intensity = 1.45 - night * .9;
   B3D.winMat.opacity = clamp(.15 + night * .85 + sunset * .3, 0, 1); B3D.glowMat.opacity = clamp(night * 1.1 + sunset * .4, 0, 1);
-  B3D.wt.offset.set(T * .02, -T * .05);
+  B3D.wt.offset.set(0, Math.floor(T * 10) % 16 / 16);
   // bulutlar ileri doğru süzülür
   const co = -((T * 1.2) % Z); B3D.clouds.forEach((c, i) => { c.position.set(Math.sin(T * .02) * 6, 0, co + i * Z); c.material.color.set(mixHex(mixHex('#ffffff', '#ffd0b0', sunset), '#56608a', night)); });
   const near = z0 => z0 + Z * Math.round((cz + 30 - z0) / Z);
@@ -6060,12 +6092,13 @@ function b3dDraw(T, VW, VH, sky, prog, chorus){
       pos.setXYZ(i, c0.x + rr * Math.cos(th) * R * ex, c0.y + uu * R * ex - age * age * 1.6, c0.z + rr * Math.sin(th) * R * ex); }
     pos.needsUpdate = true; p.material.color.set(['#ff5a5a', '#ffd84a', '#6ad8ff', '#b07aff', '#7dff8a'][kk % 5]); p.material.opacity = clamp(1.6 - age, 0, 1) * ch;
   });
+  if (window.__b3cam) window.__b3cam(B3D, cam);   // test kancası
   r.render(B3D.sc, cam);
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(r.domElement, 0, 0, VW, VH); g.restore();
 }
 
 // söz satırı: Minecraft başlık yazısı. Söylenen kelimeler beyaz (nakaratta altın), şu anki sarı ve hafif büyür,
-// henüz gelmeyenler soluk. Altında bir sonraki satır küçük gri alt yazı olarak görünür.
+// henüz gelmeyenler soluk.
 const BLK_FONT = '"Pixelify Sans", "Courier New", monospace';
 function blkWrap(ws, fs, maxW){
   g.font = `500 ${fs}px ${BLK_FONT}`; const sp = g.measureText(' ').width, rows = [[]]; let w = 0;
@@ -6082,7 +6115,7 @@ function blkTitle(plan, cur, T, VW, VH){
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.textBaseline = 'middle'; g.textAlign = 'left';
   // okunurluk için yazının arkasında yumuşak koyuluk
   if (show.length){ const cy = VH * .4, gr = g.createRadialGradient(VW / 2, cy, 0, VW / 2, cy, Math.max(VW, VH) * .55);
-    gr.addColorStop(0, 'rgba(0,0,0,.32)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(0, 0, VW, VH); }
+    gr.addColorStop(0, 'rgba(0,0,0,.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(0, 0, VW, VH); }
   show.forEach(p => {
     const lw = lineWords[p.li], ws = lw.map(w => (w.raw || '').trim()); if (!ws.some(Boolean)) return;
     const inA = clamp((T - p.t0) / .25, 0, 1), outA = clamp(1 - (T - p.tb) / .4, 0, 1), a = inA * outA;
@@ -6102,13 +6135,6 @@ function blkTitle(plan, cur, T, VW, VH){
         g.restore(); x += c.ww + L2.sp;
       });
     });
-    // alt yazı: sıradaki satır
-    if (p === cur){
-      const nx = plan[plan.indexOf(p) + 1];
-      if (nx && nx.t0 - T < 4.5){ const ts = nx && lineWords[nx.li].map(w => (w.raw || '').trim()).join(' '), sfs = Math.round(fs * .42);
-        g.font = `500 ${sfs}px ${BLK_FONT}`; const tw = Math.min(g.measureText(ts).width, VW * .9);
-        blkText(ts, VW / 2 - tw / 2, y0 + (L2.rows.length - 1) * lh + fs * 1.15, sfs, '#c8c8c8', a * .8); }
-    }
   });
   g.restore(); g.globalAlpha = 1;
 }
