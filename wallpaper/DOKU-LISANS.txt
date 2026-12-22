@@ -1,8 +1,0 @@
-Blok teması (Kinetik Klip) dokuları
------------------------------------
-Blok temasındaki blok ve hayvan dokuları "Pixel Perfection" doku paketinden alınmıştır.
-Yazar: XSSheep — https://www.planetminecraft.com/texture_pack/131pixel-perfection/
-Kaynak: VoxeLibre — https://github.com/VoxeLibre/voxelibre (LEGAL.md)
-Lisans: Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0) — https://creativecommons.org/licenses/by-sa/4.0/
-Çimen, yaprak, ot ve su dokuları oyundaki gibi renklendirilerek (çarpma ile boyanarak) kullanılır.
-Bu dokular Minecraft'ın kendi (Mojang) dokuları değildir.
