@@ -7,7 +7,8 @@ BLOK = ['grass_block_top', 'grass_block_side', 'grass_block_side_overlay', 'dirt
   'dirt_path_top', 'dirt_path_side', 'farmland_moist', 'hay_block_side', 'hay_block_top', 'oak_door_bottom', 'oak_door_top', 'cherry_log', 'cherry_log_top', 'cherry_leaves', 'deepslate',
   'coal_ore', 'iron_ore', 'gold_ore', 'diamond_ore', 'redstone_ore', 'lapis_ore', 'netherrack', 'nether_bricks', 'crimson_nylium', 'crimson_nylium_side', 'crimson_stem', 'crimson_stem_top',
   'nether_wart_block', 'shroomlight', 'glowstone', 'obsidian', 'nether_quartz_ore', 'short_grass', 'poppy', 'dandelion', 'cornflower', 'wheat_stage7', 'torch', 'pink_petals', 'rail',
-  'crimson_fungus', 'cobweb', 'water_still', 'lava_still', 'nether_portal']
+  'crimson_fungus', 'cobweb', 'water_still', 'lava_still', 'nether_portal', 'bricks', 'cherry_planks', 'pink_wool', 'stone_bricks',
+  'tnt_side', 'tnt_top', 'tnt_bottom', 'pumpkin_side', 'pumpkin_top'] + ['destroy_stage_%d' % i for i in range(10)]
 VARLIK = {'entity_cow': ['entity/cow/cow.png', 'entity/cow/temperate_cow.png'], 'entity_pig': ['entity/pig/pig.png', 'entity/pig/temperate_pig.png'], 'entity_sheep': ['entity/sheep/sheep.png'],
   'entity_sheep_fur': ['entity/sheep/sheep_fur.png', 'entity/sheep/sheep_wool.png'], 'entity_chicken': ['entity/chicken.png', 'entity/chicken/temperate_chicken.png']}
 def main(jar, out):
@@ -16,6 +17,9 @@ def main(jar, out):
     p = 'assets/minecraft/textures/block/%s.png' % b
     if p in ad: res[b] = z.read(p)
     else: eksik.append(b)
+  for i in range(16):
+    p = 'assets/minecraft/textures/particle/explosion_%d.png' % i
+    if p in ad: res['fx_explosion_%d' % i] = z.read(p)
   for k, ps in VARLIK.items():
     for p in ps:
       if 'assets/minecraft/textures/' + p in ad: res[k] = z.read('assets/minecraft/textures/' + p); break
