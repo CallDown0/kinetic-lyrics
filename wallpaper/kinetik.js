@@ -6051,8 +6051,6 @@ function b3Koy(){
       else well(Math.round(X / 2 + b3PX(hz) + s * 5 - .5), hz);
     });
   }
-  // yol fenerleri
-  for (let z = 2; z < Z; z += 12){ const c = w.px(z) + (z % 24 < 12 ? -2 : 2); if (w.get(c, G + 1, z)) continue; for (let y = G + 1; y <= G + 3; y++) w.set(c, y, z, 5); w.set(c, G + 4, z, 65); w.res[b3W(z) * X + c] = 1; }
   // gölcükler
   for (let k = 0; k < 6; k++){ const pz = Math.floor(blkH(k, 157) * Z), side = k % 2 ? 1 : -1, px = Math.round(X / 2 + b3PX(pz) + side * (16 + blkH(k, 158) * 5));
     for (let a = -3; a <= 3; a++) for (let b = -2; b <= 2; b++){ const e = a * a / 9 + b * b / 4; if (e > 1.1) continue; const xx = px + a, zz = pz + b; if (xx < 1 || xx > X - 2 || w.res[b3W(zz) * X + xx]) continue;
@@ -6063,8 +6061,6 @@ function b3Koy(){
     let h = w.Y - 1; while (h > 0 && !b3Opq(w.get(x, h, z))) h--; if (w.get(x, h, z) !== 1) continue;
     const d = Math.abs(x + .5 - X / 2 - b3PX(z)), q = blkH(x * 61 + z * 7, 15);
     if (d > 12 && q > .972){ b3Tree(w, x, h, z, {th: 4 + Math.floor(blkH(x + z, 17) * 3), log: 5, leaf: 6}); continue; }
-    if (d > 8 && q < .012){ w.set(x, h + 1, z, 6); if (q < .006) w.set(x + 1, h + 1, z, 6); continue; }
-    if (d > 6 && q > .965 && q < .968){ w.set(x, h + 1, z, 38); continue; }
     b3Plants(w, x, h, z, blkH(x * 17 + z * 29, 18) * .85);
   }
   return w;
@@ -6439,7 +6435,7 @@ function b3BlockGeo(id, light){
   const geo = new THREE.BoxGeometry(1, 1, 1), uv = geo.attributes.uv, t = BK3T[id], cols = [];
   const UV = (ti, u, v) => [((ti % 8) * 32 + 8 + .02 + u * 15.96) / 256, 1 - (Math.floor(ti / 8) * 32 + 8 + .02 + (1 - v) * 15.96) / 256];
   [1, 1, 0, 2, 1, 1].forEach((k, f) => { [[0, 1], [1, 1], [0, 0], [1, 0]].forEach(([u, v], q) => uv.setXY(f * 4 + q, ...UV(t[k], u, v)));
-    const sh = [.6, .6, 1, .5, .8, .8][f]; for (let q = 0; q < 4; q++) cols.push(1, light, sh); });
+    const sh = BK3_EMIT[id] ? 1 : [.6, .6, 1, .5, .8, .8][f], lt = BK3_EMIT[id] ? 1 : light; for (let q = 0; q < 4; q++) cols.push(1, lt, sh); });
   geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); BK3.bgeo[key] = geo; return geo;
 }
 function b3TileColor(id){   // kırılma parçacıkları için karonun birkaç pikselinden renk
@@ -6512,7 +6508,7 @@ function b3Zones(){
 }
 const b3Run = T => { let s = 0; for (const [a, b] of BK3.runs || []) if (T > a) s += Math.min(T, b) - a; return s; };
 const b3Dist = T => T * 3.1 + b3Run(T) * 2.4;     // yürüme 3.1, koşu 5.5 blok/sn
-function b3Jump(T){ const J = BK3.jumps || []; let lo = 0, hi = J.length - 1, f = -1; while (lo <= hi){ const m = (lo + hi) >> 1; if (J[m] <= T){ f = m; lo = m + 1; } else hi = m - 1; }
+function b3Jump(T){ return 0; const J = BK3.jumps || []; let lo = 0, hi = J.length - 1, f = -1; while (lo <= hi){ const m = (lo + hi) >> 1; if (J[m] <= T){ f = m; lo = m + 1; } else hi = m - 1; }
   if (f < 0) return 0; const u = (T - J[f]) / .62; return u < 1 ? 4 * 1.15 * u * (1 - u) : 0; }
 /* ---------- gün döngüsü ve hava ---------- */
 function b3Sky(T, prog, zi, area){
@@ -6554,43 +6550,29 @@ function b3dDraw(T, VW, VH, skyIn, prog, chorus){
   const fwdYaw = Math.atan2(b3PX(cz + 6) - b3PX(cz), 6);
   let tYaw = fwdYaw + Math.sin(T * .17) * .22, tPitch = -.06;
   const plan = BK3.plan || [], until = nextT == null ? 99 : nextT - T, since = T - zoneT0, portalBuild = until < 5.2;
-  // sözle kurulan bloklar
-  const pal = {koy: [7, 4, 33, 5, 8, 12, 7, 36], kiraz: [34, 35, 15, 34, 16, 35, 1, 34], maden: [4, 36, 19, 20, 21, 23, 18, 36], nether: [25, 30, 24, 29, 32, 25, 28, 30]}[name];
-  let lookAt = null, lastPlace = -9, heldId = pal[0];
+  // sözle kurulan yapılar: her satırda yol üstüne bir kemer ya da yol kenarına bir fener; kelime başına bir blok, satır bitince tamamlanır ve yerinde kalır
+  const MAT = {koy: {kol: 36, ust: 7, lamba: 30, taban: 4, dir: 5}, kiraz: {kol: 34, ust: 35, lamba: 30, taban: 34, dir: 15},
+    maden: {kol: 36, ust: 7, lamba: 30, taban: 4, dir: 5}, nether: {kol: 25, ust: 25, lamba: 29, taban: 25, dir: 27}}[name];
+  let lookAt = null, lastPlace = -9, heldId = MAT.kol;
   plan.forEach((p, li) => {
-    if (p.t0 < zoneT0 || (nextT != null && p.t0 > nextT - 5.2)) return;
-    const ws = lineWords[p.li] || [], end = p.ch ? p.tb + 1.1 : p.tb + .25 + .05 * Math.min(ws.length, 10) + .6;
-    if (T < p.t0 - .3 || T > end + .2) return;
-    // yer: kamera satır bittiğinde (ya da TNT patladığında) hâlâ önünde görecek kadar ileride, yolun kenarında
-    const surf = A.surface, zs = zRaw(p.ch ? p.tb + 1.1 : p.tb + .8) + (surf ? 4.5 : 4), side = li % 2 ? 1 : -1, xw = Math.round(b3PX(b3W(zs)) + side * (surf ? 3.2 : 1.6) - .5), zw = Math.floor(zs);
-    const gx = xw + w.X / 2, g0 = b3Ground(w, gx, b3W(zw), G + 2), gy = surf && g0 >= G - 1 ? g0 : G + 1, n = Math.min(ws.length, 10);
-    const cell = k => [xw + (k % 2) * side, gy + Math.floor(k / 2), zw];
-    if (T < end) lookAt = [xw + .5 + side * .5, gy + Math.min(2, n / 4), zw + .5];
-    for (let k = 0; k < n; k++){
-      const tp = ws[k].t - EARLY, key = p.li + ':' + k + ':' + zi, id = pal[(k + li) % pal.length];
-      let o = BK3.live.get(key);
-      const tBreak = p.ch ? p.tb + 1.1 : p.tb + .25 + (n - 1 - k) * .05, tCrack = tBreak - .5;
-      if (T >= tp && T < tBreak){
-        if (!o){ o = {mesh: new THREE.Mesh(b3BlockGeo(id, 0), BK3.blockMat), id, tp}; BK3.sc.add(o.mesh); BK3.live.set(key, o); }
-        const [bx, by, bz] = cell(k), u = clamp((T - tp) / .14, 0, 1), sc2 = .55 + .45 * (1 - Math.pow(1 - u, 3)) + Math.sin(u * Math.PI) * .08;
-        o.mesh.position.set(bx + .5, by + .5, toCopy(bz + .5)); o.mesh.scale.setScalar(sc2);
-        if (!p.ch && T > tCrack){ if (!o.crack){ o.crack = new THREE.Mesh(new THREE.BoxGeometry(1.01, 1.01, 1.01), BK3.crackMat.clone()); BK3.sc.add(o.crack); } o.crack.position.copy(o.mesh.position); o.crack.material.map = BK3.crack[Math.min(9, Math.floor((T - tCrack) / .5 * 10))]; }
-        if (tp > lastPlace) { lastPlace = tp; heldId = id; }
-      } else if (o){
-        BK3.sc.remove(o.mesh); if (o.crack) BK3.sc.remove(o.crack); BK3.live.delete(key);
-        if (T >= tBreak && T0 < tBreak + .2){ const pp = o.mesh.position; b3Spawn(pp.x, pp.y, pp.z, b3TileColor(o.id), p.ch ? 14 : 10, p.ch ? 12 : 3, p.ch ? 7 : 3); if (k % 3 === 0) b3Xp(pp.x, pp.y, pp.z, 2); }
-      }
-      if (T0 < tp && T >= tp){ const [bx, by, bz] = cell(k); b3Spawn(bx + .5, by + .1, toCopy(bz + .5), b3TileColor(id), 4, 1.5, 1.5); }
-    }
-    // nakarat satırı: dibe TNT, yanıp söner, patlar
-    if (p.ch){
-      const key = p.li + ':tnt:' + zi, tIn = p.tb - .05, tB = p.tb + 1.1; let o = BK3.live.get(key);
-      const [bx, by, bz] = cell(0), tx = bx - side, tpos = [tx + .5, by + .5, toCopy(bz + .5)];
-      if (T >= tIn && T < tB){ if (!o){ o = {mesh: new THREE.Mesh(b3BlockGeo(37, 0), BK3.blockMat), id: 37}; o.flash = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.02, 1.02), new THREE.MeshBasicMaterial({color: '#ffffff', transparent: true, opacity: 0, depthWrite: false})); o.mesh.add(o.flash); BK3.sc.add(o.mesh); BK3.live.set(key, o); }
-        const u = T - tIn; o.mesh.position.set(...tpos); o.mesh.scale.setScalar(1 + (u > .2 ? Math.sin(u * 20) * .02 + u * .05 : 0)); o.flash.material.opacity = Math.floor(u / .18) % 2 ? .75 : 0; lastPlace = Math.max(lastPlace, tIn); heldId = 37; }
-      else if (o){ BK3.sc.remove(o.mesh); BK3.live.delete(key); }
-      if (T0 < tB && T >= tB){ b3Boom(...tpos); b3Xp(tpos[0], tpos[1], tpos[2], 6); }
-    }
+    if (p.t0 < zoneT0 || (nextT != null && p.t0 > nextT - 5.2) || T < p.t0 - .2) return;
+    const ws = lineWords[p.li] || [], arch = li % 2 === 0, side = (li >> 1) % 2 ? 1 : -1;
+    const zs = zRaw(p.tb + (arch ? .9 : .2)) + (arch ? 0 : 3.5), zw = Math.floor(zs), cc = Math.floor(b3PX(b3W(zs)) + .5), gy = G + 1;
+    // şablon: sırayla konacak bloklar [x, y, blok]
+    const S = arch ? [[-2, 0, MAT.kol], [2, 0, MAT.kol], [-2, 1, MAT.kol], [2, 1, MAT.kol], [-2, 2, MAT.kol], [2, 2, MAT.kol], [-2, 3, MAT.ust], [2, 3, MAT.ust], [-1, 3, MAT.ust], [1, 3, MAT.ust], [0, 3, MAT.lamba]]
+                   : [0, 1, 2, 3, 4].map(y => [(A.surface ? 3 : 2) * side, y, [MAT.taban, MAT.dir, MAT.dir, MAT.dir, MAT.lamba][y]]);
+    const n = S.length, nw = Math.max(1, ws.length), tEnd = p.tb;
+    const tOf = k => { const wi = Math.floor(k * nw / n); const t1 = ws[wi] ? ws[wi].t - EARLY : p.t0 + k * .3; return Math.min(t1 + (k * nw / n - wi) * .25, tEnd + k * .03); };
+    let done = true;
+    S.forEach(([dx, dy, id], k) => {
+      const tp = tOf(k), key = p.li + ':' + k + ':' + zi; let o = BK3.live.get(key);
+      if (T < tp){ done = false; if (o){ BK3.sc.remove(o.mesh); BK3.live.delete(key); } return; }
+      if (!o){ o = {mesh: new THREE.Mesh(b3BlockGeo(id, A.surface ? 0 : .55), BK3.blockMat), id}; BK3.sc.add(o.mesh); BK3.live.set(key, o); }
+      const u = clamp((T - tp) / .14, 0, 1); o.mesh.position.set(cc + dx + .5, gy + dy + .5, toCopy(zw + .5)); o.mesh.scale.setScalar(.6 + .4 * (1 - Math.pow(1 - u, 3)) + Math.sin(u * Math.PI) * .06);
+      if (T0 < tp){ b3Spawn(cc + dx + .5, gy + dy + .1, toCopy(zw + .5), b3TileColor(id), 4, 1.5, 1.5); }
+      if (tp > lastPlace && T - tp < .5){ lastPlace = tp; heldId = id; }
+    });
+    if (!done || T < tEnd + .3) lookAt = [cc + .5 + (arch ? 0 : (A.surface ? 3 : 2) * side), gy + 2, zw + .5];
   });
   // portal: yola blok blok kurulur, yakılır, içinden geçilir
   const pz = czr + until * (running ? 5.5 : 3.1);
