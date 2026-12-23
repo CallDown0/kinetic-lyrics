@@ -5793,7 +5793,7 @@ function blkXP(plan, T, VW, VH, prog){
    portaldan geçip sıradaki alana çıkar. Kamera oyuncu gözü yüksekliğinde, sallanmadan yolda yürür.
    Dokular burada elle çizilir (16x16, canlı vanilla tarzı). Işık Minecraft'taki gibi bloklara işlenir: gök ışığı,
    meşale/lav/ışık taşı ışığı, yüz gölgesi (üst parlak, yanlar koyu) ve köşe gölgesi (AO). */
-const BK3 = {ok: null, X: 48, Y: 48, Z: 128, SP: 2.4, EYE: 1.62, areas: {}};
+const BK3 = {ok: null, atlasRaw: null, X: 48, Y: 48, Z: 128, SP: 2.4, EYE: 1.62, areas: {}};
 const BK3_ORDER = ['koy', 'kiraz', 'maden', 'nether'];
 const b3PX = z => Math.sin(z / BK3.Z * Math.PI * 2) * 3;     // yolun orta çizgisi (dünya x)
 const b3W = z => ((z % BK3.Z) + BK3.Z) % BK3.Z;
@@ -5830,7 +5830,7 @@ const BK3C = {
   planks: ['#9c7944', '#a9854e', '#b69258', '#c29e63'],
   nrack: ['#4c1616', '#5e1e1e', '#712626', '#833030', '#963b3b']
 };
-function b3Atlas(){
+function b3AtlasDrawn(){
   const c = b3cv(128, 112), x = c.getContext('2d');
   let D;
   const ore = (base, cols, sd) => { base(); for (let k = 0; k < 4; k++){ const cx = 2 + blkH(k, sd) * 12, cy = 2 + blkH(k, sd + 1) * 12;
@@ -5899,6 +5899,44 @@ function b3Atlas(){
   T.forEach((f, k) => { D = b3Paint(x, (k % 8) * 16, Math.floor(k / 8) * 16); f(); });
   return c;
 }
+/* Orijinal Minecraft dokuları: kullanıcının kendi oyun dosyasından çıkarılıp wallpaper/mcdoku.js olarak konur
+   (window.KK_MCDOKU = {ad: dataURI}). Bu dosya depoya girmez (.gitignore); yoksa elle çizilmiş dokular kullanılır. */
+const BK3_MC = ['grass_block_top', 'grass_block_side', 'dirt', 'stone', 'cobblestone', 'oak_log', 'oak_log_top', 'oak_leaves', 'oak_planks', 'glass', 'gravel', 'dirt_path_top', 'dirt_path_side',
+  'farmland_moist', 'hay_block_side', 'hay_block_top', 'oak_door_bottom', 'oak_door_top', 'cherry_log', 'cherry_log_top', 'cherry_leaves', 'deepslate', 'coal_ore', 'iron_ore', 'gold_ore', 'diamond_ore',
+  'redstone_ore', 'lapis_ore', 'netherrack', 'nether_bricks', 'crimson_nylium', 'crimson_nylium_side', 'crimson_stem', 'crimson_stem_top', 'nether_wart_block', 'shroomlight', 'glowstone', 'obsidian',
+  'nether_quartz_ore', 'short_grass', 'poppy', 'dandelion', 'cornflower', 'wheat_stage7', 'torch', 'pink_petals', 'rail', 'crimson_fungus', 'cobweb'];
+const BK3_TINT = {grass_block_top: '#91bd59', short_grass: '#91bd59', oak_leaves: '#77ab2f', grass_block_side_overlay: '#91bd59', water_still: '#3f76e4'};
+const BK3IMG = {}; let bk3N = -1;
+function b3McLoad(){   // true: hazır ya da hiç yok; false: yükleniyor
+  const M2 = window.KK_MCDOKU; if (!M2) return true;
+  if (bk3N < 0){ const ks = Object.keys(M2); bk3N = ks.length; ks.forEach(k => { const im = new Image(); im.onload = im.onerror = () => bk3N--; im.src = M2[k]; BK3IMG[k] = im; }); }
+  return bk3N === 0;
+}
+const b3Mc = () => !!window.KK_MCDOKU && bk3N === 0;
+function b3McTile(name, frame){   // 16x16 karo (animasyonlu şeritlerde istenen kare), gerekiyorsa biyom rengiyle boyanır
+  const im = BK3IMG[name], c = b3cv(16, 16), x = c.getContext('2d'); if (!im || !im.width) return c;
+  const n = Math.max(1, Math.floor(im.height / im.width)), f = (frame || 0) % n, sz = im.width;
+  x.imageSmoothingEnabled = false; x.drawImage(im, 0, f * sz, sz, sz, 0, 0, 16, 16);
+  const tint = (cv, hex) => { const cx = cv.getContext('2d'), d = cx.getImageData(0, 0, 16, 16), r = parseInt(hex.slice(1, 3), 16) / 255, gg = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
+    for (let i = 0; i < d.data.length; i += 4){ d.data[i] *= r; d.data[i + 1] *= gg; d.data[i + 2] *= b; } cx.putImageData(d, 0, 0); };
+  if (BK3_TINT[name]) tint(c, BK3_TINT[name]);
+  if (name === 'grass_block_side' && BK3IMG.grass_block_side_overlay){ const o = b3cv(16, 16), ox = o.getContext('2d'); ox.imageSmoothingEnabled = false; ox.drawImage(BK3IMG.grass_block_side_overlay, 0, 0, 16, 16); tint(o, BK3_TINT.grass_block_side_overlay); x.drawImage(o, 0, 0); }
+  return c;
+}
+function b3AtlasRaw(){
+  if (!b3Mc()) return b3AtlasDrawn();
+  const c = b3cv(128, 112), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  const drawn = b3AtlasDrawn();
+  BK3_MC.forEach((n, k) => { const dx = (k % 8) * 16, dy = Math.floor(k / 8) * 16; if (BK3IMG[n] && BK3IMG[n].width) x.drawImage(b3McTile(n), dx, dy); else x.drawImage(drawn, dx, dy, 16, 16, dx, dy, 16, 16); });
+  return c;
+}
+// her karo 32px hücrenin ortasına konur, kenarları kendi tekrarıyla doldurulur: uzakta mipmap ile titremez, karolar birbirine taşmaz
+function b3Atlas(){
+  const raw = b3AtlasRaw(), c = b3cv(256, 256), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  for (let k = 0; k < 56; k++){ const sx = (k % 8) * 16, sy = Math.floor(k / 8) * 16, cx = (k % 8) * 32, cy = Math.floor(k / 8) * 32;
+    x.save(); x.beginPath(); x.rect(cx, cy, 32, 32); x.clip(); for (const a of [-16, 0, 16, 32]) for (const b of [-16, 0, 16, 32]) x.drawImage(raw, sx, sy, 16, 16, cx + 8 + a, cy + 8 + b, 16, 16); x.restore(); }
+  BK3.atlasRaw = raw; return c;
+}
 // blok kimlikleri → [üst, yan, alt] karo
 const BK3T = {1: [0, 1, 2], 2: [2, 2, 2], 3: [3, 3, 3], 4: [4, 4, 4], 5: [6, 5, 6], 6: [7, 7, 7], 7: [8, 8, 8], 8: [9, 9, 9], 9: [10, 10, 10], 10: [11, 12, 2], 11: [13, 2, 2], 12: [15, 14, 15],
   13: [8, 16, 8], 14: [8, 17, 8], 15: [19, 18, 19], 16: [20, 20, 20], 17: [21, 21, 21], 18: [22, 22, 22], 19: [23, 23, 23], 20: [24, 24, 24], 21: [25, 25, 25], 22: [26, 26, 26], 23: [27, 27, 27],
@@ -5913,6 +5951,8 @@ function b3Anim(kind){
 }
 function b3AnimStep(a, T){
   const f = Math.floor(T * (a.kind === 'portal' ? 14 : 8)); if (f === a.f) return; a.f = f;
+  const mcn = {su: 'water_still', lav: 'lava_still', portal: 'nether_portal'}[a.kind];
+  if (b3Mc() && BK3IMG[mcn] && BK3IMG[mcn].width){ a.x.clearRect(0, 0, 16, 16); a.x.drawImage(b3McTile(mcn, f), 0, 0); a.t.needsUpdate = true; return; }
   const D = b3Paint(a.x, 0, 0);
   for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++){
     if (a.kind === 'su'){ const v = .6 * D.tn((i + f) % 16, j, 4, 81) + .4 * D.tn(i, (j + f * 2) % 16, 8, 82); D.P(i, j, D.pick(['#2c5bc8', '#3567d6', '#3f74e2', '#4c83ec', '#6a9cf4'], v)); }
@@ -6131,7 +6171,7 @@ function b3Mesh(w, amb){
   const col = (s, b) => { const ss = sky ? cvl(s) : 0, bb = Math.min(1, cvl(b) * 1.08); return [Math.max(amb[0], ss, bb), Math.max(amb[1], ss, bb * .9), Math.max(amb[2], ss, bb * .72)]; };
   const see = (me, nb) => nb === 0 || nb >= 60 || ((nb === 6 || nb === 16 || nb === 8) && nb !== me) || (nb >= 40 && nb < 60 && me < 40);
   const occ = (x, y, z) => b3Opq(get(x, y, z)) || get(x, y, z) === 6 || get(x, y, z) === 16 ? 1 : 0;
-  const UV = (t, u, v) => [((t % 8) * 16 + .02 + u * 15.96) / 128, 1 - (Math.floor(t / 8) * 16 + .02 + (1 - v) * 15.96) / 112];
+  const UV = (t, u, v) => [((t % 8) * 32 + 8 + .02 + u * 15.96) / 256, 1 - (Math.floor(t / 8) * 32 + 8 + .02 + (1 - v) * 15.96) / 256];
   const AO = [.55, .72, .87, 1];
   const mk = () => ({p: [], u: [], c: [], i: []}), S = mk(), Pl = mk(), Wa = mk(), La = mk();
   const quad = (m, pts, uvs, cs, flip) => { const b0 = m.p.length / 3; pts.forEach((p, k) => { m.p.push(...p); m.u.push(...uvs[k]); m.c.push(...cs[k]); });
@@ -6187,7 +6227,49 @@ function b3Part(w, h, d, paint, opt){
 }
 const b3Fill = (x, cols, sd, r) => { const [rx, ry, rw, rh] = r || [0, 0, x.canvas.width, x.canvas.height]; for (let i = 0; i < rw; i++) for (let j = 0; j < rh; j++){ x.fillStyle = cols[Math.floor(blkH((rx + i) * 64 + ry + j, sd) * cols.length)]; x.fillRect(rx + i, ry + j, 1, 1); } };
 const b3Dot = (x, r, i, j, c, w2, h2) => { x.fillStyle = c; x.fillRect(r[0] + i, r[1] + j, w2 || 1, h2 || 1); };
+// orijinal doku varsa: Minecraft model ölçüleri ve kutu UV düzeni (64x32 deri)
+function b3McBox(w, h, d, u0, v0, scl, TW, TH){
+  const geo = new THREE.BoxGeometry(w / 16 * (scl ? scl[0] : 1), h / 16 * (scl ? scl[1] : 1), d / 16 * (scl ? scl[2] : 1)), uv = geo.attributes.uv, cols = [];
+  const R = [[u0, v0 + d, d, h], [u0 + d + w, v0 + d, d, h], [u0 + d, v0, w, d], [u0 + d + w, v0, w, d], [u0 + d, v0 + d, w, h], [u0 + 2 * d + w, v0 + d, w, h]];
+  R.forEach(([x, y, rw, rh], f) => { const L = x / TW, Rr = (x + rw) / TW, Tp = 1 - y / TH, B = 1 - (y + rh) / TH; [[L, Tp], [Rr, Tp], [L, B], [Rr, B]].forEach(([a, b], k) => uv.setXY(f * 4 + k, a, b));
+    const sh = [.65, .65, 1, .5, .82, .82][f]; for (let k = 0; k < 4; k++) cols.push(sh, sh, sh); });
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); return geo;
+}
+function b3McMob(kind){
+  const key = {inek: 'entity_cow', domuz: 'entity_pig', koyun: 'entity_sheep', pembekoyun: 'entity_sheep', tavuk: 'entity_chicken'}[kind], im = key && BK3IMG[key];
+  if (!im || !im.width) return null;
+  const skinT = b3tex(im), TW = im.width, TH = im.height, mat = (t, col) => new THREE.MeshBasicMaterial({map: t, vertexColors: true, alphaTest: .1, color: col || '#ffffff'});
+  const skin = mat(skinT), furIm = BK3IMG.entity_sheep_fur, fur = kind.includes('koyun') && furIm ? mat(b3tex(furIm), kind === 'pembekoyun' ? '#f7a6c2' : '#ffffff') : null;
+  const grp = new THREE.Group(), head = new THREE.Group(), legs = [], wings = [];
+  const part = (dims, uvp, m, pos, par, rot, scl, tw, th) => { const geo = b3McBox(dims[0], dims[1], dims[2], uvp[0], uvp[1], scl, tw || TW, th || TH); if (rot) geo.rotateX(-Math.PI / 2);
+    const o = new THREE.Mesh(geo, m); o.position.set(pos[0] / 16, pos[1] / 16, pos[2] / 16); (par || grp).add(o); return o; };
+  const leg = (dims, uvp, m, x, z, top, scl, tw, th) => { const pv = new THREE.Group(); pv.position.set(x / 16, top / 16, z / 16); grp.add(pv); part(dims, uvp, m, [0, -dims[1] / 2, 0], pv, false, scl, tw, th); legs.push(pv); return pv; };
+  const fw = furIm ? furIm.width : 64, fh = furIm ? furIm.height : 32;
+  if (kind === 'inek'){
+    [[-4, 7], [4, 7], [-4, -7], [4, -7]].forEach(([x, z]) => leg([4, 12, 4], [0, 16], skin, x, z, 12));
+    part([12, 18, 10], [18, 4], skin, [0, 17, 0], null, true);
+    head.position.set(0, 20 / 16, 9 / 16); grp.add(head); part([8, 8, 6], [0, 0], skin, [0, 0, 3], head);
+    part([1, 3, 1], [22, 0], skin, [4.5, 4.5, 2], head); part([1, 3, 1], [22, 0], skin, [-4.5, 4.5, 2], head);
+  } else if (kind === 'domuz'){
+    [[-3, 5], [3, 5], [-3, -5], [3, -5]].forEach(([x, z]) => leg([4, 6, 4], [0, 16], skin, x, z, 6));
+    part([10, 16, 8], [28, 8], skin, [0, 10, 0], null, true);
+    head.position.set(0, 12 / 16, 8 / 16); grp.add(head); part([8, 8, 8], [0, 0], skin, [0, 0, 4], head); part([4, 3, 1], [16, 16], skin, [0, -1.5, 8.5], head);
+  } else if (kind.includes('koyun')){
+    [[-3, 5], [3, 5], [-3, -5], [3, -5]].forEach(([x, z]) => { const pv = leg([4, 12, 4], [0, 16], skin, x, z, 12); if (fur) part([4, 6, 4], [0, 16], fur, [0, -3, 0], pv, false, [1.25, 1.17, 1.25], fw, fh); });
+    if (fur) part([8, 16, 6], [28, 8], fur, [0, 17, 0], null, true, [1.44, 1.22, 1.58], fw, fh); else part([8, 16, 6], [28, 8], skin, [0, 17, 0], null, true);
+    head.position.set(0, 18 / 16, 8 / 16); grp.add(head); part([6, 6, 8], [0, 0], skin, [0, 0, 3], head);
+    if (fur) part([6, 6, 6], [0, 0], fur, [0, .3, 2], head, false, [1.2, 1.2, 1.2], fw, fh);
+  } else if (kind === 'tavuk'){
+    [[-1.5, 1], [1.5, 1]].forEach(([x, z]) => leg([3, 5, 3], [26, 0], skin, x, z, 5));
+    part([6, 8, 6], [0, 9], skin, [0, 8, 0], null, true);
+    [-3.5, 3.5].forEach(a => { const wg = part([1, 4, 6], [24, 13], skin, [a, 9, 0]); wings.push(wg); });
+    head.position.set(0, 9 / 16, 4 / 16); grp.add(head); part([4, 6, 3], [0, 0], skin, [0, 3, 0], head);
+    part([4, 2, 2], [14, 0], skin, [0, 3, 2.5], head); part([2, 2, 2], [14, 4], skin, [0, 1, 2], head);
+  }
+  return {grp, head, legs, wings, kind};
+}
 function b3Mob(kind){
+  if (b3Mc()){ const m = b3McMob(kind); if (m) return m; }
   const grp = new THREE.Group(), head = new THREE.Group(), legs = [], wings = [];
   const add = (mesh, px, py, pz, par) => { mesh.position.set(px / 16, py / 16, pz / 16); (par || grp).add(mesh); return mesh; };
   const leg = (wd, h, paint, x0, z0, top) => { const pv = new THREE.Group(); pv.position.set(x0 / 16, top / 16, z0 / 16); grp.add(pv); add(b3Part(wd, h, wd, paint), 0, -h / 2, 0, pv); legs.push(pv); };
@@ -6255,7 +6337,7 @@ function b3BuildArea(name){
       const x = Math.round(w.X / 2 + b3PX(z) + side * d - .5); if (x < 3 || x > w.X - 4) continue;
       if (kind !== 'yarasa' && kind !== 'ari'){ if (w.res[b3W(z) * w.X + x]) continue; const gy = b3Ground(w, x, z, w.G + 6); if (gy <= w.G - 2 || gy > w.G + 5 || w.get(x, gy + 1, z)) continue; if (w.get(x, gy - 1, z) !== 1) continue; }
       const mob = b3Mob(kind); mob.x0 = x + .5; mob.z0 = z + .5; mob.ph = blkH(tries, 104) * 6.28; mob.R = 1.2 + blkH(tries, 105) * 2.2; mob.sp = .1 + blkH(tries, 106) * .1;
-      mob.grp.traverse(o => { if (o.material) o.material.color.setScalar(A.mobLight || 1); });
+      mob.grp.traverse(o => { if (o.material) o.material.color.multiplyScalar(A.mobLight || 1); });
       grp.add(mob.grp); mobs.push(mob); i++;
     }
   });
@@ -6268,12 +6350,14 @@ function b3BuildArea(name){
 }
 function b3Init(){
   if (BK3.ok !== null) return BK3.ok;
+  if (window.KK_MCDOKU && !b3McLoad()) return false;
   try {
     if (!window.THREE) throw 0;
+    if (!b3McLoad()){ BK3.ok = null; return false; }
     const r = new THREE.WebGLRenderer({antialias: !APP, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance'});
     r.setPixelRatio(1); r.outputColorSpace = THREE.SRGBColorSpace; BK3.r = r;
     BK3.sc = new THREE.Scene(); BK3.cam = new THREE.PerspectiveCamera(70, 16 / 9, .05, 260); BK3.sc.fog = new THREE.Fog('#c3dbff', 30, 100);
-    BK3.atlas = b3tex(b3Atlas()); BK3.su = b3Anim('su'); BK3.lav = b3Anim('lav'); BK3.portal = b3Anim('portal');
+    BK3.atlas = b3tex(b3Atlas()); BK3.atlas.generateMipmaps = true; BK3.atlas.minFilter = THREE.NearestMipmapLinearFilter; BK3.atlas.anisotropy = r.capabilities.getMaxAnisotropy(); BK3.su = b3Anim('su'); BK3.lav = b3Anim('lav'); BK3.portal = b3Anim('portal');
     // gökyüzü: güneş ve bulut katmanı (yüzey alanlarında)
     BK3.skyG = new THREE.Group(); BK3.sc.add(BK3.skyG);
     const sun = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), new THREE.MeshBasicMaterial({color: '#fffbe0', fog: false})); BK3.sun = sun; BK3.skyG.add(sun);
@@ -6283,7 +6367,7 @@ function b3Init(){
     const cm = new THREE.InstancedMesh(new THREE.BoxGeometry(12, 4, 12), new THREE.MeshBasicMaterial({color: '#ffffff', transparent: true, opacity: .82, fog: false}), cl.length), m4 = new THREE.Matrix4();
     cl.forEach(([x, z], i) => { m4.makeTranslation(x, 0, z); cm.setMatrixAt(i, m4); }); BK3.clouds = cm; BK3.skyG.add(cm);
     // portal (obsidyen çerçeve + mor girdap)
-    const oc = b3cv(16, 16), ox = oc.getContext('2d'); ox.drawImage(BK3.atlas.image, (37 % 8) * 16, Math.floor(37 / 8) * 16, 16, 16, 0, 0, 16, 16);
+    const oc = b3cv(16, 16), ox = oc.getContext('2d'); ox.drawImage(BK3.atlasRaw, (37 % 8) * 16, Math.floor(37 / 8) * 16, 16, 16, 0, 0, 16, 16);
     const om = new THREE.MeshBasicMaterial({map: b3tex(oc)}), pg = new THREE.Group(), bx = new THREE.BoxGeometry(1, 1, 1);
     for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++){ if (i > 0 && i < 3 && j > 0 && j < 4) continue; const o = new THREE.Mesh(bx, om); o.position.set(i - 1.5, j + .5, 0); pg.add(o); }
     const pp = new THREE.Mesh(new THREE.PlaneGeometry(2, 3), new THREE.MeshBasicMaterial({map: BK3.portal.t, transparent: true, opacity: .82, side: THREE.DoubleSide, depthWrite: false, fog: false}));
@@ -6314,7 +6398,7 @@ function b3Overlay(a, VW, VH){
   g.drawImage(BK3.portal.c, (VW - s) / 2, (VH - s) / 2, s, s); g.imageSmoothingEnabled = true; g.restore(); g.globalAlpha = 1;
 }
 function b3dDraw(T, VW, VH, sky, prog, chorus){
-  const r = BK3.r, k = APP ? .7 : 1, rw = Math.max(160, Math.round(VW * k)), rh = Math.max(90, Math.round(VH * k)), cam = BK3.cam;
+  const r = BK3.r, k = APP ? .85 : 1, rw = Math.max(160, Math.round(VW * k)), rh = Math.max(90, Math.round(VH * k)), cam = BK3.cam;
   const cs = r.getSize(new THREE.Vector2()); if (cs.x !== rw || cs.y !== rh){ r.setSize(rw, rh, false); cam.aspect = rw / rh; cam.fov = rw < rh ? 82 : 70; cam.updateProjectionMatrix(); }
   // hangi alan, sıradaki portal ne zaman
   const Zs = b3Zones(); let zi = 0; while (zi < Zs.length && T >= Zs[zi]) zi++;

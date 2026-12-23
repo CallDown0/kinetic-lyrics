@@ -14,6 +14,7 @@ PKG=com/ferhat/kinetikklip
 rm -rf build; mkdir -p build/assets/app build/gen build/classes build/dex
 cp app/index.html app/app.js build/assets/app/
 for f in kinetik.js three.bundle.js gsap.min.js fonts.js hece.js project.json; do cp "../wallpaper/$f" build/assets/app/; done
+[ -f ../wallpaper/mcdoku.js ] && cp ../wallpaper/mcdoku.js build/assets/app/ || true   # kişisel: orijinal MC dokuları (depoda yok)
 "$BT/aapt2" compile --dir res -o build/res.zip
 "$BT/aapt2" link -o build/base.apk -I "$AJ" --manifest AndroidManifest.xml -A build/assets --java build/gen \
   --min-sdk-version 26 --target-sdk-version 34 --version-code "${KK_VERSION_CODE:-1}" --version-name "${KK_VERSION:-1.0}" build/res.zip

@@ -11,3 +11,6 @@ tools/duman-testi/node_modules/
 mobil/build/
 *.jks
 *.apk
+wallpaper/mcdoku.js
+mobil/app/mcdoku.js
+mcdoku.js
