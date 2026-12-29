@@ -5645,10 +5645,12 @@ function drawArama(T, P, VW, VH, li){
   const homeX = (VW - homeW) / 2, homeY = VH * .42, resX = wide ? VW * .075 + fs * 10.5 : VW * .05, resY = wide ? VH * .055 : VH * .07;
   const bw = homeW + (resW - homeW) * m, bx = homeX + (resX - homeX) * m, by = homeY + (resY - homeY) * m;
   // logo: şarkının adı; ana sayfada büyük ortada, sonuçta küçük solda
-  { const lf = fs * (2.9 - 1.75 * m), lx = (VW / 2) * (1 - m) + (wide ? VW * .075 : VW * .05) * m, ly = (homeY - fs * 2.2) * (1 - m) + (resY + bh / 2) * m;
-    g.font = araF(lf, 600); g.textBaseline = 'middle'; g.textAlign = m < .5 ? 'center' : 'left';
-    const tt = araFit((S.aramaLogo || M.title || 'Arama'), araF(lf, 600), wide && m > .5 ? fs * 9.8 : homeW); const tw = g.measureText(tt).width, x0 = m < .5 ? lx - tw / 2 : lx;
-    if (!wide && m > .5){} else { const gr = g.createLinearGradient(x0, 0, x0 + tw, 0); gr.addColorStop(0, '#8ab4ff'); gr.addColorStop(.5, '#c58af9'); gr.addColorStop(1, '#ff8a9a'); g.fillStyle = gr; g.fillText(tt, lx, ly); } }
+  { const lf = fs * (3.4 - 2.2 * m), lx = (VW / 2) * (1 - m) + (wide ? VW * .075 : VW * .05) * m, ly = (homeY - fs * 2.2) * (1 - m) + (resY + bh / 2) * m;
+    g.font = araF(lf, 500); g.textBaseline = 'middle'; g.textAlign = m < .5 ? 'center' : 'left';
+    const tt = araFit((S.aramaLogo || M.title || 'Arama'), araF(lf, 500), wide && m > .5 ? fs * 9.8 : homeW); const tw = g.measureText(tt).width, x0 = m < .5 ? lx - tw / 2 : lx;
+    if (!wide && m > .5){} else { // arama motoru logosu gibi: harf harf mavi, kırmızı, sarı, mavi, yeşil, kırmızı
+      const LC = ['#4285f4', '#ea4335', '#fbbc05', '#4285f4', '#34a853', '#ea4335']; g.textAlign = 'left'; let xx = x0, n = 0;
+      for (const ch of tt){ if (ch !== ' '){ g.fillStyle = LC[n % LC.length]; n++; } g.fillText(ch, xx, ly); xx += g.measureText(ch).width; } } }
   // sonuç sayfası
   if (done){
     const res = araResults(done, ls, dj), lx = wide ? resX : VW * .05, colW = wide ? Math.min(VW * .5, fs * 34) : VW * .9, st = done.tEnd + .25, rq = clamp((T - st) / .35, 0, 1), re = 1 - Math.pow(1 - rq, 3);
