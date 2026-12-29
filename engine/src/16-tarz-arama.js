@@ -56,7 +56,7 @@ function drawArama(T, P, VW, VH, li){
   // logo: şarkının adı; ana sayfada büyük ortada, sonuçta küçük solda
   { const lf = fs * (2.9 - 1.75 * m), lx = (VW / 2) * (1 - m) + (wide ? VW * .075 : VW * .05) * m, ly = (homeY - fs * 2.2) * (1 - m) + (resY + bh / 2) * m;
     g.font = araF(lf, 600); g.textBaseline = 'middle'; g.textAlign = m < .5 ? 'center' : 'left';
-    const tt = araFit(M.title || 'Arama', araF(lf, 600), wide && m > .5 ? fs * 9.8 : homeW); const tw = g.measureText(tt).width, x0 = m < .5 ? lx - tw / 2 : lx;
+    const tt = araFit((S.aramaLogo || M.title || 'Arama'), araF(lf, 600), wide && m > .5 ? fs * 9.8 : homeW); const tw = g.measureText(tt).width, x0 = m < .5 ? lx - tw / 2 : lx;
     if (!wide && m > .5){} else { const gr = g.createLinearGradient(x0, 0, x0 + tw, 0); gr.addColorStop(0, '#8ab4ff'); gr.addColorStop(.5, '#c58af9'); gr.addColorStop(1, '#ff8a9a'); g.fillStyle = gr; g.fillText(tt, lx, ly); } }
   // sonuç sayfası
   if (done){

@@ -27,6 +27,7 @@ window.wallpaperPropertyListener = {
   setPaused(p){ if (p){ RZ.paused = true; diag('ps', {}); } else resume('wp'); },
   applyUserProperties(p){
     let lay = false;
+    if (p.aramalogo) S.aramaLogo = String(p.aramalogo.value || '').trim().slice(0, 24);   // Arama teması: logoda yazacak kelime (boşsa şarkının adı)
     if (p.tema){ S.theme = ['gece', 'kobalt', 'orman', 'neon', 'asit'].includes(p.tema.value) ? 'oto' : p.tema.value; lay = true; }   // kaldırılan temalar kayıtlıysa Otomatik
     // özel tema: üç renk ve yazı tipi (tema "Özel" seçiliyken görünür etkisi olur)
     for (const [k, f] of [['ozelzemin', 'bg'], ['ozelyazi', 'fg'], ['ozelvurgu', 'ac']]) if (p[k]){ const h = weHex(p[k].value); if (h){ THEMES.ozel[f] = [h]; lay = true; lastBg = ''; } }
