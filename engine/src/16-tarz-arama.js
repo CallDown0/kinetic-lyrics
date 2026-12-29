@@ -17,7 +17,7 @@ function araLines(){
   const key = (M.key || '') + ':' + lineWords.length; if (ARA.lines && ARA.key === key) return ARA.lines;
   const ls = []; lineWords.forEach((lw, li) => { if (!lw || !lw.length) return; const words = lw.map(w => (w.raw || '').trim()), times = lw.map(w => w.t - EARLY), last = times.length - 1;
     ls.push({li, words, times, t0: times[0], tEnd: times[last] + .45, ch: isChorusLi(li), text: words.join(' ')}); });
-  ls.forEach((l, i) => { l.i = i; l.kind = ['ara', 'sonuc', 'site', 'site2'][i % 4]; l.cyc = Math.floor(i / 4); l.n = Math.round(1000 + hash01(l.li * 7) * 9e6); l.sec = (.2 + hash01(l.li * 3) * .6).toFixed(2).replace('.', ','); });
+  ls.forEach((l, i) => { l.i = i; l.kind = ['ara', 'sonuc', 'sonuc2', 'site', 'site2'][i % 5]; l.cyc = Math.floor(i / 5); l.n = Math.round(1000 + hash01(l.li * 7) * 9e6); l.sec = (.2 + hash01(l.li * 3) * .6).toFixed(2).replace('.', ','); });
   ARA.lines = ls; ARA.key = key; return ls;
 }
 function araTyped(l, T){
@@ -113,7 +113,11 @@ function araThree(W, H){
     const shadow = new THREE.Mesh(new THREE.PlaneGeometry(pw * 1.35, ph * 1.35), mk([[0, 'rgba(0,0,0,.85)'], [1, 'rgba(0,0,0,0)']])); shadow.position.set(.6, -.8, -1.6); sc.add(shadow);
     const halo = new THREE.Mesh(new THREE.PlaneGeometry(pw * 2.2, ph * 2.2), mk([[0, 'rgba(110,140,255,.35)'], [1, 'rgba(110,140,255,0)']], true)); halo.position.z = -4; sc.add(halo);
     const grid = new THREE.GridHelper(140, 70, 0x1c2030, 0x141722); grid.position.y = -ph / 2 - 3; sc.add(grid);
-    ARA.three = {r, sc, cam, tex, plane, pw, ph, W, H, halo}; return ARA.three;
+    // keskinlik: kameranın baktığı bölge her karede yüksek çözünürlükte ayrıca çizilip öne konur
+    const DW = W >= H ? (APP ? 1600 : 2400) : (APP ? 1000 : 1400), DH = Math.round(DW * H / W); ARA.cvD = document.createElement('canvas'); ARA.cvD.width = DW; ARA.cvD.height = DH;
+    const dtex = new THREE.CanvasTexture(ARA.cvD); dtex.colorSpace = THREE.SRGBColorSpace; dtex.generateMipmaps = false; dtex.minFilter = THREE.LinearFilter; dtex.anisotropy = r.capabilities.getMaxAnisotropy();
+    const detail = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({map: dtex, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1})); sc.add(detail);
+    ARA.three = {r, sc, cam, tex, plane, pw, ph, W, H, halo, dtex, detail}; return ARA.three;
   } catch (e){ ARA.three = false; return false; }
 }
 /* ---------- söz satırı çizimi: sarılır, söylenen kelimeler işaretlenir; imlecin gideceği yer ve odak kutusu döner ---------- */
@@ -149,13 +153,13 @@ function araSerp(c, W, H, f, st, T, p){
   if (q.ch){ c.font = araF(f(17), 400); c.fillStyle = '#f28b82'; const a = 'Bunu mu demek istediniz: '; c.fillText(a, lx, yy); const aw = c.measureText(a).width; c.font = 'italic ' + araF(f(17), 700); c.fillStyle = ARA_C.acc; c.fillText(araFit(c, q.text, 'italic ' + araF(f(17), 700), colW - aw), lx + aw, yy); yy += f(40); }
   const art = M.artist || 'Sanatçı', ttl = M.title || 'Şarkı', sites = [['Sözlerim', 'sozlerim.com'], ['Müzik Defteri', 'muzikdefteri.net'], ['Dizeler', 'dizeler.org'], ['Akorlar', 'akorlar.com'], ['Plak', 'plak.fm']];
   // sonuçlar: başlıkları sıradaki şarkı satırları (bağlantı); ilki söylenen satır
-  const items = [cur, ls[cur.i + 1], ls[cur.i + 2], ls[cur.i + 3]].filter(Boolean);
+  const items = [ls[q.i + 1], ls[q.i + 2], ls[q.i + 3], ls[q.i + 4]].filter(Boolean);
   items.forEach((ln, k) => {
-    const si = sites[(cur.cyc + k) % sites.length], ra = clamp((A - k * .12) / .6, 0, 1); c.globalAlpha = ra; const dy = (1 - ra) * f(14);
+    const si = sites[(cur.cyc + (k === 1 ? 0 : k + 1)) % sites.length], ra = clamp((A - k * .12) / .6, 0, 1); c.globalAlpha = ra; const dy = (1 - ra) * f(14);
     c.fillStyle = '#303134'; c.beginPath(); c.arc(lx + f(13), yy - f(6) + dy, f(13), 0, 6.283); c.fill(); c.fillStyle = ARA_C.txt; c.font = araF(f(12), 700); c.textAlign = 'center'; c.fillText(si[0][0], lx + f(13), yy - f(2) + dy); c.textAlign = 'left';
     c.font = araF(f(14), 500); c.fillText(si[0], lx + f(34), yy - f(10) + dy); c.fillStyle = ARA_C.url; c.font = araF(f(12), 400); c.fillText(araFit(c, si[1] + ' › ' + araSlug(art) + ' › ' + araSlug(ln.text), araF(f(12), 400), colW - f(40)), lx + f(34), yy + f(6) + dy);
     yy += f(40);
-    const me = ln === cur, r = araLyr(c, ln, lx, yy + dy, colW, araF(f(me ? 26 : 22), 400), f(me ? 32 : 28), me ? T : -1e9, me ? {sung: ARA_C.vis, unsung: ARA_C.acc, now: '#d7aefb', hover: true, under: false} : {sung: ARA_C.acc, unsung: ARA_C.acc});
+    const me = ln === cur, past = ln.i < cur.i, r = araLyr(c, ln, lx, yy + dy, colW, araF(f(me ? 26 : 23), 400), f(me ? 32 : 29), me ? T : past ? 1e9 : -1e9, me ? {sung: ARA_C.vis, unsung: ARA_C.acc, now: '#d7aefb', hover: true, under: false} : past ? {sung: ARA_C.vis, unsung: ARA_C.vis} : {sung: ARA_C.acc, unsung: ARA_C.acc});
     if (me){ st.at = r.at; st.focusRect = [r.rect[0], r.rect[1] - f(60), Math.max(r.rect[2], f(420)), r.rect[3] + f(110)]; if (st.clicked) { c.fillStyle = ARA_C.vis; } }
     yy += r.h + f(4); c.font = araF(f(14), 400); c.fillStyle = ARA_C.sub;
     const sn = araFit(c, (ls[ln.i - 1] ? ls[ln.i - 1].text + ' … ' : '') + ln.text + (ls[ln.i + 1] ? ' … ' + ls[ln.i + 1].text : ''), araF(f(14), 400), colW); c.fillText(sn, lx, yy);
@@ -250,7 +254,7 @@ function drawArama(T, P, VW, VH, li){
   const sugFor = j => { const out = [{t: ls[j].text, k: 'ara'}]; for (let q = j + 1; q < ls.length && out.length < 4; q++) if (!out.some(o => o.t === ls[q].text)) out.push({t: ls[q].text, k: 'ara'});
     for (let q = j - 1; q >= 0 && out.length < 5; q--) if (!out.some(o => o.t === ls[q].text)) out.push({t: ls[q].text, k: 'gecmis'}); return out; };
   // bir sitenin durumu: o döngünün iki satırı; açılış = sonuç satırının sonu
-  const siteSt = (ln, t) => { const cyc = ln.cyc, a = ls[cyc * 4 + 2], b = ls[cyc * 4 + 3], sr = ls[cyc * 4 + 1], open = sr ? sr.tEnd + .05 : a.t0 - 1; const design = window.__araDesign || ARA_SITES[cyc % ARA_SITES.length];   // __araDesign: yalnız test için
+  const siteSt = (ln, t) => { const cyc = ln.cyc, a = ls[cyc * 5 + 3], b = ls[cyc * 5 + 4], sr = ls[cyc * 5 + 2], open = sr ? sr.tEnd + .05 : a.t0 - 1; const design = window.__araDesign || ARA_SITES[cyc % ARA_SITES.length];   // __araDesign: yalnız test için
     const dom = {sozlerim: 'sozlerim.com', defter: 'muzikdefteri.net', dizeler: 'dizeler.org', akor: 'akorlar.com', plak: 'plak.fm'}[design];
     return {page: 'site', design, l: ln, block: [a, b].filter(Boolean), dom, url: dom + '/' + araSlug(M.artist || 'sanatci') + '/' + araSlug(a.text), tabTitle: (M.title || 'Şarkı') + ' | ' + dom.split('.')[0], load: clamp((t - open) / 1.1, 0, 1), reveal: clamp((t - open - .25) / 1.1, 0, 1)}; };
   let mode = 'ana', focus = null;
@@ -259,8 +263,8 @@ function drawArama(T, P, VW, VH, li){
       if (!prevSite){ st.homeTyped = typed; st.sug = typed && T < l.tEnd ? sugFor(i) : null; mode = 'yaz'; }
       else { Object.assign(st, siteSt(prevSite, T)); st.l = prevSite; st.omni = typed; st.sug = typed && T < l.tEnd ? sugFor(i) : null; mode = 'adres'; }
       if (T >= l.tEnd && !ls[i + 1]){ st.page = 'sonuc'; st.q = l; st.l = l; st.reveal = clamp((T - l.tEnd) / 1, 0, 1); }
-    } else if (l.kind === 'sonuc'){ const q = ls[i - 1]; st.page = 'sonuc'; st.q = q; st.l = l; st.load = clamp((T - q.tEnd) / 1, 0, 1); st.reveal = clamp((T - q.tEnd - .3) / .9, 0, 1);
-      st.url = araName().toLocaleLowerCase('tr') + '.com/search?q=' + araSlug(q.text).replace(/-/g, '+'); st.tabTitle = q.text + ' - ' + araName(); st.clicked = T >= l.tEnd; if (st.clicked) st.clickA = clamp(1 - (T - l.tEnd) / .4, 0, 1); mode = 'sonuc'; st.link = true; }
+    } else if (l.kind === 'sonuc' || l.kind === 'sonuc2'){ const q = ls[i - (l.kind === 'sonuc' ? 1 : 2)]; st.page = 'sonuc'; st.q = q; st.l = l; st.load = clamp((T - q.tEnd) / 1, 0, 1); st.reveal = clamp((T - q.tEnd - .3) / .9, 0, 1);
+      st.url = araName().toLocaleLowerCase('tr') + '.com/search?q=' + araSlug(q.text).replace(/-/g, '+'); st.tabTitle = q.text + ' - ' + araName(); st.clicked = l.kind === 'sonuc2' && T >= l.tEnd; if (st.clicked) st.clickA = clamp(1 - (T - l.tEnd) / .4, 0, 1); mode = 'sonuc'; st.link = true; }
     else { Object.assign(st, siteSt(l, T)); mode = 'site'; }
   }
   // kaydırma: odak kutusu ekranın üst üçte birine gelsin (yumuşak)
@@ -298,6 +302,13 @@ function drawArama(T, P, VW, VH, li){
   cam.position.set(C.x + Math.sin(C.yaw) * C.d, C.y + Math.sin(C.pit) * C.d, Math.cos(C.yaw) * Math.cos(C.pit) * C.d);
   cam.lookAt(C.x, C.y, 0); cam.rotation.z += Math.sin(T * .07) * .012;
   TH3.halo.material.opacity = .6 + .4 * (L.beat || 0);
+  // ayrıntı bölgesi: kameranın gördüğü alanın biraz genişi, ayrıntı tuvalinin oranında
+  { const vwW = 2 * C.d * tn * asp * 1.35, vhW = 2 * C.d * tn * 1.35, DW = ARA.cvD.width, DH = ARA.cvD.height;
+    let rw2 = Math.min(W, vwW / TH3.pw * W), rh2 = Math.min(H, vhW / TH3.ph * H); if (rw2 / rh2 > DW / DH) rh2 = rw2 * DH / DW; else rw2 = rh2 * DW / DH;
+    rw2 = Math.min(rw2, W); rh2 = Math.min(rh2, H);
+    const ccx = (C.x / TH3.pw + .5) * W, ccy = (-C.y / TH3.ph + .5) * H, rx = clamp(ccx - rw2 / 2, 0, W - rw2), ry = clamp(ccy - rh2 / 2, 0, H - rh2);
+    const d2 = ARA.cvD.getContext('2d'); d2.setTransform(DW / rw2, 0, 0, DH / rh2, -rx * DW / rw2, -ry * DH / rh2); araUI(d2, W, H, T, st); d2.setTransform(1, 0, 0, 1, 0, 0);
+    TH3.dtex.needsUpdate = true; TH3.detail.scale.set(rw2 / W * TH3.pw, rh2 / H * TH3.ph, 1); TH3.detail.position.set(((rx + rw2 / 2) / W - .5) * TH3.pw, -((ry + rh2 / 2) / H - .5) * TH3.ph, 0); }
   r.render(TH3.sc, cam);
   g.drawImage(r.domElement, 0, 0, VW, VH);
   const vg = g.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * .35, VW / 2, VH / 2, Math.hypot(VW, VH) * .62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.5)'); g.fillStyle = vg; g.fillRect(0, 0, VW, VH);
