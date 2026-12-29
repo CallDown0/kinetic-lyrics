@@ -41,7 +41,7 @@ const cv = $('cv'), g = cv.getContext('2d');
 const HAS_G3 = !!(window.gsap && window.THREE && window.PP && window.TT && window.KKFONTS);
 // 2D yazı da gömülü fontları kullanır (fonts.js): tema fontları için internet gerekmez. Tarayıcı fontu ilk istendiğinde çözer.
 if (window.KKFONTS && window.FontFace){
-  const FAM = {courierprime: 'Courier Prime', inter: 'Inter', vt323: 'VT323', jetbrainsmono: 'JetBrains Mono', gloock: 'Gloock', caveat: 'Caveat', anybody: 'Anybody', bigshouldersdisplay: 'Big Shoulders Display', instrumentserif: 'Instrument Serif', unbounded: 'Unbounded', anton: 'Anton', greatvibes: 'Great Vibes', montserrat: 'Montserrat', bodonimoda: 'Bodoni Moda'};
+  const FAM = {inter: 'Inter', jetbrainsmono: 'JetBrains Mono', gloock: 'Gloock', caveat: 'Caveat', anybody: 'Anybody', bigshouldersdisplay: 'Big Shoulders Display', instrumentserif: 'Instrument Serif', unbounded: 'Unbounded', anton: 'Anton', greatvibes: 'Great Vibes', montserrat: 'Montserrat', bodonimoda: 'Bodoni Moda'};
   for (const k in window.KKFONTS){
     const m = /^(.+)-(\d+)(-i)?$/.exec(k), fam = m && FAM[m[1]]; if (!fam) continue;
     try { document.fonts.add(new FontFace(fam, 'url(' + window.KKFONTS[k] + ')', {weight: m[2], style: m[3] ? 'italic' : 'normal'})); } catch(_){}
@@ -723,11 +723,10 @@ THEMES.gazete = {bg:['#e8e1d2'], fg:['#141414'], ac:['#c8202a'], big:{f:'Gloock'
 THEMES.kod = {bg:['#e6f3fc'], fg:['#1e3146'], ac:['#04689e'], big:{f:'JetBrains Mono', w:500}, small:{f:'JetBrains Mono', w:500}, film: true, mod: 'kod'};
 THEMES.iz = {bg:['#141519'], fg:['#ffffff'], ac:['#0a82fa'], big:{f:'Big Shoulders Display', w:800}, small:{f:'Big Shoulders Display', w:500}, film: true, mod: 'iz'};
 THEMES.teeth = {bg:['#fff4dc'], fg:['#680627'], ac:['#f49991'], big:{f:'Montserrat', w:800}, small:{f:'Montserrat', w:800}, film: true, mod: 'teeth'};
-// Yeni 2D temalar: tebeşir tahtası, kaset çalar, daktilo, mesajlaşma (16-tarz-tebesir/kaset/daktilo/mesaj.js)
-THEMES.tebesir = {bg:['#2e4a3b'], fg:['#f3f1e8'], ac:['#f6e27a'], big:{f:'Caveat', w:700}, small:{f:'Caveat', w:700}, film: true, mod: 'tebesir'};
-THEMES.kaset = {bg:['#1b1512'], fg:['#ffb547'], ac:['#ff7a2a'], big:{f:'VT323', w:400}, small:{f:'VT323', w:400}, film: true, mod: 'kaset'};
-THEMES.daktilo = {bg:['#2a2118'], fg:['#1d1a17'], ac:['#b3261e'], big:{f:'Courier Prime', w:400}, small:{f:'Courier Prime', w:400}, film: true, mod: 'daktilo'};
-THEMES.mesaj = {bg:['#0f1115'], fg:['#e8eaed'], ac:['#6d5cf6'], big:{f:'Inter', w:500}, small:{f:'Inter', w:500}, film: true, mod: 'mesaj'};
+// Yeni 2D temalar: metro hattı, arama kutusu, odak (16-tarz-hat/arama/odak.js)
+THEMES.hat = {bg:['#0b0d12'], fg:['#eef0f4'], ac:['#ff5a3c'], big:{f:'Inter', w:700}, small:{f:'Inter', w:500}, film: true, mod: 'hat'};
+THEMES.arama = {bg:['#0f1013'], fg:['#e8eaed'], ac:['#8ab4ff'], big:{f:'Inter', w:500}, small:{f:'Inter', w:500}, film: true, mod: 'arama'};
+THEMES.odak = {bg:['#08080a'], fg:['#f2efe8'], ac:['#ffd28a'], big:{f:'Gloock', w:400}, small:{f:'Inter', w:500}, film: true, mod: 'odak'};
 THEMES.dracula = {bg:['#eeecf0'], fg:['#100f14'], ac:['#a681ff'], big:{f:'Big Shoulders Display', w:800}, small:{f:'Big Shoulders Display', w:500}, film: true, mod: 'dracula'};
 THEMES.yildiz = {bg:['#050507'], fg:['#ffde7b'], ac:['#ffc239'], big:{f:'Big Shoulders Display', w:800}, small:{f:'Big Shoulders Display', w:500}, film: true, mod: 'yildiz'};
 THEMES.prizma = {bg:['#fffcf3'], fg:['#151424'], ac:['#ed5530'], big:{f:'Big Shoulders Display', w:800}, small:{f:'Big Shoulders Display', w:500}, film: true, mod: 'prizma'};
@@ -5589,128 +5588,213 @@ function filmFade(b, T){
   return 1 - filmIO(clamp((T - f0) / Math.max(.35, t1 - f0), 0, 1));
 }
 
-// ===== src/16-tarz-daktilo.js =====
-/* ---------- Daktilo ----------
-   Sözler eski bir daktiloyla kâğıda harf harf vurulur. Yazma noktası sabit kalır, şaryo (kâğıt ve merdane) her harfte sola kayar;
-   satır bitince sağa geri döner ve kâğıt bir satır yukarı sarılır. Alttaki tuşlar vurulan harfle birlikte basılır, harf kolu
-   kâğıda kalkar, mürekkep her harfte biraz farklı tutar. Nakarat iki renkli şeridin kırmızı tarafıyla yazılır.
-   Bazen yanlış yazılır: kelime x'lerle üstü çizilip yeniden yazılır. Şarkının bölümü değişince kâğıt çıkarılıp yenisi takılır. */
-const DKT = {key: '', plan: null, paper: null, paperKey: ''};
-const dktFont = fs => '400 ' + fs.toFixed(1) + 'px "Courier Prime", "Courier New", monospace';
-const DKT_ROWS = ['QWERTYUIOPĞÜ', 'ASDFGHJKLŞİ', 'ZXCVBNMÖÇ.'];
-function dktUp(ch){ return ch === 'i' ? 'İ' : ch === 'ı' ? 'I' : ch.toLocaleUpperCase('tr'); }
-function dktPaper(){
-  if (DKT.paper) return DKT.paper;
-  const c = document.createElement('canvas'); c.width = 512; c.height = 512; const x = c.getContext('2d'), d = x.createImageData(512, 512);
-  for (let j = 0; j < 512; j++) for (let i = 0; i < 512; i++){ const k = (j * 512 + i) * 4, n = (hash01(j * 512 + i) - .5) * 10 + (hash01((j >> 2) * 131 + (i >> 3)) - .5) * 6;
-    d.data[k] = 243 + n; d.data[k + 1] = 236 + n; d.data[k + 2] = 220 + n * .8; d.data[k + 3] = 255; }
-  x.putImageData(d, 0, 0);
-  x.globalAlpha = .05; x.strokeStyle = '#8a7a5a'; for (let k = 0; k < 120; k++){ const a = hash01(k) * 512, b = hash01(k + 9) * 512, l = 6 + hash01(k + 3) * 14, an = hash01(k + 5) * 6.28; x.beginPath(); x.moveTo(a, b); x.lineTo(a + Math.cos(an) * l, b + Math.sin(an) * l); x.stroke(); }
-  DKT.paper = g.createPattern(c, 'repeat'); return DKT.paper;
+// ===== src/16-tarz-arama.js =====
+/* ---------- Arama ----------
+   Koyu, sade bir arama sayfası. Sözler arama kutusuna kelime kelime yazılır; altında öneriler açılır: ilk öneri satırın
+   tamamıdır (yazılan kısım ince, tamamlanacak kısım kalın), sonra şarkının gelecek satırları ve saatli simgeyle geçmiş satırlar.
+   Satır bitince arama yapılır: öneriler kapanır, sonuç sayısı ve satırın kendisi başlık olarak sonuçta görünür, açıklamada
+   bir önceki satır. Nakaratta kutu renkli parlar ve "Bunu mu demek istediniz" satırı çıkar. Kamera hafif eğik, yazarken yaklaşır. */
+const ARA = {key: '', lines: null, z: 1, lastT: null};
+const ARA_C = {bg: '#0f1013', box: '#1c1d22', line: '#2c2e35', txt: '#e8eaed', sub: '#9aa0a6', acc: '#8ab4ff', bold: '#ffffff', url: '#bdc1c6'};
+const araF = (s, w) => (w || 400) + ' ' + s.toFixed(1) + 'px "Inter", "Segoe UI", system-ui, sans-serif';
+function araLines(){
+  const key = (M.key || '') + ':' + lineWords.length; if (ARA.lines && ARA.key === key) return ARA.lines;
+  const ls = []; lineWords.forEach((lw, li) => { if (!lw || !lw.length) return; const words = lw.map(w => (w.raw || '').trim()), times = lw.map(w => w.t - EARLY);
+    const last = times.length - 1, tEnd = times[last] + clamp(((lw[last].e || lw[last].t + .5) - lw[last].t) * .8, .25, .6); ls.push({li, words, times, tEnd, ch: isChorusLi(li), text: words.join(' ')}); });
+  ls.forEach((l, i) => { const nx = ls[i + 1]; l.next = nx ? nx.times[0] - .35 : l.tEnd + 6; l.n = Math.round(1000 + hash01(l.li * 7) * 9e6); l.sec = (.2 + hash01(l.li * 3) * .6).toFixed(2).replace('.', ','); });
+  ARA.lines = ls; ARA.key = key; return ls;
 }
-// plan: her satırın vuruşları (zaman, satır, sütun, harf, renk, üstüne vurma), kâğıt (bölüm) değişimleri
-function dktPlan(maxC){
-  const key = (M.key || '') + ':' + lineWords.length + ':' + maxC; if (DKT.plan && DKT.key === key) return DKT.plan;
-  const sheets = []; let sh = null, prevCh = null, prevEnd = -9, typoUsed = -1;
+function araTyped(l, T){   // kelime kelime, harf harf yazılan metin
+  let s = '';
+  l.words.forEach((w, k) => { const t = l.times[k], nt = l.times[k + 1] != null ? l.times[k + 1] : t + .5, d = clamp(nt - t, .12, .6) * .8;
+    if (T < t) return; const n = Math.min(w.length, Math.ceil((T - t) / d * w.length)); s += (k ? ' ' : '') + w.slice(0, n); });
+  return s;
+}
+function araFit(text, font, maxW){ g.font = font; if (g.measureText(text).width <= maxW) return text; let s = text; while (s.length > 1 && g.measureText(s + '…').width > maxW) s = s.slice(0, -1); return s + '…'; }
+function araIcon(x, y, r, kind, col){
+  g.strokeStyle = col; g.lineWidth = Math.max(1.5, r * .22); g.lineCap = 'round';
+  if (kind === 'ara'){ g.beginPath(); g.arc(x - r * .15, y - r * .15, r * .62, 0, 6.283); g.moveTo(x + r * .3, y + r * .3); g.lineTo(x + r * .8, y + r * .8); g.stroke(); }
+  else { g.beginPath(); g.arc(x, y, r * .78, 0, 6.283); g.moveTo(x, y - r * .42); g.lineTo(x, y); g.lineTo(x + r * .32, y + r * .22); g.stroke(); }
+}
+function drawArama(T, P, VW, VH, li){
+  const ls = araLines(), wide = VW >= VH, u = wide ? Math.min(VW, VH * 1.7) / 100 : VW / 100;
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = ARA_C.bg; g.fillRect(0, 0, VW, VH);
+  let i = -1; for (let k = 0; k < ls.length; k++) if (T >= ls[k].times[0] - .35) i = k;
+  const l = ls[i], prev = ls[i - 1], nxt = ls[i + 1];
+  const typing = l && T < l.tEnd + .25, results = l && T >= l.tEnd + .25 && T < l.next, chorus = l && l.ch;
+  // ortam ışığı
+  const gl = g.createRadialGradient(VW / 2, VH * .3, 0, VW / 2, VH * .3, Math.max(VW, VH) * .7); gl.addColorStop(0, chorus ? 'rgba(138,180,255,.12)' : 'rgba(255,255,255,.04)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.fillRect(0, 0, VW, VH);
+  // kamera: yazarken yaklaşır, sonuçta uzaklaşır
+  const dt = ARA.lastT == null || Math.abs(T - ARA.lastT) > 1 ? 1 : clamp((T - ARA.lastT) * 2.2, 0, 1); ARA.lastT = T;
+  const zt = typing ? 1.08 : results ? .96 : 1; ARA.z = dt >= 1 ? zt : ARA.z + (zt - ARA.z) * dt;
+  const bw = wide ? Math.min(VW * .8, u * 74) : VW * .9, bh = u * (wide ? 7 : 12.5), fs = bh * .42, bx = -bw / 2, by = results ? -VH * .3 : -VH * .12;
+  g.translate(VW / 2, VH * .45); g.rotate(-.025); g.scale(ARA.z, ARA.z);
+  // başlık: şarkının adı ince ve büyük (sonuçta küçülüp sola kayar)
+  const rs = results ? 1 : 0, ttl = M.title || 'Arama';
+  g.fillStyle = ARA_C.txt; g.textBaseline = 'alphabetic';
+  if (!results){ g.font = araF(fs * 2.3, 300); g.textAlign = 'center'; g.globalAlpha = .9; g.fillText(araFit(ttl, araF(fs * 2.3, 300), bw), 0, by - bh * .9); g.globalAlpha = 1; }
+  else { g.font = araF(fs * 1.05, 500); g.textAlign = 'left'; g.globalAlpha = .9; g.fillText(araFit(ttl, araF(fs * 1.05, 500), bw * .4), bx, by - bh * .55); g.globalAlpha = 1; }
+  // arama kutusu
+  const open = typing && l && araTyped(l, T).length > 0, sugN = 4, ih = bh * .86, dropH = open ? ih * sugN + bh * .3 : 0;
+  g.save(); if (chorus){ g.shadowColor = 'rgba(138,180,255,.55)'; g.shadowBlur = bh * .5; } else { g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = bh * .4; }
+  g.fillStyle = ARA_C.box; g.beginPath(); g.roundRect(bx, by, bw, bh + dropH, open ? [bh / 2, bh / 2, bh * .35, bh * .35] : bh / 2); g.fill(); g.restore();
+  g.strokeStyle = chorus ? 'rgba(138,180,255,.6)' : ARA_C.line; g.lineWidth = 1.5; g.beginPath(); g.roundRect(bx, by, bw, bh + dropH, open ? [bh / 2, bh / 2, bh * .35, bh * .35] : bh / 2); g.stroke();
+  araIcon(bx + bh * .55, by + bh / 2, bh * .22, 'ara', ARA_C.sub);
+  // yazılan metin ve imleç
+  const typed = typing ? araTyped(l, T) : results ? l.text : '';
+  g.font = araF(fs, 400); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = ARA_C.txt;
+  let shown = typed, tx = bx + bh * 1.05, maxT = bw - bh * 2.1; while (shown.length > 1 && g.measureText(shown).width > maxT) shown = shown.slice(1);
+  if (shown !== typed) shown = '…' + shown.slice(1);
+  if (!typed){ g.fillStyle = ARA_C.sub; g.fillText(prev ? 'Bir sonraki satırı ara' : 'Şarkıda ara', tx, by + bh / 2); }
+  else g.fillText(shown, tx, by + bh / 2);
+  if (typing && Math.floor(T * 2.4) % 2 === 0){ const cx = tx + g.measureText(shown).width + 2; g.fillStyle = ARA_C.acc; g.fillRect(cx, by + bh * .26, Math.max(2, u * .18), bh * .48); }
+  // sağda temizle ve mikrofon
+  if (typed){ g.strokeStyle = ARA_C.sub; g.lineWidth = 2; const cx = bx + bw - bh * 1.15, cy = by + bh / 2, r = bh * .14; g.beginPath(); g.moveTo(cx - r, cy - r); g.lineTo(cx + r, cy + r); g.moveTo(cx + r, cy - r); g.lineTo(cx - r, cy + r); g.stroke(); }
+  g.fillStyle = ARA_C.acc; { const cx = bx + bw - bh * .55, cy = by + bh / 2, r = bh * .16; g.beginPath(); g.roundRect(cx - r * .45, cy - r, r * .9, r * 1.35, r * .45); g.fill(); g.strokeStyle = ARA_C.acc; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, r * .75, .3, Math.PI - .3); g.moveTo(cx, cy + r * .75); g.lineTo(cx, cy + r * 1.1); g.stroke(); }
+  // öneriler
+  if (open){
+    g.strokeStyle = ARA_C.line; g.lineWidth = 1; g.beginPath(); g.moveTo(bx + bh * .4, by + bh); g.lineTo(bx + bw - bh * .4, by + bh); g.stroke();
+    const sug = [{t: l.text, k: 'ara'}];
+    if (nxt) sug.push({t: nxt.text, k: 'ara'}); const n2 = ls[i + 2]; if (n2) sug.push({t: n2.text, k: 'ara'});
+    for (let j = i - 1; j >= 0 && sug.length < sugN; j--) sug.push({t: ls[j].text, k: 'gecmis'});
+    sug.slice(0, sugN).forEach((s, j) => { const yy = by + bh + bh * .15 + ih * (j + .5);
+      if (j === 0){ g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(bx, yy - ih / 2, bw, ih); }
+      araIcon(bx + bh * .55, yy, bh * .18, s.k, ARA_C.sub);
+      const fsS = fs * .92, full = araFit(s.t, araF(fsS, 400), bw - bh * 1.6), low = typed.toLocaleLowerCase('tr');
+      const pre = full.toLocaleLowerCase('tr').startsWith(low) ? full.slice(0, typed.length) : '', rest = full.slice(pre.length);
+      g.font = araF(fsS, s.k === 'gecmis' ? 400 : 400); g.fillStyle = s.k === 'gecmis' ? '#c58af9' : ARA_C.txt; g.fillText(pre, tx, yy);
+      const pw = g.measureText(pre).width; g.font = araF(fsS, pre ? 700 : 400); g.fillStyle = s.k === 'gecmis' ? '#c58af9' : pre ? ARA_C.bold : ARA_C.txt; g.fillText(rest, tx + pw, yy); });
+  }
+  // sonuçlar
+  if (results){
+    const q = clamp((T - l.tEnd - .25) / .35, 0, 1), e = 1 - Math.pow(1 - q, 3), ry = by + bh * 1.9 + (1 - e) * bh * .6;
+    g.globalAlpha = e; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+    g.fillStyle = ARA_C.sub; g.font = araF(fs * .62, 400); g.fillText('Yaklaşık ' + l.n.toLocaleString('tr-TR') + ' sonuç (' + l.sec + ' saniye)', bx + bh * .3, ry);
+    let yy = ry + fs * 1.4;
+    if (chorus){ g.font = araF(fs * .95, 400); g.fillStyle = ARA_C.sub; g.fillText('Bunu mu demek istediniz: ', bx + bh * .3, yy); const w0 = g.measureText('Bunu mu demek istediniz: ').width; g.font = 'italic ' + araF(fs * .95, 700); g.fillStyle = ARA_C.acc; g.fillText(araFit(l.text, 'italic ' + araF(fs * .95, 700), bw - w0 - bh), bx + bh * .3 + w0, yy); yy += fs * 1.7; }
+    // sonuç kartı
+    const site = (M.title || 'sarki').toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 24);
+    g.fillStyle = '#303134'; g.beginPath(); g.arc(bx + bh * .3 + fs * .55, yy - fs * .25, fs * .55, 0, 6.283); g.fill(); g.fillStyle = ARA_C.acc; g.font = araF(fs * .55, 700); g.textAlign = 'center'; g.fillText((M.artist || '♪').trim()[0] || '♪', bx + bh * .3 + fs * .55, yy - fs * .05); g.textAlign = 'left';
+    g.fillStyle = ARA_C.txt; g.font = araF(fs * .7, 500); g.fillText(M.artist || 'Sözler', bx + bh * .3 + fs * 1.45, yy - fs * .4);
+    g.fillStyle = ARA_C.url; g.font = araF(fs * .6, 400); g.fillText('sözler › ' + site + ' › ' + (i + 1) + '. dize', bx + bh * .3 + fs * 1.45, yy + fs * .25);
+    yy += fs * 1.75; g.fillStyle = ARA_C.acc; g.font = araF(fs * 1.35, 400); g.fillText(araFit(l.text, araF(fs * 1.35, 400), bw - bh * .6), bx + bh * .3, yy);
+    // alt çizgi: başlık yazılırken çizilir
+    const tw = Math.min(bw - bh * .6, g.measureText(l.text).width); g.fillRect(bx + bh * .3, yy + fs * .2, tw * e, Math.max(1, fs * .05));
+    yy += fs * 1.25; g.font = araF(fs * .8, 400); g.fillStyle = ARA_C.sub;
+    const snip = (prev ? prev.text + ' … ' : '') + l.text; const words = snip.split(' '), low = new Set(l.words.map(w => w.toLocaleLowerCase('tr')));
+    let x0 = bx + bh * .3, rowN = 0; for (const w of words){ g.font = araF(fs * .8, low.has(w.toLocaleLowerCase('tr')) ? 700 : 400); g.fillStyle = low.has(w.toLocaleLowerCase('tr')) ? ARA_C.url : ARA_C.sub; const ww = g.measureText(w + ' ').width;
+      if (x0 + ww > bx + bw){ x0 = bx + bh * .3; yy += fs * 1.15; if (++rowN > 1) break; } g.fillText(w, x0, yy); x0 += ww; }
+    // ikinci sonuç (soluk)
+    if (nxt){ yy += fs * 2.2; g.globalAlpha = e * .45; g.fillStyle = ARA_C.acc; g.font = araF(fs * 1.1, 400); g.fillText(araFit(nxt.text, araF(fs * 1.1, 400), bw - bh * .6), bx + bh * .3, yy); }
+    g.globalAlpha = 1;
+  }
+  g.restore();
+  const vg = g.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * .35, VW / 2, VH / 2, Math.hypot(VW, VH) * .62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.5)'); g.fillStyle = vg; g.fillRect(0, 0, VW, VH);
+}
+
+// ===== src/16-tarz-hat.js =====
+/* ---------- Hat ----------
+   Şarkı bir metro hattıdır: her kelime bir durak. Hat metro haritaları gibi yatay ve 45 derecelik parçalarla çizilir,
+   her söz satırında yön değiştirir. Tren kelime söylenirken durağa varır; o anki durağın adı büyük ve parlak yazılır, geçilen
+   duraklar sönük kalır. Nakarat başka renkli hatta aktarmadır. Arkada silik başka hatlar, köşede hat rozeti ve "sonraki durak". */
+const HAT = {key: '', plan: null, tile: null, cam: null, lastT: null};
+const HAT_COL = ['#ff5a3c', '#3cc4ff', '#ffc53c', '#a77bff', '#34d399', '#ff6fb1'];
+const hatF = (s, w) => (w || 600) + ' ' + s.toFixed(1) + 'px "Inter", "Segoe UI", system-ui, sans-serif';
+function hatPlan(){
+  const key = (M.key || '') + ':' + lineWords.length; if (HAT.plan && HAT.key === key) return HAT.plan;
+  g.save(); g.font = hatF(30, 500);
+  const st = [], pts = [], dirs = [0, -1, 0, 1];   // her satır: düz, yukarı çapraz, düz, aşağı çapraz
+  let x = 0, y = 0, sec = 0, prevCh = null, prevEnd = -9, n = 0; pts.push({x, y, c: 0});
   lineWords.forEach((lw, li) => {
     if (!lw || !lw.length) return;
-    const ch = isChorusLi(li), newSec = prevCh === null || ch !== prevCh || lw[0].t - prevEnd > 5;
-    if (!sh || (newSec && sh.lines.length)){ sh = {lines: [], strikes: [], row: 0, idx: sheets.length}; sheets.push(sh); }
-    if (newSec) typoUsed = -1;
-    const words = lw.map(w => (w.raw || '').trim()), times = lw.map(w => w.t - EARLY);
-    const line = {li, ch, t0: times[0], row0: sh.row, rows: 1};
-    let col = 0, row = sh.row;
-    words.forEach((w, k) => {
-      const nt = times[k + 1] != null ? times[k + 1] : times[k] + .6, d = clamp(nt - times[k], .18, .9) * .82;
-      let typo = !ch && typoUsed < 0 && w.length >= 6 && k > 0 && hash01(li * 31 + k) < .5;
-      const need = (typo ? 4 : 0) + w.length;
-      if (col > 0 && col + 1 + need > maxC){ row++; col = 0; line.rows++; } else if (col > 0) col++;
-      let t = times[k]; const per = d / (w.length + (typo ? 7 : 0));
-      if (typo){ typoUsed = li;   // ilk iki harf doğru, üçüncü yanlış; geri gelip üstünü x'le çizer, boşluk bırakıp doğrusunu yazar
-        const bad = w.slice(0, 2) + (w[2] === 'a' ? 'e' : 'a');
-        for (let j = 0; j < 3; j++){ sh.strikes.push({t, row, col: col + j, ch: bad[j], red: ch, li}); t += per; }
-        for (let j = 0; j < 3; j++){ sh.strikes.push({t, row, col: col + j, ch: 'x', red: ch, li, over: 1}); t += per; }
-        col += 4; }
-      for (let j = 0; j < w.length; j++){ sh.strikes.push({t, row, col: col + j, ch: w[j], red: ch, li}); t += per; }
-      col += w.length;
+    const ch = isChorusLi(li); if (prevCh !== null && (ch !== prevCh || lw[0].t - prevEnd > 5)) sec++;
+    const col = HAT_COL[sec % HAT_COL.length], d = dirs[n++ % dirs.length], ang = d * Math.PI / 4, ux = Math.cos(ang), uy = Math.sin(ang);
+    // satır başında kısa bir düz parça (dönüş köşesi)
+    x += 60; pts.push({x, y, c: col});
+    lw.forEach((w, k) => {
+      const word = (w.raw || '').trim(), sp = Math.max(170, g.measureText(word).width + 90);
+      x += ux * sp; y += uy * sp; pts.push({x, y, c: col});
+      st.push({x, y, nx: -uy, ny: ux, word, t: w.t - EARLY, li, col, side: st.length % 2 ? 1 : -1, sec, ch, first: k === 0 && prevCh !== null && ch !== prevCh});
     });
-    sh.row = row + 1; prevCh = ch; prevEnd = lw[lw.length - 1].t; sh.lines.push(line);
+    prevCh = ch; prevEnd = lw[lw.length - 1].t;
   });
-  sheets.forEach((s, i) => { s.t0 = s.strikes.length ? s.strikes[0].t : 0; s.tEnd = s.strikes.length ? s.strikes[s.strikes.length - 1].t : 0; s.strikes.forEach((k, n) => { k.h = hash01(n * 17 + i * 101); }); });
-  sheets.forEach((s, i) => { const nx = sheets[i + 1]; s.out = nx ? Math.max(s.tEnd + .3, nx.t0 - 1.1) : 1e9; s.outEnd = nx ? nx.t0 - .15 : 1e9; });
-  DKT.plan = sheets; DKT.key = key; return sheets;
-}
-function drawDaktilo(T, P, VW, VH, li){
-  const wide = VW >= VH, fs = wide ? VH * .064 : VW * .062, maxC = wide ? 32 : 20;
-  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.font = dktFont(fs); const cw = g.measureText('M').width, lh = fs * 1.5;
-  const sheets = dktPlan(maxC);
-  // masa ve duvar
-  const bgG = g.createLinearGradient(0, 0, 0, VH); bgG.addColorStop(0, '#2c241c'); bgG.addColorStop(1, '#17120d'); g.fillStyle = bgG; g.fillRect(0, 0, VW, VH);
-  const lamp = g.createRadialGradient(VW * .5, VH * .2, 0, VW * .5, VH * .3, Math.max(VW, VH) * .75); lamp.addColorStop(0, 'rgba(255,214,150,.24)'); lamp.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = lamp; g.fillRect(0, 0, VW, VH);
-  // hangi kâğıt
-  let si = 0; for (let i = 0; i < sheets.length; i++) if (T >= (i ? sheets[i - 1].outEnd : -1e9)) si = i;
-  const sh = sheets[si];
-  let tx = VW * .5; const ty = VH * (wide ? .56 : .54);   // yazma noktası (uzun satırda satır başı ekrandan çıkmasın diye sağa kayabilir)
-  // son vuruş: şaryo ve satır konumu
-  let last = null, lastIdx = -1; if (sh) for (let i = 0; i < sh.strikes.length; i++){ if (sh.strikes[i].t <= T){ last = sh.strikes[i]; lastIdx = i; } else break; }
-  const next = sh && sh.strikes[lastIdx + 1];
-  let colF = last ? last.col + 1 : 0, rowF = last ? last.row : (sh ? 0 : 0);
-  // yeni satıra geçiş: sonraki vuruş yeni satırdaysa, ondan .35 sn önce şaryo geri döner ve kâğıt sarılır
-  if (next && last && next.row > last.row){ const q = clamp((T - (next.t - .38)) / .3, 0, 1), e = q * q * (3 - 2 * q); colF = colF + (next.col - colF) * e; rowF = last.row + (next.row - last.row) * e; }
-  if (!last && next){ colF = next.col; rowF = next.row; }
-  // her harf sonrası şaryo küçük bir sıçrama ile kayar
-  const since = last ? T - last.t : 9, jolt = since < .05 ? (1 - since / .05) : 0;
-  let px = tx - colF * cw - cw * .5 * (1 - Math.min(1, since / .04)) * (last ? 1 : 0), py = ty - rowF * lh + jolt * 1.5;
-  const minX = VW * .5 - Math.min(VW * .45, maxC * cw * .5) - (wide ? 0 : cw); if (px < minX){ tx += minX - px; px = minX; }
-  // kâğıt değişimi: eski kâğıt yukarı çekilir, yenisi merdaneden çıkar
-  let sheetOff = 0; if (sh && si > 0 && T < sh.t0){ const prevS = sheets[si - 1]; const q = clamp((T - prevS.outEnd + .0) / .6, 0, 1); sheetOff = (1 - q) * VH * .5; }
-  let outOff = 0; if (sh && T >= sh.out){ const q = clamp((T - sh.out) / Math.max(.3, sh.outEnd - sh.out), 0, 1); outOff = -q * q * VH * 1.1; }
-  const pw = (maxC + 9) * cw, pLeft = px - cw * 4.5, ptop = py - lh * (sh ? sh.row + 6 : 6) - VH, pBottom = ty + fs * 1.6;
-  g.save(); g.translate(0, outOff + sheetOff);
-  // kâğıt
-  g.fillStyle = dktPaper(); g.save(); g.translate(pLeft, 0); g.fillRect(0, ptop, pw, pBottom - ptop + VH); g.restore();
-  g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(pLeft - 2, ptop, 2, pBottom - ptop + VH); g.fillRect(pLeft + pw, ptop, 3, pBottom - ptop + VH);
-  // vurulmuş harfler
-  if (sh){ g.font = dktFont(fs); g.textBaseline = 'alphabetic';
-    for (let i = 0; i <= lastIdx; i++){ const s = sh.strikes[i], xx = px + s.col * cw, yy = py + s.row * lh; if (yy < -lh || yy > VH + lh) continue;
-      const ink = .72 + s.h * .28, fresh = clamp((T - s.t) / .08, 0, 1);
-      g.save(); g.translate(xx + (s.h - .5) * fs * .04, yy + (hash01(i * 3 + 1) - .5) * fs * .05); g.rotate((s.h - .5) * .035);
-      g.globalAlpha = ink * (.6 + .4 * fresh); g.fillStyle = s.red ? '#a8231b' : '#1d1a17'; g.fillText(s.ch, 0, 0);
-      if (s.h > .86){ g.globalAlpha = .25; g.fillText(s.ch, fs * .02, -fs * .015); }   // çift vuruş izi
-      g.restore(); } }
   g.restore();
-  // merdaneye yakın kâğıt kıvrımı gölgesi
-  const cg = g.createLinearGradient(0, ty + fs * .35, 0, ty + fs * 1.6); cg.addColorStop(0, 'rgba(0,0,0,0)'); cg.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = cg; g.fillRect(pLeft, ty + fs * .35, pw, fs * 1.25);
-  // merdane (şaryo ile kayar)
-  const ry = ty + fs * 1.55, rr = fs * .95, rx0 = pLeft - cw * 2.5, rx1 = pLeft + pw + cw * 2.5;
-  const rg = g.createLinearGradient(0, ry - rr, 0, ry + rr); rg.addColorStop(0, '#3a3a3a'); rg.addColorStop(.3, '#141414'); rg.addColorStop(.55, '#050505'); rg.addColorStop(1, '#1e1e1e');
-  g.fillStyle = rg; g.fillRect(rx0, ry - rr, rx1 - rx0, rr * 2); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(rx0, ry - rr * .7, rx1 - rx0, rr * .12);
-  [rx0 - fs * .9, rx1 + fs * .1].forEach(kx => { const kg = g.createLinearGradient(0, ry - rr * 1.25, 0, ry + rr * 1.25); kg.addColorStop(0, '#5a5a5a'); kg.addColorStop(.5, '#1a1a1a'); kg.addColorStop(1, '#3a3a3a');
-    g.fillStyle = kg; g.beginPath(); g.roundRect(kx, ry - rr * 1.25, fs * .8, rr * 2.5, fs * .2); g.fill(); g.fillStyle = 'rgba(255,255,255,.15)'; for (let k = 0; k < 6; k++) g.fillRect(kx + fs * .1, ry - rr * 1.1 + k * rr * .42, fs * .6, 2); });
-  // şerit ve yazı kılavuzu (sabit)
-  const strike = since < .09 && last && !last.over ? 1 - since / .09 : since < .09 && last ? .6 : 0, red = last && last.red;
-  g.fillStyle = '#111'; g.fillRect(tx - cw * 2.2, ty + fs * .25, cw * 4.4, fs * .5);
-  g.fillStyle = red ? '#a8231b' : '#1d1a17'; g.fillRect(tx - cw * 1.6, ty + fs * .08 - strike * fs * .45, cw * 3.2, fs * .3);
-  g.fillStyle = '#c9c9c9'; g.beginPath(); g.moveTo(tx - cw * 2.4, ty + fs * .25); g.lineTo(tx - cw * .7, ty + fs * .25); g.lineTo(tx - cw * .5, ty - fs * .05); g.lineTo(tx + cw * .5, ty - fs * .05); g.lineTo(tx + cw * .7, ty + fs * .25); g.lineTo(tx + cw * 2.4, ty + fs * .25); g.lineTo(tx + cw * 2.4, ty + fs * .55); g.lineTo(tx - cw * 2.4, ty + fs * .55); g.closePath(); g.fill();
-  g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(tx - cw * 2.4, ty + fs * .5, cw * 4.8, fs * .05);
-  // harf kolu: vuruş anında aşağıdan kâğıda kalkar
-  if (strike > 0){ g.save(); g.strokeStyle = '#9a9a9a'; g.lineWidth = Math.max(2, fs * .09); g.lineCap = 'round'; const ang = (1 - strike) * .9;
-    const bx = tx + Math.sin(((last ? last.col : 0) % 7 - 3) * .1) * fs, byy = ty + fs * 4.2; g.beginPath(); g.moveTo(bx, byy); g.lineTo(tx + Math.sin(ang) * fs * 2, ty + fs * .3 + (1 - Math.cos(ang)) * fs * 3); g.stroke(); g.restore(); }
-  // gövde ve tuşlar
-  const kyTop = ty + fs * 2.7;
-  const body = g.createLinearGradient(0, kyTop - fs * .6, 0, VH); body.addColorStop(0, '#2d3b33'); body.addColorStop(.05, '#1f2a24'); body.addColorStop(1, '#0d1310');
-  g.fillStyle = body; g.beginPath(); g.moveTo(0, kyTop); g.quadraticCurveTo(VW / 2, kyTop - fs * 1.2, VW, kyTop); g.lineTo(VW, VH); g.lineTo(0, VH); g.closePath(); g.fill();
-  g.strokeStyle = 'rgba(210,180,110,.55)'; g.lineWidth = Math.max(1, fs * .04); g.beginPath(); g.moveTo(0, kyTop + fs * .15); g.quadraticCurveTo(VW / 2, kyTop - fs * 1.05, VW, kyTop + fs * .15); g.stroke();
-  const kr = wide ? Math.min(VH * .036, VW * .021) : VW * .03, kgap = kr * 2.55, pressed = since < .12 && last ? dktUp(last.ch) : '';
-  DKT_ROWS.forEach((row, ri) => { const ky = kyTop + fs * 1.1 + ri * kr * 2.4, kx0 = VW / 2 - (row.length - 1) * kgap / 2 + ri * kr * .5;
-    for (let i = 0; i < row.length; i++){ const k = row[i], down = k === pressed ? 1 : 0, kx = kx0 + i * kgap, yy = ky + down * kr * .25;
-      g.fillStyle = '#05070a'; g.beginPath(); g.arc(kx, ky + kr * .35, kr * 1.02, 0, 6.283); g.fill();
-      const kg = g.createRadialGradient(kx - kr * .3, yy - kr * .3, kr * .1, kx, yy, kr); kg.addColorStop(0, down ? '#cfc6b0' : '#f2ead6'); kg.addColorStop(1, down ? '#8c836e' : '#b8ae96');
-      g.fillStyle = '#c8c8c8'; g.beginPath(); g.arc(kx, yy, kr, 0, 6.283); g.fill(); g.fillStyle = kg; g.beginPath(); g.arc(kx, yy, kr * .84, 0, 6.283); g.fill();
-      g.fillStyle = '#1d1a17'; g.font = '700 ' + (kr * .95).toFixed(1) + 'px "Courier Prime", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(k, kx, yy + kr * .05); }
+  HAT.plan = {st, pts}; HAT.key = key; return HAT.plan;
+}
+function hatTile(){
+  if (HAT.tile) return HAT.tile;
+  const s = 900, c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d');
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  for (let k = 0; k < 7; k++){ x.strokeStyle = 'rgba(255,255,255,' + (.035 + hash01(k) * .03).toFixed(3) + ')'; x.lineWidth = 6 + hash01(k + 9) * 5;
+    let px = hash01(k * 3) * s, py = hash01(k * 3 + 1) * s; x.beginPath(); x.moveTo(px, py);
+    for (let j = 0; j < 6; j++){ const a = Math.floor(hash01(k * 17 + j) * 8) * Math.PI / 4, l = 80 + hash01(k * 13 + j) * 220; px += Math.cos(a) * l; py += Math.sin(a) * l; x.lineTo(px, py); }
+    x.stroke(); }
+  x.fillStyle = 'rgba(255,255,255,.05)'; for (let k = 0; k < 40; k++){ x.beginPath(); x.arc(hash01(k * 7) * s, hash01(k * 7 + 3) * s, 5, 0, 6.283); x.fill(); }
+  HAT.tile = g.createPattern(c, 'repeat'); return HAT.tile;
+}
+function drawHat(T, P, VW, VH, li){
+  const {st, pts} = hatPlan(), wide = VW >= VH, K = (wide ? VH : VW * 1.25) / 1000;
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = '#0b0d12'; g.fillRect(0, 0, VW, VH);
+  // tren nerede: son varılan durak ile sonraki arasında
+  let i = -1; for (let k = 0; k < st.length; k++) if (T >= st[k].t) i = k;
+  const nx = st[i + 1], cur = st[i];
+  let tx = 0, ty = 0, moving = 0;
+  if (!cur){ const a = st[0]; if (a){ const u = clamp(1 - (a.t - T) / 1.2, 0, 1); tx = a.x * u * u; ty = a.y * u * u; } }
+  else if (nx){ const travel = Math.min(.7, (nx.t - cur.t) * .8), u = clamp((T - (nx.t - travel)) / travel, 0, 1), e = u * u * (3 - 2 * u); moving = u > 0 && u < 1 ? 1 : 0;
+    // köşelerden geçerek ilerle: iki durak arasındaki kırık çizgi üzerinde
+    const a = pts.findIndex(p => p.x === cur.x && p.y === cur.y), b = pts.findIndex(p => p.x === nx.x && p.y === nx.y), seg = pts.slice(a, b + 1);
+    let L2 = 0; const ls = []; for (let j = 1; j < seg.length; j++){ const l = Math.hypot(seg[j].x - seg[j - 1].x, seg[j].y - seg[j - 1].y); ls.push(l); L2 += l; }
+    let want = L2 * e, j = 0; while (j < ls.length - 1 && want > ls[j]){ want -= ls[j]; j++; }
+    const p0 = seg[j] || cur, p1 = seg[j + 1] || nx, f = ls[j] ? want / ls[j] : 0; tx = p0.x + (p1.x - p0.x) * f; ty = p0.y + (p1.y - p0.y) * f; }
+  else { tx = cur.x; ty = cur.y; }
+  // kamera trenin biraz önünde, yumuşak takip
+  const dt = HAT.lastT == null || Math.abs(T - HAT.lastT) > 1 ? 1 : clamp((T - HAT.lastT) * 2.6, 0, 1); HAT.lastT = T;
+  const look = nx ? {x: tx + (nx.x - tx) * .25, y: ty + (nx.y - ty) * .25} : {x: tx, y: ty};
+  HAT.cam = HAT.cam && dt < 1 ? {x: HAT.cam.x + (look.x - HAT.cam.x) * dt, y: HAT.cam.y + (look.y - HAT.cam.y) * dt} : look;
+  const zoom = K * (1.05 + .05 * Math.sin(T * .15)), cx = VW * (wide ? .46 : .5), cy = VH * .54;
+  // arka plandaki silik hatlar (paralaks)
+  g.save(); g.translate(cx - HAT.cam.x * zoom * .45, cy - HAT.cam.y * zoom * .45); g.scale(zoom * .9, zoom * .9); g.fillStyle = hatTile(); g.fillRect(HAT.cam.x * .5 - 3000, HAT.cam.y * .5 - 3000, 6000, 6000); g.restore();
+  g.save(); g.translate(cx, cy); g.rotate(-.06); g.scale(zoom, zoom); g.translate(-HAT.cam.x, -HAT.cam.y);
+  // hat: geçilen kısım dolu renk, gelecek kısım soluk
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const vis = p => Math.abs(p.x - HAT.cam.x) < 2600 / (zoom / K) && Math.abs(p.y - HAT.cam.y) < 2000;
+  for (let j = 1; j < pts.length; j++){ const a = pts[j - 1], b = pts[j]; if (!vis(a) && !vis(b)) continue;
+    const passed = b.x <= tx + .01 && (b.x !== a.x || b.y <= ty + .01) ? 1 : (a.x < tx ? .5 : 0);
+    g.strokeStyle = '#05060a'; g.lineWidth = 26; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+    g.strokeStyle = b.c || HAT_COL[0]; g.globalAlpha = passed ? 1 : .28; g.lineWidth = 16; g.beginPath(); g.moveTo(a.x, a.y);
+    if (passed === .5){ g.lineTo(tx, ty); g.stroke(); g.globalAlpha = .28; g.beginPath(); g.moveTo(tx, ty); } g.lineTo(b.x, b.y); g.stroke(); g.globalAlpha = 1; }
+  // duraklar
+  st.forEach((s, k) => {
+    if (!vis(s)) return; const done = k <= i, now = k === i, age = now ? T - s.t : 9;
+    if (s.first){ g.fillStyle = '#05060a'; g.beginPath(); g.roundRect(s.x - 34, s.y - 20, 68, 40, 20); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.roundRect(s.x - 30, s.y - 16, 60, 32, 16); g.stroke(); }
+    if (now && age < 1.2){ g.strokeStyle = s.col; g.globalAlpha = (1 - age / 1.2) * .8; g.lineWidth = 4; g.beginPath(); g.arc(s.x, s.y, 18 + age * 60, 0, 6.283); g.stroke(); g.globalAlpha = 1; }
+    g.fillStyle = done ? '#fff' : '#0b0d12'; g.strokeStyle = done ? s.col : 'rgba(255,255,255,.35)'; g.lineWidth = 6; g.beginPath(); g.arc(s.x, s.y, now ? 15 : 11, 0, 6.283); g.fill(); g.stroke();
+    // durak adı
+    const big = now, sz = big ? 92 : 30, lift = big ? 1 - Math.pow(1 - clamp(age / .3, 0, 1), 3) : 1;
+    const off = big ? 88 : 44; g.save(); g.translate(s.x + s.nx * s.side * off, s.y + s.ny * s.side * off); g.rotate(.06);
+    g.font = hatF(sz, big ? 700 : 500); g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (big){ g.globalAlpha = lift; g.shadowColor = s.col; g.shadowBlur = 40; g.fillStyle = '#fff'; g.fillText(s.word, 0, (1 - lift) * 20 * -s.side); g.shadowBlur = 0; }
+    else { g.globalAlpha = done ? .45 : .22; g.fillStyle = done ? '#cfd3dc' : '#8a90a0'; g.fillText(s.word, 0, 0); }
+    g.restore();
   });
-  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-  const vg = g.createRadialGradient(VW / 2, VH * .45, Math.min(VW, VH) * .3, VW / 2, VH / 2, Math.hypot(VW, VH) * .62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)'); g.fillStyle = vg; g.fillRect(0, 0, VW, VH);
+  // tren
+  if (st.length){ const nxp = nx || cur || st[0], ang = Math.atan2((nxp.y - ty) || 0, (nxp.x - tx) || 1);
+    g.save(); g.translate(tx, ty); g.rotate(ang); g.fillStyle = '#fff'; g.shadowColor = 'rgba(255,255,255,.7)'; g.shadowBlur = 25; g.beginPath(); g.roundRect(-34, -13, 68, 26, 13); g.fill(); g.shadowBlur = 0;
+    g.fillStyle = (cur || st[0]).col; g.fillRect(-26, -4, 52, 8); g.fillStyle = '#ffeaa0'; g.globalAlpha = moving ? 1 : .6; g.beginPath(); g.arc(30, 0, 4, 0, 6.283); g.fill(); g.restore(); }
+  g.restore();
+  // köşe bilgileri: hat rozeti, yön; sonraki durak
+  const u = Math.min(VW, VH) / 100, c0 = cur || st[0];
+  if (c0){ g.fillStyle = c0.col; g.beginPath(); g.roundRect(u * 4, u * 4, u * 9, u * 9, u * 2); g.fill(); g.fillStyle = '#0b0d12'; g.font = hatF(u * 5.4, 800); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('M' + (c0.sec + 1), u * 8.5, u * 8.7);
+    g.textAlign = 'left'; g.fillStyle = 'rgba(238,240,244,.92)'; g.font = hatF(u * 3.2, 600); g.fillText((M.title || 'Hat').slice(0, 28) + ' yönü', u * 15.5, u * 7.2);
+    g.fillStyle = 'rgba(238,240,244,.5)'; g.font = hatF(u * 2.4, 500); g.fillText(M.artist || '', u * 15.5, u * 11); }
+  if (nx){ const lbl = 'Sonraki durak', w2 = nx.word; g.font = hatF(u * 2.4, 500); const a = g.measureText(lbl).width; g.font = hatF(u * 3.4, 700); const b = g.measureText(w2).width, bw = Math.max(a, b) + u * 6;
+    g.fillStyle = 'rgba(255,255,255,.06)'; g.beginPath(); g.roundRect(VW - bw - u * 4, VH - u * 15, bw, u * 11, u * 2); g.fill();
+    g.fillStyle = nx.col; g.fillRect(VW - bw - u * 4, VH - u * 15, u * .8, u * 11);
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = 'rgba(238,240,244,.55)'; g.font = hatF(u * 2.4, 500); g.fillText(lbl, VW - bw - u * 1.5, VH - u * 10);
+    g.fillStyle = '#fff'; g.font = hatF(u * 3.4, 700); g.fillText(w2, VW - bw - u * 1.5, VH - u * 6); }
+  const vg = g.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * .35, VW / 2, VH / 2, Math.hypot(VW, VH) * .6); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = vg; g.fillRect(0, 0, VW, VH);
   g.restore();
 }
 
@@ -6169,180 +6253,6 @@ function drawIz(T, P, VW, VH, li){
   if (last && last.kind === 'pil' && T > last.tEnd){ g.fillStyle = 'rgba(2,3,9,' + clamp((T - last.tEnd) / 1.6, 0, .92).toFixed(3) + ')'; g.fillRect(0, 0, VW, VH); }
 }
 
-// ===== src/16-tarz-kaset.js =====
-/* ---------- Kaset çalar ----------
-   Odada rafın üstünde eski bir radyolu kasetçalar. Sözler kasetçaların turuncu LCD ekranında, nokta vuruşlu harflerle yanar
-   (söylenen kelime yanar, gelmeyenler sönük hayalet olarak durur). Kamera şarkıya göre çekim değiştirir: satır söylenirken
-   ekrana yakın, aralarda dönen makaralara, VU ibrelerine ya da bütün cihaza. Hoparlör zarları ritimde atar, bant soldan sağa sarılır.
-   Nakaratta ekran yeşile döner ve ekranın altında ekolayzır çubukları oynar. */
-const KST = {bg: null, bgKey: '', segs: null, segKey: '', vu: [0, 0], cam: null};
-const KST_F = s => s.toFixed(1) + 'px "VT323", "Courier New", monospace';
-// cihaz tasarım birimleriyle (gövde -500..500 x -270..270) çekim kutuları: [merkez x, merkez y, genişlik]
-const KST_SHOT = {genis: [0, -10, 1180], lcd: [0, -118, 372], kaset: [0, 96, 360], vu: [0, -228, 330], hop: [-330, 40, 420]};
-function kstRoom(VW, VH){
-  const key = VW + 'x' + VH; if (KST.bg && KST.bgKey === key) return KST.bg;
-  const c = document.createElement('canvas'); c.width = VW; c.height = VH; const x = c.getContext('2d');
-  const w = x.createLinearGradient(0, 0, 0, VH); w.addColorStop(0, '#3a2a22'); w.addColorStop(.62, '#2b1f19'); w.addColorStop(.62, '#4a3020'); w.addColorStop(1, '#2a1a10');
-  x.fillStyle = w; x.fillRect(0, 0, VW, VH);
-  // duvar kâğıdı çizgileri
-  x.globalAlpha = .06; x.fillStyle = '#e8c9a0'; const sw = Math.max(8, VW / 48); for (let i = 0; i < VW; i += sw * 2) x.fillRect(i, 0, sw * .35, VH * .62); x.globalAlpha = 1;
-  // raf tahtası çizgileri
-  x.globalAlpha = .12; x.strokeStyle = '#1a0e06'; for (let k = 0; k < 14; k++){ const y = VH * .62 + hash01(k + 3) * VH * .38; x.beginPath(); x.moveTo(0, y); x.lineTo(VW, y + (hash01(k) - .5) * 10); x.stroke(); } x.globalAlpha = 1;
-  // lamba ışığı
-  const l = x.createRadialGradient(VW * .2, VH * .1, 0, VW * .2, VH * .1, Math.max(VW, VH) * .9); l.addColorStop(0, 'rgba(255,200,130,.28)'); l.addColorStop(.5, 'rgba(255,170,90,.07)'); l.addColorStop(1, 'rgba(0,0,0,0)');
-  x.fillStyle = l; x.fillRect(0, 0, VW, VH);
-  KST.bg = c; KST.bgKey = key; return c;
-}
-// çekim planı: satır söylenirken LCD, aralarda sırayla kaset / bütün cihaz / VU / hoparlör
-function kstSegs(){
-  const key = (M.key || '') + ':' + lineWords.length; if (KST.segs && KST.segKey === key) return KST.segs;
-  const segs = [{t: -1e9, s: 'genis'}], gaps = ['kaset', 'genis', 'vu', 'hop'];
-  let gi = 0, lastEnd = 0;
-  lineWords.forEach((lw, li) => {
-    if (!lw || !lw.length) return; const a = lw[0].t - EARLY - .35, b = lw[lw.length - 1].t + .9;
-    if (a - lastEnd > 1.6 && lastEnd > 0) segs.push({t: lastEnd, s: gaps[gi++ % gaps.length]});
-    segs.push({t: a, s: 'lcd', li}); lastEnd = b;
-  });
-  segs.push({t: lastEnd, s: 'genis'});
-  KST.segs = segs; KST.segKey = key; return segs;
-}
-function kstCam(T, VW, VH){
-  const segs = kstSegs(); let i = 0; while (i + 1 < segs.length && T >= segs[i + 1].t) i++;
-  const cur = segs[i], prev = segs[i - 1] || cur, q = clamp((T - cur.t) / .75, 0, 1), e = q * q * (3 - 2 * q);
-  const A = KST_SHOT[prev.s], B = KST_SHOT[cur.s], lerp = (a, b) => a + (b - a) * e;
-  // aynı çekim art arda gelirse (LCD → LCD) hafif kayma ile canlı tut
-  const drift = Math.sin(T * .21) * 6, cx = lerp(A[0], B[0]) + drift, cy = lerp(A[1], B[1]), bw = lerp(A[2], B[2]) * (1 - .015 * Math.sin(T * .17));
-  const fit = VW >= VH ? VW / bw : VW / bw * .98;
-  return {cx, cy, s: Math.min(fit, VH / (bw * .62)), shot: cur.s};
-}
-function kstSpeaker(x, cx, cy, R, beat){
-  x.fillStyle = '#121215'; x.beginPath(); x.arc(cx, cy, R, 0, 6.283); x.fill();
-  // ızgara: delik deseni
-  x.save(); x.beginPath(); x.arc(cx, cy, R * .97, 0, 6.283); x.clip();
-  const cone = x.createRadialGradient(cx, cy, 0, cx, cy, R); cone.addColorStop(0, '#3c3c42'); cone.addColorStop(.25, '#1f1f24'); cone.addColorStop(.7, '#2a2a30'); cone.addColorStop(1, '#141417');
-  const k = 1 + beat * .05; x.translate(cx, cy); x.scale(k, k); x.translate(-cx, -cy); x.fillStyle = cone; x.fillRect(cx - R, cy - R, R * 2, R * 2);
-  x.restore();
-  x.fillStyle = 'rgba(0,0,0,.55)'; const st = R / 11;
-  for (let yy = -R; yy <= R; yy += st) for (let xx = -R; xx <= R; xx += st){ if (xx * xx + yy * yy > R * R * .92) continue; x.beginPath(); x.arc(cx + xx + ((Math.round(yy / st) % 2) ? st / 2 : 0), cy + yy, st * .3, 0, 6.283); x.fill(); }
-  x.strokeStyle = '#8d8d95'; x.lineWidth = R * .05; x.beginPath(); x.arc(cx, cy, R, 0, 6.283); x.stroke();
-  x.strokeStyle = 'rgba(255,255,255,.18)'; x.lineWidth = R * .02; x.beginPath(); x.arc(cx, cy, R * .985, 3.6, 5.3); x.stroke();
-}
-function kstReel(x, cx, cy, amt, ang){
-  const rp = 26 + 52 * amt;
-  const tp = x.createRadialGradient(cx, cy, 20, cx, cy, rp); tp.addColorStop(0, '#2a170c'); tp.addColorStop(1, '#4a2a16');
-  x.fillStyle = tp; x.beginPath(); x.arc(cx, cy, rp, 0, 6.283); x.fill();
-  x.strokeStyle = 'rgba(255,220,180,.07)'; x.lineWidth = 1; for (let r = 30; r < rp; r += 5){ x.beginPath(); x.arc(cx, cy, r, 0, 6.283); x.stroke(); }
-  x.fillStyle = '#e9e4d8'; x.beginPath(); x.arc(cx, cy, 22, 0, 6.283); x.fill();
-  x.save(); x.translate(cx, cy); x.rotate(ang); x.fillStyle = '#2b2b2b';
-  x.beginPath(); x.arc(0, 0, 11, 0, 6.283); x.fill(); x.fillStyle = '#e9e4d8'; for (let k = 0; k < 6; k++){ x.rotate(6.283 / 6); x.fillRect(-2.5, -13, 5, 6); }
-  x.fillStyle = 'rgba(0,0,0,.25)'; for (let k = 0; k < 3; k++){ x.rotate(6.283 / 3); x.beginPath(); x.arc(0, -17, 3, 0, 6.283); x.fill(); }
-  x.restore();
-}
-function kstVu(x, cx, cy, w, h, v, lab){
-  const bg = x.createLinearGradient(0, cy - h / 2, 0, cy + h / 2); bg.addColorStop(0, '#f4e6c2'); bg.addColorStop(1, '#dcc896');
-  x.fillStyle = '#111'; x.beginPath(); x.roundRect(cx - w / 2 - 4, cy - h / 2 - 4, w + 8, h + 8, 6); x.fill();
-  x.fillStyle = bg; x.beginPath(); x.roundRect(cx - w / 2, cy - h / 2, w, h, 4); x.fill();
-  const px = cx, py = cy + h * .62, R = h * .9;
-  x.strokeStyle = '#3a2c18'; x.lineWidth = 1.2; x.beginPath(); x.arc(px, py, R * .82, -2.35, -.79); x.stroke();
-  x.strokeStyle = '#c0261c'; x.lineWidth = 3; x.beginPath(); x.arc(px, py, R * .82, -1.12, -.79); x.stroke();
-  for (let k = 0; k <= 10; k++){ const a = -2.35 + k * .156; x.strokeStyle = k > 7 ? '#c0261c' : '#3a2c18'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(px + Math.cos(a) * R * .82, py + Math.sin(a) * R * .82); x.lineTo(px + Math.cos(a) * R * .72, py + Math.sin(a) * R * .72); x.stroke(); }
-  x.fillStyle = '#3a2c18'; x.font = KST_F(h * .26); x.textAlign = 'center'; x.fillText(lab, cx, cy + h * .38);
-  const a = -2.25 + v * 1.4; x.strokeStyle = '#1a1a1a'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * R * .9, py + Math.sin(a) * R * .9); x.stroke();
-  x.fillStyle = 'rgba(255,255,255,.18)'; x.beginPath(); x.roundRect(cx - w / 2, cy - h / 2, w, h * .35, 4); x.fill();
-}
-function kstLcd(x, T, lx, ly, lw, lh, chorus){
-  const lit = chorus ? '#86ffbf' : '#ffb547', glow = chorus ? 'rgba(134,255,191,' : 'rgba(255,181,71,';
-  x.fillStyle = '#0d0905'; x.beginPath(); x.roundRect(lx - 6, ly - 6, lw + 12, lh + 12, 8); x.fill();
-  const bg = x.createLinearGradient(0, ly, 0, ly + lh); bg.addColorStop(0, chorus ? '#06140d' : '#1a0f04'); bg.addColorStop(1, chorus ? '#020a06' : '#0f0802');
-  x.fillStyle = bg; x.fillRect(lx, ly, lw, lh);
-  // durum satırı
-  const fsS = lh * .13, pos = Math.max(0, T), mm = Math.floor(pos / 60), ss = Math.floor(pos % 60);
-  x.font = KST_F(fsS); x.textBaseline = 'top'; x.textAlign = 'left'; x.fillStyle = glow + '.85)';
-  x.fillText('SIDE A  \u25B6 PLAY', lx + lw * .04, ly + lh * .05);
-  x.textAlign = 'right'; x.fillText(String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0'), lx + lw * .96, ly + lh * .05);
-  return {lit, glow};
-}
-function drawKaset(T, P, VW, VH, li){
-  const bg = kstRoom(VW, VH), cam = kstCam(T, VW, VH), beat = L.beat || 0;
-  // söylenen satır
-  let L0 = -1; for (let k = 0; k < lineWords.length; k++){ const lw = lineWords[k]; if (lw && lw.length && T >= lw[0].t - EARLY - .35) L0 = k; }
-  const lw = L0 >= 0 ? lineWords[L0] : null, chorus = L0 >= 0 && isChorusLi(L0), endT = lw ? lw[lw.length - 1].t + 1.1 : -1;
-  const show = lw && T < endT + 2;
-  // VU ibreleri yumuşak
-  const tg = [clamp(L.low * 1.3 + beat * .25, 0, 1), clamp(L.mid * 1.5 + beat * .2, 0, 1)]; KST.vu = KST.vu.map((v, i) => v + (tg[i] - v) * (tg[i] > v ? .5 : .12));
-  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bg, 0, 0);
-  g.translate(VW / 2, VH * (VW >= VH ? .52 : .5)); g.scale(cam.s, cam.s); g.translate(-cam.cx, -cam.cy);
-  const x = g;
-  // gölge ve gövde
-  x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.ellipse(0, 285, 520, 26, 0, 0, 6.283); x.fill();
-  x.fillStyle = '#b9b9c0'; x.beginPath(); x.roundRect(-320, -352, 640, 30, 15); x.fill(); x.fillStyle = 'rgba(255,255,255,.5)'; x.fillRect(-300, -349, 600, 6);
-  x.fillStyle = '#5a5a62'; [-290, 290].forEach(px => { x.beginPath(); x.roundRect(px - 18, -335, 36, 70, 8); x.fill(); });
-  const body = x.createLinearGradient(0, -270, 0, 270); body.addColorStop(0, '#45454d'); body.addColorStop(.08, '#303036'); body.addColorStop(1, '#19191d');
-  x.fillStyle = body; x.beginPath(); x.roundRect(-500, -270, 1000, 540, 46); x.fill();
-  x.strokeStyle = 'rgba(255,255,255,.12)'; x.lineWidth = 3; x.beginPath(); x.roundRect(-497, -267, 994, 534, 44); x.stroke();
-  // üst gümüş panel
-  const sp = x.createLinearGradient(0, -262, 0, -196); sp.addColorStop(0, '#d8d8de'); sp.addColorStop(1, '#9a9aa2');
-  x.fillStyle = sp; x.beginPath(); x.roundRect(-480, -262, 960, 66, 30); x.fill();
-  x.fillStyle = '#2a2a30'; x.font = '700 18px "Inter", sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText('STEREO RADIO CASSETTE', -440, -229);
-  x.textAlign = 'right'; x.font = '500 15px "Inter", sans-serif'; x.fillText('2 BAND \u00B7 AUTO STOP', 440, -229);
-  kstVu(x, -80, -229, 140, 52, KST.vu[0], 'L'); kstVu(x, 80, -229, 140, 52, KST.vu[1], 'R');
-  // hoparlörler
-  [-330, 330].forEach((sx, i) => { kstSpeaker(x, sx, 52, 150, beat * (i ? .9 : 1)); x.fillStyle = '#121215'; x.beginPath(); x.arc(sx, -132, 30, 0, 6.283); x.fill();
-    const tw = x.createRadialGradient(sx - 6, -138, 2, sx, -132, 30); tw.addColorStop(0, '#9a9aa2'); tw.addColorStop(.4, '#3a3a40'); tw.addColorStop(1, '#141417'); x.fillStyle = tw; x.beginPath(); x.arc(sx, -132, 26 * (1 + beat * .03), 0, 6.283); x.fill(); });
-  // LCD
-  const lx = -170, ly = -180, lwd = 340, lh = 124, lcd = kstLcd(x, T, lx, ly, lwd, lh, chorus);
-  // frekans şeridi
-  x.fillStyle = '#0e0e10'; x.fillRect(-170, -42, 340, 30); x.fillStyle = '#c9c9cf'; x.font = KST_F(15); x.textAlign = 'center'; x.textBaseline = 'middle';
-  [88, 92, 96, 100, 104, 108].forEach((f, k) => { const fx = -150 + k * 60; x.fillText(String(f), fx, -27); x.fillRect(fx - .5, -40, 1, 5); });
-  x.fillStyle = '#ff3b2a'; const nx = -150 + ((Math.sin(T * .05) + 1) / 2) * 300; x.fillRect(nx - 1.5, -42, 3, 30);
-  // kaset bölmesi
-  x.fillStyle = '#0c0c0e'; x.beginPath(); x.roundRect(-172, 2, 344, 182, 10); x.fill();
-  const shell = x.createLinearGradient(0, 12, 0, 176); shell.addColorStop(0, '#3b3b44'); shell.addColorStop(1, '#25252c'); x.fillStyle = shell; x.beginPath(); x.roundRect(-158, 12, 316, 164, 8); x.fill();
-  x.fillStyle = '#efe6cf'; x.beginPath(); x.roundRect(-148, 20, 296, 70, 5); x.fill();
-  x.strokeStyle = 'rgba(160,60,40,.45)'; x.lineWidth = 1; for (let k = 0; k < 3; k++){ x.beginPath(); x.moveTo(-108, 42 + k * 16); x.lineTo(140, 42 + k * 16); x.stroke(); }
-  x.fillStyle = '#b3261e'; x.font = '700 34px "Inter", sans-serif'; x.textAlign = 'center'; x.fillText('A', -128, 52);
-  x.fillStyle = '#1d3b8a'; x.font = '700 26px "Caveat", cursive'; x.textAlign = 'left'; const tl = (M.title || 'Kaset').slice(0, 26); x.fillText(tl, -104, 38); x.font = '700 19px "Caveat", cursive'; x.fillStyle = '#334'; x.fillText((M.artist || '').slice(0, 30), -104, 62);
-  // pencere ve makaralar (bant soldan sağa sarılır; sarılan taraf yavaş döner)
-  x.fillStyle = 'rgba(20,14,10,.9)'; x.beginPath(); x.roundRect(-120, 96, 240, 70, 30); x.fill();
-  const prog = M.dur ? clamp(T / M.dur, 0, 1) : .3, aL = 1 - prog, aR = prog, sp2 = T * 3.2;
-  x.save(); x.beginPath(); x.roundRect(-120, 96, 240, 70, 30); x.clip();
-  kstReel(x, -66, 131, aL, -sp2 * 78 / (26 + 52 * aL)); kstReel(x, 66, 131, aR, -sp2 * 78 / (26 + 52 * aR));
-  x.fillStyle = 'rgba(255,255,255,.06)'; x.fillRect(-120, 96, 240, 20); x.restore();
-  x.strokeStyle = 'rgba(255,255,255,.2)'; x.lineWidth = 2; x.beginPath(); x.roundRect(-120, 96, 240, 70, 30); x.stroke();
-  // tuşlar (PLAY basılı)
-  const keys = ['\u25CF', '\u25C0\u25C0', '\u25B6', '\u25B6\u25B6', '\u25A0', '\u2016'];
-  keys.forEach((k, i) => { const bx = -168 + i * 57, down = i === 2; x.fillStyle = down ? '#7a7a82' : '#b6b6be'; x.beginPath(); x.roundRect(bx, 196 + (down ? 6 : 0), 51, 46 - (down ? 6 : 0), 5); x.fill();
-    x.fillStyle = down ? 'rgba(0,0,0,.2)' : 'rgba(255,255,255,.45)'; x.fillRect(bx + 3, 198 + (down ? 6 : 0), 45, 5); x.fillStyle = i === 0 ? '#c0261c' : '#222'; x.font = '700 16px "Inter", sans-serif'; x.textAlign = 'center'; x.fillText(k, bx + 25.5, 222 + (down ? 3 : 0)); });
-  // LCD yazısı: nokta vuruşlu harfler; gelmeyen kelimeler sönük
-  if (show){
-    const words = lw.map(w => (w.raw || '').trim()), times = lw.map(w => w.t - EARLY), str = words.join(' ');
-    // satıra sığacak yazı boyu: 1–3 satır
-    let fs = lh * .36, rows;
-    x.font = KST_F(100); const cwr = x.measureText('M').width / 100 * 1.08;
-    for (;;){ const per = Math.max(4, Math.floor(lwd * .92 / (fs * cwr))); rows = []; let cur = ''; words.forEach((w, k) => { const add = (cur ? cur + ' ' : '') + w; if (add.length > per && cur){ rows.push(cur); cur = w; } else cur = add; }); if (cur) rows.push(cur);
-      if (rows.length * fs * .92 <= lh * (chorus ? .62 : .74) || fs < 10) break; fs *= .9; }
-    const lineH = fs * .92, y0 = ly + lh * (chorus ? .52 : .58) - (rows.length - 1) * lineH / 2, fade = clamp((endT + 2 - T) / .4, 0, 1);
-    // hangi harf yanık: kelime zamanına göre
-    let ci = 0; const litTo = []; words.forEach((w, k) => { for (let j = 0; j < w.length; j++) litTo.push(T >= times[k]); litTo.push(T >= times[k]); });
-    x.font = KST_F(fs); x.textBaseline = 'middle'; x.textAlign = 'left';
-    rows.forEach((r, ri) => { const cw = fs * cwr, rx = lx + lwd / 2 - r.length * cw / 2, yy = y0 + ri * lineH;
-      for (let j = 0; j < r.length; j++){ const ch = r[j]; if (ch === ' '){ ci++; continue; } const on = litTo[ci++];
-        x.fillStyle = on ? lcd.lit : lcd.glow + '.08)'; x.globalAlpha = on ? fade * (.92 + .08 * Math.sin(T * 50 + j)) : fade; x.fillText(ch, rx + j * cw, yy); }
-      ci++; });
-    x.globalAlpha = 1;
-  }
-  // nakaratta ekolayzır çubukları
-  if (chorus){ for (let b = 0; b < 24; b++){ const v = clamp((b < 6 ? L.low : b < 16 ? L.mid : L.high) * 1.4 * (.6 + .4 * Math.sin(T * (5 + b * .7) + b)) + beat * .2, .05, 1);
-    x.fillStyle = 'rgba(134,255,191,.55)'; for (let s = 0; s < Math.round(v * 3); s++) x.fillRect(lx + 14 + b * 13.2, ly + lh - 7 - s * 4, 10, 2.5); } }
-  // ekran camı yansıması (tarama çizgileri)
-  x.fillStyle = 'rgba(0,0,0,.18)'; for (let yy = ly; yy < ly + lh; yy += 3) x.fillRect(lx, yy, lwd, 1);
-  const gl = x.createLinearGradient(lx, ly, lx + lwd, ly + lh); gl.addColorStop(0, 'rgba(255,255,255,.09)'); gl.addColorStop(.4, 'rgba(255,255,255,0)'); x.fillStyle = gl; x.fillRect(lx, ly, lwd, lh);
-  g.restore();
-  // yakın çekimde hafif alan derinliği hissi: kenar karartması
-  const vg = g.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * .3, VW / 2, VH / 2, Math.hypot(VW, VH) * .6); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.5)');
-  g.fillStyle = vg; g.fillRect(0, 0, VW, VH);
-}
-
 // ===== src/16-tarz-kod.js =====
 /* ---------- kod teması (2D, "Satır Arası") ----------
    Sözler bir kod editöründe yazılır: her söz satırı bir kod deyimi, bölümler (kıta / nakarat, en çok 4 satır) bloklarla
@@ -6796,344 +6706,94 @@ function kodBSOD(T, rows, row, state, VW, VH){
   g.globalAlpha = 1;
 }
 
-// ===== src/16-tarz-mesaj.js =====
-/* ---------- Mesajlaşma ----------
-   Şarkı bir telefon sohbeti olarak akar. Kıtalar karşı taraftan gelir: önce "yazıyor…" ve zıplayan üç nokta, sonra balon açılır
-   ve kelimeler söylendikçe balonun içine yazılır. Nakaratı sen yazarsın: kelimeler alttaki yazma kutusuna düşer, satır bitince
-   gönderilir ve balon yukarı uçar; tikler önce gri, okununca renklenir. Uzun müzik aralarında karşı taraf sesli mesaj atar
-   (dalga ritimle oynar). Sevgi sözcüklerine kalp tepkisi gelir. Yatay ekranda telefon ortada, arkada fotoğrafın bulanık hâli. */
-const MSJ = {key: '', msgs: null, wcache: {}, bgKey: '', bg: null, pat: null};
-const MSJ_C = {bg: '#0b0d12', head: '#13161d', them: '#1f232b', me0: '#6d5cf6', me1: '#9a5cf0', txt: '#eef0f4', sub: '#8a90a0', acc: '#a99bff', read: '#7fd3ff'};
-const MSJ_LOVE = /^(sev\w*|aşk\w*|kalb\w*|kalp\w*|canım|bebeğim|love|heart)$/i;
-const msjF = (s, w) => (w || 500) + ' ' + s.toFixed(1) + 'px "Inter", "Segoe UI", system-ui, sans-serif';
-function msjPlan(){
-  const key = (M.key || '') + ':' + lineWords.length; if (MSJ.msgs && MSJ.key === key) return MSJ.msgs;
-  const msgs = []; let anyCh = false; lineWords.forEach((lw, li) => { if (lw && lw.length && isChorusLi(li)) anyCh = true; });
-  let sec = 0, prevEnd = -9, prevCh = null;
-  lineWords.forEach((lw, li) => {
-    if (!lw || !lw.length) return;
-    const ch = isChorusLi(li), t0 = lw[0].t - EARLY;
-    if (prevCh !== null && (ch !== prevCh || t0 - prevEnd > 4)) sec++;
-    // uzun müzik arası: sesli mesaj
-    if (prevEnd > 0 && t0 - prevEnd > 6.5) msgs.push({kind: 'ses', who: 'o', show: prevEnd + 1.2, dur: Math.min(t0 - prevEnd - 2.4, 14), li: -1});
-    const who = anyCh ? (ch ? 'ben' : 'o') : (sec % 2 ? 'ben' : 'o');
-    const words = lw.map(w => (w.raw || '').trim()), times = lw.map(w => w.t - EARLY), tEnd = times[times.length - 1] + .35;
-    const love = words.some(w => MSJ_LOVE.test(w.toLocaleLowerCase('tr').replace(/[^\p{L}]/gu, '')));
-    msgs.push({kind: 'yazi', who, words, times, t0, tEnd, show: who === 'ben' ? tEnd + .25 : t0, love, li});
-    prevEnd = times[times.length - 1]; prevCh = ch;
-  });
-  // yazıyor… aralığı (karşı taraf): bir önceki mesajdan sonra, kendi mesajından önce
-  msgs.forEach((m, i) => { if (m.who !== 'o' || m.kind !== 'yazi') return; const pv = msgs[i - 1]; const from = Math.max(pv ? pv.show + .4 : 0, m.t0 - 1.6); m.typeFrom = m.t0 - from > .45 ? from : null; });
-  MSJ.msgs = msgs; MSJ.key = key; MSJ.wcache = {}; return msgs;
+// ===== src/16-tarz-odak.js =====
+/* ---------- Odak ----------
+   Sinematik derinlik: fotoğraf arkada yavaşça kayar, önünde ışık lekeleri süzülür. Satırın kelimeleri sahnede farklı
+   derinliklere dağılır; kamera netliği söylenen kelimeye kaydırır (o kelime keskin ve parlak, diğerleri derinliğine göre bulanık).
+   Satır bitince netlik arkaya kaçar, kelimeler dağılır, yenileri bulanık gelip netleşir. Geniş sinema bantları, film greni;
+   nakaratta sıcak ışık sızıntısı ve bantlar biraz daha kalınlaşır. */
+const ODK = {key: '', lines: null, tex: {}, texN: 0, grain: null, bok: null, f: null, lastT: null};
+const odkF = s => '400 ' + s.toFixed(1) + 'px "Gloock", "Georgia", serif';
+function odkLines(){
+  const key = (M.key || '') + ':' + lineWords.length; if (ODK.lines && ODK.key === key) return ODK.lines;
+  const ls = []; lineWords.forEach((lw, li) => { if (!lw || !lw.length) return; const n = lw.length;
+    ls.push({li, ch: isChorusLi(li), words: lw.map((w, k) => ({s: (w.raw || '').trim(), t: w.t - EARLY,
+      // kompozisyon: kelimeler gevşek bir yay üzerinde, derinlikleri dönüşümlü
+      x: n === 1 ? .5 : .16 + .68 * (k / (n - 1)) + (hash01(li * 31 + k) - .5) * .06, y: .5 + Math.sin(k * 1.9 + li) * .13 + (hash01(li * 17 + k) - .5) * .06,
+      z: [-.6, .5, -.1, .9, -.9, .2][(k + li) % 6] + (hash01(li * 7 + k) - .5) * .2}))}); });
+  ls.forEach((l, i) => { const nx = ls[i + 1], lw = l.words; l.t0 = lw[0].t; l.end = nx ? nx.words[0].t - .3 : lw[lw.length - 1].t + 3; });
+  ODK.lines = ls; ODK.key = key; ODK.tex = {}; ODK.texN = 0; return ls;
 }
-function msjClock(){ const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
-// kelimeleri satırlara dizer: [{rows:[[i..]], w, h}]
-function msjWrap(words, n, fs, maxW){
-  g.font = msjF(fs); const sp = g.measureText(' ').width, ws = words.slice(0, n).map(w => g.measureText(w).width);
-  const rows = [[]]; let cx = 0, mw = 0;
-  ws.forEach((w, i) => { if (rows[rows.length - 1].length && cx + sp + w > maxW){ rows.push([]); cx = 0; } cx += (rows[rows.length - 1].length ? sp : 0) + w; rows[rows.length - 1].push(i); mw = Math.max(mw, cx); });
-  return {rows, w: mw, ws, sp};
+// kelime dokusu: keskin + üç bulanıklık seviyesi (küçültüp büyütmeyle)
+function odkTex(s, fs){
+  const key = s + '|' + Math.round(fs); if (ODK.tex[key]) return ODK.tex[key];
+  if (ODK.texN > 260){ ODK.tex = {}; ODK.texN = 0; }
+  g.save(); g.font = odkF(fs); const w = Math.ceil(g.measureText(s).width + fs * .6), h = Math.ceil(fs * 1.5); g.restore();
+  const base = document.createElement('canvas'); base.width = w; base.height = h; const x = base.getContext('2d');
+  x.font = odkF(fs); x.textBaseline = 'middle'; x.fillStyle = '#f6f1e6'; x.fillText(s, fs * .3, h * .52);
+  const lv = [base]; [4, 9, 18].forEach(d => { const sm = document.createElement('canvas'); sm.width = Math.max(1, Math.round(w / d)); sm.height = Math.max(1, Math.round(h / d)); const sx = sm.getContext('2d'); sx.imageSmoothingEnabled = true; sx.drawImage(base, 0, 0, sm.width, sm.height); lv.push(sm); });
+  ODK.tex[key] = {lv, w, h}; ODK.texN++; return ODK.tex[key];
 }
-function msjBg(VW, VH, im){
-  const key = VW + 'x' + VH + ':' + (im ? im.src.length : 0); if (MSJ.bg && MSJ.bgKey === key) return MSJ.bg;
-  const c = document.createElement('canvas'); c.width = VW; c.height = VH; const x = c.getContext('2d');
-  if (im){ const t = document.createElement('canvas'); t.width = 48; t.height = 27; const tx = t.getContext('2d'); modCrop(tx, im, 0, 0, 48, 27, 1, .5, .5); x.imageSmoothingEnabled = true; x.drawImage(t, -VW * .05, -VH * .05, VW * 1.1, VH * 1.1); x.fillStyle = 'rgba(8,9,14,.55)'; x.fillRect(0, 0, VW, VH); }
-  else { const gr = x.createLinearGradient(0, 0, VW, VH); gr.addColorStop(0, '#1d1a3a'); gr.addColorStop(.5, '#0f1222'); gr.addColorStop(1, '#2a1630'); x.fillStyle = gr; x.fillRect(0, 0, VW, VH);
-    for (let k = 0; k < 14; k++){ const cx = hash01(k * 5) * VW, cy = hash01(k * 7 + 1) * VH, r = (.08 + hash01(k * 3) * .2) * Math.max(VW, VH), rg = x.createRadialGradient(cx, cy, 0, cx, cy, r);
-      rg.addColorStop(0, ['rgba(120,90,255,.18)', 'rgba(255,90,170,.12)', 'rgba(80,200,255,.12)'][k % 3]); rg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = rg; x.fillRect(cx - r, cy - r, r * 2, r * 2); } }
-  MSJ.bg = c; MSJ.bgKey = key; return c;
+function odkGrain(){
+  if (ODK.grain) return ODK.grain; const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), d = x.createImageData(256, 256);
+  for (let i = 0; i < d.data.length; i += 4){ const v = hash01(i * .25 + 3) * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 22; }
+  x.putImageData(d, 0, 0); ODK.grain = c; return c;
 }
-function msjPattern(u){
-  const key = Math.round(u); if (MSJ.pat && MSJ.patKey === key) return MSJ.pat;
-  const s = Math.max(40, Math.round(u * 18)), c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d');
-  x.strokeStyle = 'rgba(255,255,255,.035)'; x.lineWidth = Math.max(1, u * .18); x.lineCap = 'round';
-  for (let k = 0; k < 5; k++){ const cx = hash01(k * 3) * s, cy = hash01(k * 3 + 1) * s, r = s * (.05 + hash01(k * 3 + 2) * .05); x.beginPath();
-    if (k % 3 === 0) x.arc(cx, cy, r, 0, 6.283); else if (k % 3 === 1){ x.moveTo(cx - r, cy); x.lineTo(cx + r, cy); x.moveTo(cx, cy - r); x.lineTo(cx, cy + r); } else { x.moveTo(cx - r, cy + r); x.quadraticCurveTo(cx, cy - r * 1.6, cx + r, cy + r); } x.stroke(); }
-  MSJ.pat = g.createPattern(c, 'repeat'); MSJ.patKey = key; return MSJ.pat;
+function odkBokeh(){
+  if (ODK.bok) return ODK.bok; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), r = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, 'rgba(255,220,170,.55)'); r.addColorStop(.7, 'rgba(255,200,140,.25)'); r.addColorStop(.86, 'rgba(255,210,160,.35)'); r.addColorStop(1, 'rgba(255,200,150,0)'); x.fillStyle = r; x.fillRect(0, 0, 128, 128); ODK.bok = c; return c;
 }
-function msjTicks(x, X, Y, s, state, T){
-  x.strokeStyle = state === 2 ? MSJ_C.read : 'rgba(235,235,255,.7)'; x.lineWidth = s * .16; x.lineCap = 'round'; x.lineJoin = 'round';
-  const tick = ox => { x.beginPath(); x.moveTo(X + ox, Y); x.lineTo(X + ox + s * .35, Y + s * .35); x.lineTo(X + ox + s, Y - s * .45); x.stroke(); };
-  tick(0); if (state >= 1) tick(s * .45);
-}
-function drawMesaj(T, P, VW, VH, li){
-  const msgs = msjPlan(), wide = VW > VH * 1.05, im = filmImage();
+function drawOdak(T, P, VW, VH, li, im){
+  const ls = odkLines(), wide = VW >= VH, fsB = wide ? VH * .15 : VW * .17;
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
-  // telefon çerçevesi (yatayda) ya da tam ekran (dikeyde)
-  let sx = 0, sy = 0, sw = VW, sh = VH, rad = 0;
-  if (wide){
-    g.drawImage(msjBg(VW, VH, im), 0, 0);
-    // yatay: sohbet ortada geniş bir sütun (okunaklı), iki yanda fotoğrafın bulanık hâli
-    sw = Math.min(VW * .58, VH * 1.02); sh = VH; sx = (VW - sw) / 2; sy = 0; rad = 0;
-    g.save(); g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = sw * .08; g.fillStyle = '#05060a'; g.fillRect(sx, -10, sw, VH + 20); g.restore();
-  }
-  g.save(); g.beginPath(); g.roundRect(sx, sy, sw, sh, rad); g.clip();
-  const u = sw / 100, fs = Math.max(11, u * (wide ? 4.1 : 4.6));
-  g.fillStyle = MSJ_C.bg; g.fillRect(sx, sy, sw, sh); g.fillStyle = msjPattern(u); g.fillRect(sx, sy, sw, sh);
-  // üst çubuk ve başlık
-  const stH = u * 6.5, hdH = u * 15, inH = u * 15, chatTop = sy + stH + hdH, chatBot = sy + sh - inH;
-  // mesaj durumu: yazıyor mu?
-  let typing = null, meTyping = null;
-  msgs.forEach(m => { if (m.who === 'o' && m.typeFrom != null && T >= m.typeFrom && T < m.t0) typing = m; if (m.who === 'ben' && m.kind === 'yazi' && T >= m.t0 && T < m.show) meTyping = m; });
-  // sohbet alanı: en yeniden geriye doğru diz
-  g.save(); g.beginPath(); g.rect(sx, chatTop, sw, chatBot - chatTop); g.clip();
-  const maxW = sw * .68, padX = u * 3.4, padY = u * 2.3, lh = fs * 1.34, small = fs * .62, gap = u * 1.6;
-  let y = chatBot - u * 2.5;
-  const items = msgs.filter(m => T >= m.show).slice(-14).reverse();
-  if (typing) items.unshift({kind: 'nokta', who: 'o', show: typing.typeFrom});
-  for (const m of items){
-    const age = T - m.show, e = clamp(age / .24, 0, 1), ee = 1 - Math.pow(1 - e, 3);
-    let bw, bh, wr = null, n = 0;
-    if (m.kind === 'yazi'){ n = m.who === 'o' ? m.times.filter(t => T >= t).length : m.words.length; n = Math.max(1, n); wr = msjWrap(m.words, n, fs, maxW - padX * 2);
-      bw = Math.max(wr.w + padX * 2, fs * 4.2 + padX); bh = wr.rows.length * lh + padY * 2 + small * 1.1; }
-    else if (m.kind === 'ses'){ bw = maxW * .92; bh = fs * 3.4; }
-    else { bw = fs * 3.6; bh = fs * 2.3; }
-    const hh = (bh + gap) * (m.kind === 'yazi' && m.who === 'ben' ? ee : Math.min(1, ee * 1.2)); y -= hh; if (y + bh < chatTop - 40) break;
-    const mine = m.who === 'ben', bx = mine ? sx + sw - u * 3 - bw : sx + u * 3, by = y + (mine ? (1 - ee) * fs * 2.5 : 0);
-    g.save(); g.globalAlpha = ee; const sc = .9 + .1 * ee; g.translate(mine ? bx + bw : bx, by + bh); g.scale(sc, sc); g.translate(-(mine ? bx + bw : bx), -(by + bh));
-    // balon
-    if (mine){ const gr = g.createLinearGradient(bx, by, bx + bw, by + bh); gr.addColorStop(0, MSJ_C.me0); gr.addColorStop(1, MSJ_C.me1); g.fillStyle = gr; } else g.fillStyle = MSJ_C.them;
-    const r = fs * .95; g.beginPath(); g.roundRect(bx, by, bw, bh, [r, r, mine ? r * .25 : r, mine ? r : r * .25]); g.fill();
-    if (m.kind === 'yazi'){
-      g.fillStyle = MSJ_C.txt; g.font = msjF(fs); g.textBaseline = 'alphabetic';
-      wr.rows.forEach((row, ri) => { let xx = bx + padX; row.forEach(i => { const wa = m.who === 'o' ? clamp((T - m.times[i]) / .18, 0, 1) : 1; g.globalAlpha = ee * (.25 + .75 * wa);
-        g.fillText(m.words[i], xx, by + padY + fs * .98 + ri * lh + (1 - wa) * fs * .2); xx += wr.ws[i] + wr.sp; }); });
-      g.globalAlpha = ee * .75; g.font = msjF(small, 500); g.fillStyle = mine ? 'rgba(255,255,255,.75)' : MSJ_C.sub; g.textAlign = 'right';
-      const tx = bx + bw - padX * (mine ? 1.9 : .8), tyy = by + bh - padY * .7; g.fillText(MSJ.clk || msjClock(), tx, tyy); g.textAlign = 'left';
-      if (mine){ const st = age > 1.6 ? 2 : age > .5 ? 1 : 0; msjTicks(g, tx + small * .3, tyy - small * .35, small * .85, st, T); }
-      // kalp tepkisi
-      if (m.love && m.who === 'o' ? T > m.tEnd + .2 : m.love && age > .9){ const ra = clamp(((m.who === 'o' ? T - m.tEnd - .2 : age - .9)) / .25, 0, 1), pop = ra < 1 ? 1 + Math.sin(ra * Math.PI) * .35 : 1;
-        g.globalAlpha = ee; const hx = mine ? bx + fs * .4 : bx + bw - fs * .4, hy = by + bh + fs * .1, hr = fs * .78 * pop;
-        g.fillStyle = '#2a2e38'; g.beginPath(); g.arc(hx, hy, hr, 0, 6.283); g.fill(); g.fillStyle = '#ff4d6d'; g.font = '700 ' + (hr * 1.05).toFixed(1) + 'px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('\u2764', hx, hy + hr * .05); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; }
-    } else if (m.kind === 'ses'){
-      const pr = clamp(age / m.dur, 0, 1), cx = bx + fs * 1.6, cy = by + bh / 2;
-      g.fillStyle = MSJ_C.acc; g.beginPath(); g.arc(cx, cy, fs * .95, 0, 6.283); g.fill();
-      g.fillStyle = '#14121f'; if (pr < 1){ g.fillRect(cx - fs * .32, cy - fs * .38, fs * .22, fs * .76); g.fillRect(cx + fs * .1, cy - fs * .38, fs * .22, fs * .76); } else { g.beginPath(); g.moveTo(cx - fs * .28, cy - fs * .42); g.lineTo(cx + fs * .45, cy); g.lineTo(cx - fs * .28, cy + fs * .42); g.fill(); }
-      const wx0 = cx + fs * 1.5, wx1 = bx + bw - fs * 2.6, nb = Math.floor((wx1 - wx0) / (fs * .32));
-      for (let k = 0; k < nb; k++){ const f = k / nb, on = f <= pr, hgt = fs * (.25 + .9 * hash01(k * 7 + 3)) * (on && f > pr - .08 ? 1 + (L.beat || 0) * .5 : 1);
-        g.fillStyle = on ? MSJ_C.acc : 'rgba(255,255,255,.28)'; g.beginPath(); g.roundRect(wx0 + k * fs * .32, cy - hgt / 2, fs * .18, hgt, fs * .09); g.fill(); }
-      g.fillStyle = MSJ_C.sub; g.font = msjF(small); const rem = Math.max(0, m.dur * (1 - pr)); g.fillText('0:' + String(Math.ceil(pr < 1 ? rem : m.dur)).padStart(2, '0'), wx0, by + bh - fs * .35);
-      g.textAlign = 'right'; g.fillText(MSJ.clk || msjClock(), bx + bw - fs * .6, by + bh - fs * .35); g.textAlign = 'left';
-    } else {
-      for (let k = 0; k < 3; k++){ const ph = (T * 3.2 - k * .18) % 1, j = ph < .4 ? Math.sin(ph / .4 * Math.PI) : 0; g.fillStyle = 'rgba(220,224,235,' + (.45 + .5 * j).toFixed(2) + ')'; g.beginPath(); g.arc(bx + bw / 2 + (k - 1) * fs * .78, by + bh / 2 - j * fs * .28, fs * .26, 0, 6.283); g.fill(); }
-    }
-    g.restore();
-  }
-  // "Bugün" ayıracı (sohbetin en başında)
-  if (y > chatTop + fs * 2){ g.fillStyle = 'rgba(255,255,255,.08)'; const t = 'Bugün'; g.font = msjF(small, 600); const tw = g.measureText(t).width + fs * 1.4; g.beginPath(); g.roundRect(sx + sw / 2 - tw / 2, y - fs * 2.2, tw, fs * 1.3, fs * .65); g.fill(); g.fillStyle = MSJ_C.sub; g.textAlign = 'center'; g.fillText(t, sx + sw / 2, y - fs * 1.25); g.textAlign = 'left'; }
-  g.restore();
-  // durum çubuğu
-  g.fillStyle = MSJ_C.head; g.fillRect(sx, sy, sw, stH + hdH);
-  MSJ.clk = msjClock(); g.fillStyle = MSJ_C.txt; g.font = msjF(u * 3.4, 700); g.textBaseline = 'middle'; g.fillText(MSJ.clk, sx + u * 5, sy + stH * .58);
-  g.fillStyle = MSJ_C.txt; const bx2 = sx + sw - u * 9; g.fillRect(bx2, sy + stH * .58 - u * 1.1, u * 4.6, u * 2.2); g.fillRect(bx2 + u * 4.6, sy + stH * .58 - u * .5, u * .5, u * 1); g.fillStyle = MSJ_C.head; g.fillRect(bx2 + u * 3.4, sy + stH * .58 - u * .75, u * .9, u * 1.5);
-  for (let k = 0; k < 4; k++) { g.fillStyle = MSJ_C.txt; g.fillRect(bx2 - u * 6.5 + k * u * 1.1, sy + stH * .58 + u * 1 - k * u * .55, u * .7, k * u * .55 + u * .4); }
-  // başlık: geri oku, avatar, ad, durum
-  const hy = sy + stH + hdH / 2; g.strokeStyle = MSJ_C.acc; g.lineWidth = u * .7; g.lineCap = 'round'; g.beginPath(); g.moveTo(sx + u * 6.2, hy - u * 2.4); g.lineTo(sx + u * 3.8, hy); g.lineTo(sx + u * 6.2, hy + u * 2.4); g.stroke();
-  const ar = u * 5, ax = sx + u * 14.5; g.save(); g.beginPath(); g.arc(ax, hy, ar, 0, 6.283); g.clip();
-  if (im) modCrop(g, im, ax - ar, hy - ar, ar * 2, ar * 2, 1, .5, .4); else { const ag = g.createLinearGradient(ax - ar, hy - ar, ax + ar, hy + ar); ag.addColorStop(0, '#ff7a90'); ag.addColorStop(1, '#7a5cff'); g.fillStyle = ag; g.fillRect(ax - ar, hy - ar, ar * 2, ar * 2);
-    g.fillStyle = '#fff'; g.font = msjF(ar * .9, 700); g.textAlign = 'center'; g.fillText(((M.artist || '?').trim()[0] || '?').toLocaleUpperCase('tr'), ax, hy + ar * .05); g.textAlign = 'left'; }
-  g.restore();
-  const name = (M.artist || M.title || 'Biri').slice(0, 22); g.fillStyle = MSJ_C.txt; g.font = msjF(u * 4.3, 700); g.fillText(name, ax + ar + u * 3, hy - u * 2);
-  const lastO = msgs.filter(m => m.who === 'o' && T >= m.show).pop(), stTxt = typing ? 'yazıyor…' : lastO && T - (lastO.tEnd || lastO.show + (lastO.dur || 0)) < 20 ? 'çevrimiçi' : 'son görülme ' + MSJ.clk;
-  g.fillStyle = typing ? MSJ_C.acc : MSJ_C.sub; g.font = msjF(u * 3.2, 500); g.fillText(stTxt, ax + ar + u * 3, hy + u * 2.6);
-  // sağda arama simgeleri
-  g.strokeStyle = MSJ_C.acc; g.lineWidth = u * .55; const ix = sx + sw - u * 9; g.beginPath(); g.roundRect(ix - u * 4.5, hy - u * 1.8, u * 4.4, u * 3.6, u * .8); g.moveTo(ix + u * .2, hy - u * .6); g.lineTo(ix + u * 2, hy - u * 1.6); g.lineTo(ix + u * 2, hy + u * 1.6); g.lineTo(ix + u * .2, hy + u * .6); g.stroke();
-  // yazma kutusu
-  const iy = chatBot + u * 2.2, ih = inH - u * 5.5; g.fillStyle = MSJ_C.head; g.fillRect(sx, chatBot, sw, inH);
-  const fx0 = sx + u * 3, fw = sw - u * 18; g.fillStyle = '#1c2029'; g.beginPath(); g.roundRect(fx0, iy, fw, ih, ih / 2); g.fill();
-  let sendPulse = 0;
-  if (meTyping){ const n = meTyping.times.filter(t => T >= t).length, str = meTyping.words.slice(0, n).join(' '); g.font = msjF(fs); g.fillStyle = MSJ_C.txt;
-    let s2 = str; while (s2.length > 1 && g.measureText(s2).width > fw - ih * .9) s2 = s2.slice(1); if (s2 !== str) s2 = '…' + s2.slice(1);
-    g.fillText(s2, fx0 + ih * .45, iy + ih / 2 + fs * .05); const cxp = fx0 + ih * .45 + g.measureText(s2).width + 2; if (Math.floor(T * 2.2) % 2) { g.fillStyle = MSJ_C.acc; g.fillRect(cxp, iy + ih * .25, Math.max(1.5, u * .35), ih * .5); }
-    sendPulse = 1; }
-  else { g.font = msjF(fs); g.fillStyle = MSJ_C.sub; g.fillText('Mesaj', fx0 + ih * .45, iy + ih / 2 + fs * .05); }
-  // gönder / mikrofon düğmesi
-  const justSent = msgs.some(m => m.who === 'ben' && T >= m.show && T - m.show < .25), bcx = sx + sw - u * 8, bcy = iy + ih / 2, br = ih * .52 * (justSent ? .88 : 1);
-  const bgr = g.createLinearGradient(bcx - br, bcy - br, bcx + br, bcy + br); bgr.addColorStop(0, MSJ_C.me0); bgr.addColorStop(1, MSJ_C.me1); g.fillStyle = bgr; g.beginPath(); g.arc(bcx, bcy, br, 0, 6.283); g.fill();
-  g.fillStyle = '#fff'; if (sendPulse){ g.beginPath(); g.moveTo(bcx - br * .42, bcy - br * .38); g.lineTo(bcx + br * .5, bcy); g.lineTo(bcx - br * .42, bcy + br * .38); g.lineTo(bcx - br * .25, bcy); g.closePath(); g.fill(); }
-  else { g.beginPath(); g.roundRect(bcx - br * .16, bcy - br * .42, br * .32, br * .55, br * .16); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = br * .09; g.beginPath(); g.arc(bcx, bcy - br * .05, br * .3, .2, Math.PI - .2); g.moveTo(bcx, bcy + br * .25); g.lineTo(bcx, bcy + br * .42); g.stroke(); }
-  g.textBaseline = 'alphabetic';
-  g.restore();
-  g.restore();
-}
-
-// ===== src/16-tarz-tebesir.js =====
-/* ---------- Tebeşir tahtası ----------
-   Sözler ahşap çerçeveli yeşil kara tahtaya tebeşirle yazılır: kelime söylenirken tebeşirin ucu harfleri soldan sağa çizer,
-   uçtan toz dökülür. Tahta dolunca ya da şarkının bölümü değişince silgi tahtayı zikzakla siler, eski yazının izi kalır.
-   Nakaratta sarı tebeşir; nakaratın en uzun kelimesinin çevresine elle daire çizilir. Girişte şarkının adı yazılır. */
-const TBS = {key: '', bg: null, pats: {}, plan: null, sz: ''};
-const TBS_COL = {beyaz: '#f3f1e8', sari: '#f6e27a', pembe: '#f4a7c0', mavi: '#9fd3f2'};
-const tbsFont = fs => '700 ' + fs.toFixed(1) + 'px "Caveat", "Segoe Print", "Comic Sans MS", cursive';
-function tbsPat(name){
-  if (TBS.pats[name]) return TBS.pats[name];
-  const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'), d = x.createImageData(96, 96), hex = TBS_COL[name];
-  const r = parseInt(hex.slice(1, 3), 16), gg = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
-  for (let j = 0; j < 96; j++){ const streak = .85 + .15 * Math.sin(j * 1.7 + hash01(j) * 6); for (let i = 0; i < 96; i++){ const k = (j * 96 + i) * 4, h = hash01(j * 96 + i + 7);
-    d.data[k] = r; d.data[k + 1] = gg; d.data[k + 2] = b; d.data[k + 3] = h < .05 ? 0 : Math.round(255 * Math.min(1, (.72 + .28 * hash01(j * 131 + i * 17)) * streak)); } }
-  x.putImageData(d, 0, 0); TBS.pats[name] = g.createPattern(c, 'repeat'); return TBS.pats[name];
-}
-function tbsGeo(VW, VH){
-  const f = Math.max(10, Math.min(VW, VH) * .034), tray = f * 1.25;
-  return {f, tray, x0: f, y0: f, x1: VW - f, y1: VH - f - tray * .55};
-}
-function tbsBg(VW, VH){
-  const key = VW + 'x' + VH; if (TBS.bg && TBS.bgKey === key) return TBS.bg;
-  const c = document.createElement('canvas'); c.width = VW; c.height = VH; const x = c.getContext('2d'), G = tbsGeo(VW, VH);
-  // çerçeve: koyu ahşap
-  const wd = x.createLinearGradient(0, 0, VW, VH); wd.addColorStop(0, '#7b5432'); wd.addColorStop(.5, '#6a4527'); wd.addColorStop(1, '#5a391f');
-  x.fillStyle = wd; x.fillRect(0, 0, VW, VH);
-  x.globalAlpha = .18; x.strokeStyle = '#2e1c0e'; x.lineWidth = 1;
-  for (let k = 0; k < 90; k++){ const y = hash01(k * 3 + 1) * VH, a = hash01(k + 50) * 20; x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(VW * .3, y + a, VW * .7, y - a, VW, y + a * .5); x.stroke(); }
-  x.globalAlpha = 1;
-  // tahta yüzeyi
-  const bw = G.x1 - G.x0, bh = G.y1 - G.y0, rg = x.createRadialGradient(VW * .5, G.y0 + bh * .42, 0, VW * .5, G.y0 + bh * .5, Math.hypot(bw, bh) * .62);
-  rg.addColorStop(0, '#3a5a48'); rg.addColorStop(.6, '#2e4a3b'); rg.addColorStop(1, '#22382c');
-  x.fillStyle = rg; x.fillRect(G.x0, G.y0, bw, bh);
-  x.save(); x.beginPath(); x.rect(G.x0, G.y0, bw, bh); x.clip();
-  // eski silinmiş yazıların bulutsu izleri ve silgi süpürmeleri
-  for (let k = 0; k < 140; k++){ const cx = G.x0 + hash01(k * 7 + 3) * bw, cy = G.y0 + hash01(k * 11 + 5) * bh, rr = (.03 + hash01(k * 13) * .12) * Math.min(bw, bh);
-    const gr = x.createRadialGradient(cx, cy, 0, cx, cy, rr); gr.addColorStop(0, 'rgba(235,240,230,' + (.012 + hash01(k) * .025).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(235,240,230,0)'); x.fillStyle = gr; x.fillRect(cx - rr, cy - rr, rr * 2, rr * 2); }
-  x.globalAlpha = .035; x.fillStyle = '#eef2ea';
-  for (let k = 0; k < 26; k++){ const cy = G.y0 + hash01(k * 17 + 2) * bh, cx = G.x0 + hash01(k * 19) * bw; x.beginPath(); x.ellipse(cx, cy, bw * (.08 + hash01(k * 23) * .16), bh * (.02 + hash01(k * 29) * .03), (hash01(k * 31) - .5) * .3, 0, 6.283); x.fill(); }
-  x.globalAlpha = 1;
-  // ince tane
-  const id = x.getImageData(Math.floor(G.x0), Math.floor(G.y0), Math.ceil(bw), Math.ceil(bh)), dd = id.data;
-  for (let i = 0; i < dd.length; i += 4){ const n = (hash01(i * .25 + 99) - .5) * 14; dd[i] += n; dd[i + 1] += n; dd[i + 2] += n; }
-  x.putImageData(id, Math.floor(G.x0), Math.floor(G.y0));
-  x.restore();
-  // iç kenar gölgesi
-  x.save(); x.beginPath(); x.rect(G.x0, G.y0, bw, bh); x.clip(); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = G.f * .8; x.lineWidth = G.f; x.strokeStyle = 'rgba(0,0,0,.5)';
-  x.strokeRect(G.x0 - G.f / 2, G.y0 - G.f / 2, bw + G.f, bh + G.f); x.restore();
-  // tebeşir rafı
-  const ty = G.y1, th = VH - ty; const tg = x.createLinearGradient(0, ty, 0, VH); tg.addColorStop(0, '#8a603a'); tg.addColorStop(.25, '#6e4a2a'); tg.addColorStop(1, '#4a2f18');
-  x.fillStyle = tg; x.fillRect(0, ty, VW, th); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, ty, VW, Math.max(2, th * .08));
-  // raftaki tebeşirler
-  [[.18, 'beyaz', .07], [.23, 'sari', .05], [.27, 'beyaz', .035], [.62, 'pembe', .045], [.66, 'mavi', .06]].forEach(([fx, cn, len], k) => {
-    const cx = VW * fx, cy = ty + th * .42, L = VW * len, R = th * .16; x.save(); x.translate(cx, cy); x.rotate((hash01(k + 400) - .5) * .12);
-    x.fillStyle = TBS_COL[cn]; x.shadowColor = 'rgba(0,0,0,.4)'; x.shadowBlur = 3; x.shadowOffsetY = 2; x.beginPath(); x.roundRect(-L / 2, -R, L, R * 2, R); x.fill(); x.restore(); });
-  // tahtaya çok hafif ışık
-  const lg = x.createRadialGradient(VW * .5, -VH * .2, 0, VW * .5, -VH * .2, VH * 1.4); lg.addColorStop(0, 'rgba(255,250,230,.07)'); lg.addColorStop(1, 'rgba(255,250,230,0)'); x.fillStyle = lg; x.fillRect(0, 0, VW, VH);
-  TBS.bg = c; TBS.bgKey = key; return c;
-}
-function tbsEraser(x, cx, cy, s, rot){
-  x.save(); x.translate(cx, cy); x.rotate(rot || 0);
-  x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = s * .25; x.shadowOffsetY = s * .1;
-  x.fillStyle = '#8a6a44'; x.beginPath(); x.roundRect(-s, -s * .34, s * 2, s * .5, s * .08); x.fill(); x.shadowColor = 'transparent';
-  x.fillStyle = '#a07c52'; x.fillRect(-s * .96, -s * .32, s * 1.92, s * .12);
-  x.fillStyle = '#3b3f45'; x.beginPath(); x.roundRect(-s, s * .12, s * 2, s * .24, s * .05); x.fill();
-  x.fillStyle = 'rgba(240,240,232,.35)'; x.fillRect(-s * .97, s * .26, s * 1.94, s * .1);
-  x.restore();
-}
-// plan: satırları sayfalara böler; her kelimenin tahtadaki yeri
-function tbsPlan(VW, VH){
-  const key = (M.key || '') + ':' + lineWords.length + ':' + VW + 'x' + VH; if (TBS.plan && TBS.sz === key) return TBS.plan;
-  const G = tbsGeo(VW, VH), wide = VW >= VH, fs = wide ? Math.min(VH * .128, VW * .078) : VW * .12, rowH = fs * 1.22, pad = fs * .7;
-  const ix0 = G.x0 + pad, ix1 = G.x1 - pad, iy0 = G.y0 + pad * .8, iy1 = G.y1 - pad * .5, maxRows = Math.max(1, Math.floor((iy1 - iy0) / rowH));
-  g.save(); g.font = tbsFont(fs); const sp = g.measureText(' ').width;
-  const pages = []; let pg = null, row = 0, prevCh = null, prevEnd = -9;
-  lineWords.forEach((lw, li) => {
-    if (!lw || !lw.length) return;
-    const ch = isChorusLi(li), words = lw.map(w => (w.raw || '').trim()), ww = words.map(s => g.measureText(s).width);
-    // satırı satırlara sar
-    const rows = [[]]; let cx = 0; words.forEach((s, k) => { const w2 = ww[k]; if (rows[rows.length - 1].length && cx + sp + w2 > ix1 - ix0){ rows.push([]); cx = 0; } cx += (rows[rows.length - 1].length ? sp : 0) + w2; rows[rows.length - 1].push(k); });
-    const newSec = prevCh !== null && (ch !== prevCh || lw[0].t - prevEnd > 5);
-    if (!pg || row + rows.length > maxRows || (newSec && pg.lines.length)){ pg = {lines: [], idx: pages.length}; pages.push(pg); row = 0; }
-    const ln = {li, ch, words, times: lw.map(w => w.t - EARLY), pos: []};
-    rows.forEach((r, ri) => { let x = ix0 + (hash01(li * 7 + ri) * .6 + (ri ? .4 : 0)) * fs * .5; const y = iy0 + (row + ri) * rowH + fs * .9, rot = (hash01(li * 13 + ri) - .5) * .022;
-      r.forEach(k => { ln.pos[k] = {x, y, w: ww[k], rot, ox: ix0}; x += ww[k] + sp; }); });
-    row += rows.length; pg.lines.push(ln); prevCh = ch; prevEnd = lw[lw.length - 1].t;
-  });
-  g.restore();
-  // her sayfanın başlangıç/bitiş zamanı ve silinme aralığı
-  pages.forEach((p, i) => { const f = p.lines[0], l = p.lines[p.lines.length - 1]; p.t0 = f.times[0]; p.tEnd = l.times[l.times.length - 1] + .5; });
-  pages.forEach((p, i) => { const nx = pages[i + 1]; if (!nx){ p.e0 = p.e1 = 1e9; return; } const room = nx.t0 - p.tEnd; const d = clamp(room - .2, .55, 1.3); p.e1 = nx.t0 - .08; p.e0 = p.e1 - d; });
-  TBS.plan = {pages, fs, rowH, G, ix0, ix1, iy0, iy1}; TBS.sz = key; return TBS.plan;
-}
-function tbsDrawLine(ln, T, fs, alpha, ghost){
-  const pat = tbsPat(ln.ch ? 'sari' : 'beyaz'); let tip = null;
-  ln.words.forEach((s, k) => {
-    const p = ln.pos[k]; if (!p) return; const t = ln.times[k], nt = ln.times[k + 1] != null ? ln.times[k + 1] : t + .5;
-    const dur = clamp((nt - t) * .85, .12, .5), u = ghost ? 1 : clamp((T - t) / dur, 0, 1); if (u <= 0) return;
-    g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.globalAlpha = alpha;
-    if (u < 1){ g.beginPath(); g.rect(-fs * .2, -fs * 1.2, (p.w + fs * .2) * u + fs * .05, fs * 1.8); g.clip(); }
-    g.fillStyle = pat; g.font = tbsFont(fs); g.fillText(s, 0, 0);
-    g.restore();
-    if (!ghost && u > 0 && u < 1){ const tx = p.x + p.w * u, ty = p.y - fs * (.25 + .2 * Math.sin(u * 23)); tip = {x: tx, y: ty, t, u, k}; }
-  });
-  // nakaratın en uzun kelimesine elle çizilmiş daire (satır bitince)
-  if (ln.ch && !ghost){
-    const last = ln.times[ln.times.length - 1]; let bi = 0; ln.words.forEach((s, k) => { if (s.length > ln.words[bi].length) bi = k; });
-    const p = ln.pos[bi], u = clamp((T - last - .45) / .55, 0, 1);
-    if (p && u > 0){ g.save(); g.globalAlpha = alpha; g.strokeStyle = tbsPat('pembe'); g.lineWidth = fs * .07; g.lineCap = 'round';
-      const cx = p.x + p.w / 2, cy = p.y - fs * .3, rx = p.w / 2 + fs * .35, ry = fs * .62, a0 = -2.6;
-      g.beginPath(); for (let a = 0; a <= u * 6.9; a += .08){ const wob = 1 + .04 * Math.sin(a * 3 + bi); const xx = cx + Math.cos(a0 + a) * rx * wob, yy = cy + Math.sin(a0 + a) * ry * wob + a * fs * .015; a ? g.lineTo(xx, yy) : g.moveTo(xx, yy); } g.stroke(); g.restore(); }
-  }
-  return tip;
-}
-function tbsChalk(tip, fs, T, col){
-  // tebeşir çubuğu + uçtan dökülen toz
-  g.save(); g.translate(tip.x, tip.y); g.rotate(-.9 + Math.sin(T * 9) * .05);
-  g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = fs * .12; g.shadowOffsetY = fs * .05;
-  const cl = fs * 1.3, cr = fs * .1; g.fillStyle = col; g.beginPath(); g.roundRect(0, -cr, cl, cr * 2, cr * .9); g.fill(); g.shadowColor = 'transparent';
-  const sh = g.createLinearGradient(0, -cr, 0, cr); sh.addColorStop(0, 'rgba(255,255,255,.35)'); sh.addColorStop(.5, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(0,0,0,.22)'); g.fillStyle = sh; g.beginPath(); g.roundRect(0, -cr, cl, cr * 2, cr * .9); g.fill();
-  g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(cl * .25, -cr, cl * .5, cr * 2); g.restore();
-  g.save(); g.fillStyle = 'rgba(240,240,230,.7)';
-  for (let k = 0; k < 9; k++){ const h = hash01(Math.floor(T * 30) * 13 + k), age = (T * 3 + h) % 1; g.globalAlpha = .55 * (1 - age);
-    g.fillRect(tip.x + (hash01(k * 7 + Math.floor(T * 30)) - .5) * fs * .3, tip.y + age * fs * 1.1, Math.max(1, fs * .03), Math.max(1, fs * .03)); }
-  g.restore();
-}
-function drawTebesir(T, P, VW, VH, li){
-  const bg = tbsBg(VW, VH), pl = tbsPlan(VW, VH), {pages, fs, G} = pl;
-  g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
-  g.drawImage(bg, 0, 0);
-  g.save(); g.beginPath(); g.rect(G.x0, G.y0, G.x1 - G.x0, G.y1 - G.y0); g.clip();
-  // hangi sayfa: silme bittiyse sonraki
-  let pi = -1; for (let i = 0; i < pages.length; i++) if (T >= (i ? pages[i - 1].e1 : -1e9)) pi = i;
-  const pg = pages[pi], prev = pages[pi - 1];
-  let erasing = false, eraser = null;
-  // giriş: şarkının adı tahtaya yazılır, ilk satırdan önce silinir
-  const first = pages[0];
-  if (first && T < first.t0 && first.t0 > 3.2 && M.title){
-    const title = M.title.length > 34 ? M.title.slice(0, 33) + '…' : M.title, tfs = fs * 1.05; g.font = tbsFont(tfs); const tw = g.measureText(title).width;
-    const ln = {ch: false, words: [title], times: [.6], pos: [{x: (VW - tw) / 2, y: (G.y0 + G.y1) / 2, w: tw, rot: -.015}]};
-    const e1 = first.t0 - .15, e0 = e1 - Math.min(1, first.t0 - 2.4), ep = clamp((T - e0) / (e1 - e0), 0, 1);
-    const tip = tbsDrawLine(Object.assign(ln, {times: [.6]}), T < 2.2 ? .6 + (T - .6) * .32 : 99, tfs, 1, false);
-    // altı çizilir
-    const uu = clamp((T - 1.9) / .5, 0, 1); if (uu > 0){ g.save(); g.strokeStyle = tbsPat('beyaz'); g.lineWidth = tfs * .06; g.lineCap = 'round'; g.beginPath(); g.moveTo((VW - tw) / 2, ln.pos[0].y + tfs * .22); g.lineTo((VW - tw) / 2 + tw * uu, ln.pos[0].y + tfs * .2 + Math.sin(uu * 3) * 2); g.stroke(); g.restore(); }
-    if (tip && T < 2.2) tbsChalk(tip, tfs, T, TBS_COL.beyaz);
-    if (ep > 0){ const cy = ln.pos[0].y - tfs * .3, sx = (VW - tw) / 2 - tfs, ex = sx + tw + tfs * 2, xx = sx + (ex - sx) * ep;
-      g.save(); g.beginPath(); g.rect(sx - tfs, cy - tfs * 1.2, xx - sx + tfs, tfs * 2.2); g.clip(); g.drawImage(bg, 0, 0); g.globalAlpha = .08; g.drawImage(bg, 0, 0); g.restore();
-      if (ep < 1) eraser = {x: xx, y: cy + Math.sin(ep * 18) * tfs * .25, r: Math.sin(ep * 18) * .1}; }
-  }
-  if (pg){
-    // önceki sayfanın silinmiş izi
-    if (prev) prev.lines.forEach(ln => { g.save(); [-3, 0, 4].forEach(o => { g.save(); g.translate(o * fs * .02, o * fs * .005); tbsDrawLine(ln, T, fs, .045, true); g.restore(); }); g.restore(); });
-    let tip = null;
-    pg.lines.forEach(ln => { const tt = tbsDrawLine(ln, T, fs, 1, false); if (tt) tip = Object.assign(tt, {ch: ln.ch}); });
-    // silgi: sayfanın yazılı bölgesini zikzakla siler
-    if (T >= pg.e0 && T < pg.e1){
-      erasing = true; const ep = (T - pg.e0) / (pg.e1 - pg.e0), ys = [], all = pg.lines.flatMap(l => l.pos.filter(Boolean));
-      const yA = Math.min(...all.map(p => p.y)) - fs, yB = Math.max(...all.map(p => p.y)) + fs * .35, band = fs * 1.4, nb = Math.max(1, Math.ceil((yB - yA) / band));
-      const xA = G.x0 + fs * .3, xB = Math.min(G.x1 - fs * .3, Math.max(...all.map(p => p.x + p.w)) + fs), q = ep * nb, cur = Math.min(nb - 1, Math.floor(q)), f = q - cur;
-      g.save(); g.beginPath();
-      for (let b = 0; b < cur; b++) g.rect(xA - fs, yA + b * band, xB - xA + fs * 2, band + 1);
-      const dir = cur % 2 ? -1 : 1, xx = dir > 0 ? xA + (xB - xA) * f : xB - (xB - xA) * f;
-      if (dir > 0) g.rect(xA - fs, yA + cur * band, xx - xA + fs, band + 1); else g.rect(xx, yA + cur * band, xB - xx + fs, band + 1);
-      g.clip(); g.drawImage(bg, 0, 0);
-      pg.lines.forEach(ln => { [-2, 2].forEach(o => { g.save(); g.translate(o * fs * .03, 0); tbsDrawLine(ln, T, fs, .05, true); g.restore(); }); });
+  let i = -1; for (let k = 0; k < ls.length; k++) if (T >= ls[k].t0 - .6) i = k;
+  const l = ls[i], chorus = l && l.ch;
+  // arka plan: fotoğraf (yavaş yaklaşma), yoksa koyu degrade
+  if (im){ g.save(); g.globalAlpha = 1; const z = 1.08 + .06 * Math.sin(T * .05), fx = .5 + .08 * Math.sin(T * .031), fy = .45 + .05 * Math.cos(T * .027);
+    modCrop(g, modBlur(im), 0, 0, VW, VH, 1, .5, .5); g.globalAlpha = .22; modCrop(g, im, 0, 0, VW, VH, z, fx, fy); g.restore();
+    g.fillStyle = 'rgba(8,8,10,.6)'; g.fillRect(0, 0, VW, VH); }
+  else { const gr = g.createRadialGradient(VW * .5, VH * .45, 0, VW * .5, VH * .5, Math.hypot(VW, VH) * .6); gr.addColorStop(0, '#2a2420'); gr.addColorStop(1, '#08080a'); g.fillStyle = gr; g.fillRect(0, 0, VW, VH); }
+  // arka ışık lekeleri
+  const bk = odkBokeh(); g.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 14; k++){ const sz = Math.min(VW, VH) * (.08 + hash01(k * 5) * .22), x = ((hash01(k * 3) + T * (.004 + hash01(k) * .006)) % 1.2 - .1) * VW, y = (hash01(k * 3 + 1) * .9 + .05) * VH + Math.sin(T * .3 + k) * VH * .01;
+    g.globalAlpha = .18 + .14 * hash01(k * 9) + (chorus ? .08 : 0); g.drawImage(bk, x - sz / 2, y - sz / 2, sz, sz); }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  // netlik: söylenen kelimenin derinliğine kayar (yumuşak)
+  if (l){
+    let k0 = -1; l.words.forEach((w, k) => { if (T >= w.t) k0 = k; });
+    const out = T > l.end - .35, fT = out ? 2.2 : k0 >= 0 ? l.words[k0].z : -1.6;
+    const dt = ODK.lastT == null || Math.abs(T - ODK.lastT) > 1 ? 1 : clamp((T - ODK.lastT) * 7, 0, 1); ODK.lastT = T;
+    ODK.f = ODK.f == null || dt >= 1 ? fT : ODK.f + (fT - ODK.f) * dt;
+    const push = 1 + clamp(T - l.t0, 0, 6) * .012, cx = VW / 2, cy = VH / 2;
+    const lk = VW + 'x' + VH; if (l.lay !== lk){ l.lay = lk; g.save(); const items = l.words.map(w => { const near = 1 / (1 + (w.z + 1) * .32), sc = .55 + .9 * near, fs = fsB * (.62 + .55 * (1 - near)); g.font = odkF(fs); return {w, ww: g.measureText(w.s).width * sc, hh: fs * sc}; }); g.restore();
+      const maxW = VW * (wide ? .84 : .9), rows = [[]]; let cw2 = 0; items.forEach(it => { if (rows[rows.length - 1].length && cw2 + it.ww > maxW){ rows.push([]); cw2 = 0; } cw2 += it.ww + fsB * .25; rows[rows.length - 1].push(it); });
+      const rh = fsB * 1.05, y0 = cy - (rows.length - 1) * rh / 2;
+      rows.forEach((r, ri) => { const tot = r.reduce((a, it) => a + it.ww, 0) + fsB * .25 * (r.length - 1); let x = cx - tot / 2; r.forEach((it, j) => { it.w.px = x + it.ww / 2; it.w.py = y0 + ri * rh + (hash01(l.li * 13 + j + ri * 5) - .5) * fsB * .35; x += it.ww + fsB * .25; }); }); }
+    // uzaktan yakına çiz
+    const order = l.words.map((w, k) => k).sort((a, b) => l.words[a].z - l.words[b].z);
+    order.forEach(k => {
+      const w = l.words[k], sung = T >= w.t, near = 1 / (1 + (w.z + 1) * .32), sc = (.55 + .9 * near) * push, fs = fsB * (.62 + .55 * (1 - near));
+      const tex = odkTex(w.s, Math.round(fs / 4) * 4), blur = clamp(Math.abs(w.z - ODK.f) * 1.9 + (sung ? 0 : 1.1), 0, 3), b0 = Math.floor(blur), bf = blur - b0;
+      const appear = clamp((T - (l.t0 - .6)) / .6, 0, 1), fade = out ? clamp((l.end - T) / .35, 0, 1) : 1;
+      const alpha = (sung ? 1 : .32) * appear * fade * (k === k0 ? 1 : .88);
+      const x = cx + (w.px - cx) * push + Math.sin(T * .2 + k) * VW * .003, y = cy + (w.py - cy) * push;
+      const dw = tex.w * sc * (fs / (Math.round(fs / 4) * 4)), dh = tex.h * sc * (fs / (Math.round(fs / 4) * 4));
+      g.save(); g.imageSmoothingEnabled = true;
+      if (k === k0 && blur < .6){ g.shadowColor = chorus ? 'rgba(255,190,110,.65)' : 'rgba(255,235,200,.45)'; g.shadowBlur = fs * .35; }
+      g.globalAlpha = alpha * (1 - bf); g.drawImage(tex.lv[b0], x - dw / 2, y - dh / 2, dw, dh);
+      if (bf > 0 && b0 < 3){ g.globalAlpha = alpha * bf; g.drawImage(tex.lv[b0 + 1], x - dw / 2, y - dh / 2, dw, dh); }
       g.restore();
-      eraser = {x: xx, y: yA + (cur + .5) * band + Math.sin(T * 40) * fs * .04, r: dir * .08};
-    }
-    if (tip && !erasing) tbsChalk(tip, fs, T, tip.ch ? TBS_COL.sari : TBS_COL.beyaz);
+    });
   }
-  if (eraser) tbsEraser(g, eraser.x, eraser.y, fs * .95, eraser.r);
-  g.restore();
-  // rafta silgi (kullanılmıyorsa)
-  if (!eraser){ const ty = G.y1, th = VH - ty; tbsEraser(g, VW * .82, ty + th * .3, Math.min(VW * .06, th * 1.1), .02); }
-  // köşe gölgesi
-  const vg = g.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * .35, VW / 2, VH / 2, Math.hypot(VW, VH) * .62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.32)');
-  g.fillStyle = vg; g.fillRect(0, 0, VW, VH);
+  // nakaratta sıcak ışık sızıntısı
+  if (chorus){ const sw = (T * .12) % 1.6 - .3, lg = g.createLinearGradient(VW * sw - VW * .4, 0, VW * sw + VW * .4, VH); lg.addColorStop(0, 'rgba(255,120,40,0)'); lg.addColorStop(.5, 'rgba(255,140,60,.16)'); lg.addColorStop(1, 'rgba(255,120,40,0)');
+    g.globalCompositeOperation = 'lighter'; g.fillStyle = lg; g.fillRect(0, 0, VW, VH); g.globalCompositeOperation = 'source-over'; }
+  // film greni
+  const gr = odkGrain(), ox = Math.floor(hash01(Math.floor(T * 24)) * 256), oy = Math.floor(hash01(Math.floor(T * 24) + 7) * 256);
+  g.save(); g.globalCompositeOperation = 'overlay'; g.fillStyle = g.createPattern(gr, 'repeat'); g.translate(-ox, -oy); g.fillRect(ox, oy, VW, VH); g.restore();
+  // köşe karartması ve sinema bantları
+  const vg = g.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * .3, VW / 2, VH / 2, Math.hypot(VW, VH) * .6); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.6)'); g.fillStyle = vg; g.fillRect(0, 0, VW, VH);
+  if (wide){ const ODKb = ODK.bar == null ? 0 : ODK.bar, bt = chorus ? .14 : .1; ODK.bar = ODKb + (bt - ODKb) * .05; const bh = VH * ODK.bar; g.fillStyle = '#000'; g.fillRect(0, 0, VW, bh); g.fillRect(0, VH - bh, VW, bh); }
   g.restore();
 }
 
@@ -7325,10 +6985,9 @@ function drawModBg(T, P, VW, VH, li){
   else if (TH.mod === 'kod') drawKod(T, P, VW, VH, li);   // 16-tarz-kod.js
   else if (TH.mod === 'iz') drawIz(T, P, VW, VH, li);     // 16-tarz-iz.js
   else if (TH.mod === 'teeth') drawTeeth(T, P, VW, VH, li);   // 16-tarz-teeth.js
-  else if (TH.mod === 'tebesir') drawTebesir(T, P, VW, VH, li);   // 16-tarz-tebesir.js
-  else if (TH.mod === 'kaset') drawKaset(T, P, VW, VH, li);       // 16-tarz-kaset.js
-  else if (TH.mod === 'daktilo') drawDaktilo(T, P, VW, VH, li);   // 16-tarz-daktilo.js
-  else if (TH.mod === 'mesaj') drawMesaj(T, P, VW, VH, li);       // 16-tarz-mesaj.js
+  else if (TH.mod === 'hat') drawHat(T, P, VW, VH, li);       // 16-tarz-hat.js
+  else if (TH.mod === 'arama') drawArama(T, P, VW, VH, li);   // 16-tarz-arama.js
+  else if (TH.mod === 'odak') drawOdak(T, P, VW, VH, li, im); // 16-tarz-odak.js
   else if (['dracula', 'yildiz', 'prizma'].includes(TH.mod)) drawHece(T, P, VW, VH, li);   // 16-tarz-hece.js
   else drawAltyazi(T, P, VW, VH, li, im);
 }

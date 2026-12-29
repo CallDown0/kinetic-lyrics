@@ -26,10 +26,9 @@ function drawModBg(T, P, VW, VH, li){
   else if (TH.mod === 'kod') drawKod(T, P, VW, VH, li);   // 16-tarz-kod.js
   else if (TH.mod === 'iz') drawIz(T, P, VW, VH, li);     // 16-tarz-iz.js
   else if (TH.mod === 'teeth') drawTeeth(T, P, VW, VH, li);   // 16-tarz-teeth.js
-  else if (TH.mod === 'tebesir') drawTebesir(T, P, VW, VH, li);   // 16-tarz-tebesir.js
-  else if (TH.mod === 'kaset') drawKaset(T, P, VW, VH, li);       // 16-tarz-kaset.js
-  else if (TH.mod === 'daktilo') drawDaktilo(T, P, VW, VH, li);   // 16-tarz-daktilo.js
-  else if (TH.mod === 'mesaj') drawMesaj(T, P, VW, VH, li);       // 16-tarz-mesaj.js
+  else if (TH.mod === 'hat') drawHat(T, P, VW, VH, li);       // 16-tarz-hat.js
+  else if (TH.mod === 'arama') drawArama(T, P, VW, VH, li);   // 16-tarz-arama.js
+  else if (TH.mod === 'odak') drawOdak(T, P, VW, VH, li, im); // 16-tarz-odak.js
   else if (['dracula', 'yildiz', 'prizma'].includes(TH.mod)) drawHece(T, P, VW, VH, li);   // 16-tarz-hece.js
   else drawAltyazi(T, P, VW, VH, li, im);
 }
