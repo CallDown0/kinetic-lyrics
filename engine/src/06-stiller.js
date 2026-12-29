@@ -50,6 +50,11 @@ THEMES.gazete = {bg:['#e8e1d2'], fg:['#141414'], ac:['#c8202a'], big:{f:'Gloock'
 THEMES.kod = {bg:['#e6f3fc'], fg:['#1e3146'], ac:['#04689e'], big:{f:'JetBrains Mono', w:500}, small:{f:'JetBrains Mono', w:500}, film: true, mod: 'kod'};
 THEMES.iz = {bg:['#141519'], fg:['#ffffff'], ac:['#0a82fa'], big:{f:'Big Shoulders Display', w:800}, small:{f:'Big Shoulders Display', w:500}, film: true, mod: 'iz'};
 THEMES.teeth = {bg:['#fff4dc'], fg:['#680627'], ac:['#f49991'], big:{f:'Montserrat', w:800}, small:{f:'Montserrat', w:800}, film: true, mod: 'teeth'};
+// Yeni 2D temalar: tebeşir tahtası, kaset çalar, daktilo, mesajlaşma (16-tarz-tebesir/kaset/daktilo/mesaj.js)
+THEMES.tebesir = {bg:['#2e4a3b'], fg:['#f3f1e8'], ac:['#f6e27a'], big:{f:'Caveat', w:700}, small:{f:'Caveat', w:700}, film: true, mod: 'tebesir'};
+THEMES.kaset = {bg:['#1b1512'], fg:['#ffb547'], ac:['#ff7a2a'], big:{f:'VT323', w:400}, small:{f:'VT323', w:400}, film: true, mod: 'kaset'};
+THEMES.daktilo = {bg:['#2a2118'], fg:['#1d1a17'], ac:['#b3261e'], big:{f:'Courier Prime', w:400}, small:{f:'Courier Prime', w:400}, film: true, mod: 'daktilo'};
+THEMES.mesaj = {bg:['#0f1115'], fg:['#e8eaed'], ac:['#6d5cf6'], big:{f:'Inter', w:500}, small:{f:'Inter', w:500}, film: true, mod: 'mesaj'};
 THEMES.dracula = {bg:['#eeecf0'], fg:['#100f14'], ac:['#a681ff'], big:{f:'Big Shoulders Display', w:800}, small:{f:'Big Shoulders Display', w:500}, film: true, mod: 'dracula'};
 THEMES.yildiz = {bg:['#050507'], fg:['#ffde7b'], ac:['#ffc239'], big:{f:'Big Shoulders Display', w:800}, small:{f:'Big Shoulders Display', w:500}, film: true, mod: 'yildiz'};
 THEMES.prizma = {bg:['#fffcf3'], fg:['#151424'], ac:['#ed5530'], big:{f:'Big Shoulders Display', w:800}, small:{f:'Big Shoulders Display', w:500}, film: true, mod: 'prizma'};
