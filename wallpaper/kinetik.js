@@ -5616,79 +5616,75 @@ function araIcon(x, y, r, kind, col){
   if (kind === 'ara'){ g.beginPath(); g.arc(x - r * .15, y - r * .15, r * .62, 0, 6.283); g.moveTo(x + r * .3, y + r * .3); g.lineTo(x + r * .8, y + r * .8); g.stroke(); }
   else { g.beginPath(); g.arc(x, y, r * .78, 0, 6.283); g.moveTo(x, y - r * .42); g.lineTo(x, y); g.lineTo(x + r * .32, y + r * .22); g.stroke(); }
 }
+function araPage(done, ls, dj, x, y, w, h, fs, T, q, tSearch){
+  // açılan sayfa: tarayıcı kartı, adres çubuğu (yüklenme çizgisi), sayfada satır başlık ve dizeler paragraf
+  const e = 1 - Math.pow(1 - q, 3);
+  g.save(); g.globalAlpha = e; g.translate(0, (1 - e) * fs * 1.2);
+  g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = fs * 1.6; g.fillStyle = '#17181c'; g.beginPath(); g.roundRect(x, y, w, h, fs * .7); g.fill(); g.restore();
+  g.strokeStyle = '#2c2e35'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(x, y, w, h, fs * .7); g.stroke();
+  const ah = fs * 2.1; g.fillStyle = '#202227'; g.beginPath(); g.roundRect(x, y, w, ah, [fs * .7, fs * .7, 0, 0]); g.fill();
+  [0, 1, 2].forEach(k => { g.fillStyle = ['#ff6058', '#ffbd2e', '#28c940'][k]; g.globalAlpha = e * .8; g.beginPath(); g.arc(x + fs * (.9 + k * .75), y + ah / 2, fs * .22, 0, 6.283); g.fill(); }); g.globalAlpha = e;
+  const site = (M.title || 'sarki').toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 22);
+  g.fillStyle = '#2b2d33'; g.beginPath(); g.roundRect(x + fs * 3.3, y + ah * .2, w - fs * 4.1, ah * .6, ah * .3); g.fill();
+  g.fillStyle = ARA_C.url; g.font = araF(fs * .6, 400); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(araFit('sözler/' + site + '/dize-' + (dj + 1), araF(fs * .6, 400), w - fs * 5.2), x + fs * 3.8, y + ah / 2);
+  const ld = clamp((T - tSearch) / .45, 0, 1); if (ld < 1){ g.fillStyle = ARA_C.acc; g.fillRect(x, y + ah - 2, w * ld, 3); }
+  // sayfa içeriği
+  const px = x + fs * 1.3, pw = w - fs * 2.6; let yy = y + ah + fs * 1.6;
+  g.textBaseline = 'alphabetic'; g.fillStyle = ARA_C.sub; g.font = araF(fs * .62, 600); g.fillText(((M.artist || 'Sözler') + ' · ' + (dj + 1) + '. dize').toLocaleUpperCase('tr'), px, yy);
+  yy += fs * 1.9; g.fillStyle = '#ffffff'; let hf = fs * 1.55; g.font = araF(hf, 700); while (hf > fs * .9 && g.measureText(done.text).width > pw) { hf *= .92; g.font = araF(hf, 700); }
+  const hw = Math.min(pw, g.measureText(done.text).width), rv = clamp((T - tSearch - .2) / .5, 0, 1);
+  g.save(); g.beginPath(); g.rect(px, yy - hf * 1.1, hw * rv + 2, hf * 1.5); g.clip(); g.fillText(done.text, px, yy); g.restore();
+  yy += fs * .9; g.fillStyle = ARA_C.acc; g.fillRect(px, yy, fs * 2.2 * rv, Math.max(2, fs * .1));
+  // dizeler: önceki, bu, sonraki (bu satır işaretli)
+  yy += fs * 1.8; const lines = [ls[dj - 2], ls[dj - 1], done, ls[dj + 1], ls[dj + 2]].filter(Boolean);
+  g.font = araF(fs * .82, 400);
+  for (const ln of lines){ if (yy > y + h - fs * .8) break; const me = ln === done, tt = araFit(ln.text, araF(fs * .82, me ? 600 : 400), pw);
+    if (me){ g.font = araF(fs * .82, 600); const tw = g.measureText(tt).width; g.fillStyle = 'rgba(138,180,255,.18)'; g.fillRect(px - fs * .2, yy - fs * .78, (tw + fs * .4) * rv, fs * 1.08); g.fillStyle = ARA_C.txt; }
+    else { g.font = araF(fs * .82, 400); g.fillStyle = ARA_C.sub; }
+    g.fillText(tt, px, yy); yy += fs * 1.35; }
+  g.restore();
+}
 function drawArama(T, P, VW, VH, li){
-  const ls = araLines(), wide = VW >= VH, u = wide ? Math.min(VW, VH * 1.7) / 100 : VW / 100;
+  const ls = araLines(), wide = VW >= VH * 1.1, u = wide ? Math.min(VW, VH * 1.7) / 100 : VW / 100;
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
   g.fillStyle = ARA_C.bg; g.fillRect(0, 0, VW, VH);
   let i = -1; for (let k = 0; k < ls.length; k++) if (T >= ls[k].times[0] - .35) i = k;
-  const l = ls[i], prev = ls[i - 1], nxt = ls[i + 1];
-  const typing = l && T < l.tEnd + .25, results = l && T >= l.tEnd + .25 && T < l.next, chorus = l && l.ch;
-  // ortam ışığı
+  let dj = -1; for (let k = 0; k < ls.length; k++) if (T >= ls[k].tEnd + .25) dj = k;
+  const l = ls[i], done = ls[dj], typing = l && T < l.tEnd + .25, chorus = l && l.ch;
   const gl = g.createRadialGradient(VW / 2, VH * .3, 0, VW / 2, VH * .3, Math.max(VW, VH) * .7); gl.addColorStop(0, chorus ? 'rgba(138,180,255,.12)' : 'rgba(255,255,255,.04)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.fillRect(0, 0, VW, VH);
-  // kamera: yazarken yaklaşır, sonuçta uzaklaşır
-  const dt = ARA.lastT == null || Math.abs(T - ARA.lastT) > 1 ? 1 : clamp((T - ARA.lastT) * 2.2, 0, 1); ARA.lastT = T;
-  const zt = typing ? 1.08 : results ? .96 : 1; ARA.z = dt >= 1 ? zt : ARA.z + (zt - ARA.z) * dt;
-  const bw = wide ? Math.min(VW * .8, u * 74) : VW * .9, bh = u * (wide ? 7 : 12.5), fs = bh * .42, bx = -bw / 2, by = results ? -VH * .3 : -VH * .12;
-  g.translate(VW / 2, VH * .45); g.rotate(-.025); g.scale(ARA.z, ARA.z);
-  // başlık: şarkının adı ince ve büyük (sonuçta küçülüp sola kayar)
-  const rs = results ? 1 : 0, ttl = M.title || 'Arama';
-  g.fillStyle = ARA_C.txt; g.textBaseline = 'alphabetic';
-  if (!results){ g.font = araF(fs * 2.3, 300); g.textAlign = 'center'; g.globalAlpha = .9; g.fillText(araFit(ttl, araF(fs * 2.3, 300), bw), 0, by - bh * .9); g.globalAlpha = 1; }
-  else { g.font = araF(fs * 1.05, 500); g.textAlign = 'left'; g.globalAlpha = .9; g.fillText(araFit(ttl, araF(fs * 1.05, 500), bw * .4), bx, by - bh * .55); g.globalAlpha = 1; }
-  // arama kutusu
-  const open = typing && l && araTyped(l, T).length > 0, sugN = 4, ih = bh * .86, dropH = open ? ih * sugN + bh * .3 : 0;
-  g.save(); if (chorus){ g.shadowColor = 'rgba(138,180,255,.55)'; g.shadowBlur = bh * .5; } else { g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = bh * .4; }
-  g.fillStyle = ARA_C.box; g.beginPath(); g.roundRect(bx, by, bw, bh + dropH, open ? [bh / 2, bh / 2, bh * .35, bh * .35] : bh / 2); g.fill(); g.restore();
+  // yerleşim: yatayda solda arama, sağda açılan sayfa; dikeyde üstte arama, altta sayfa
+  const fs = wide ? u * 2.5 : u * 4.4, bh = fs * 2.4, pad = wide ? VW * .05 : VW * .05;
+  const bw = wide ? VW * .42 : VW - pad * 2, bx = pad, by = wide ? VH * .2 : VH * .1;
+  const pgx = wide ? VW * .52 : pad, pgy = wide ? VH * .12 : by + bh + VH * .32, pgw = wide ? VW * .43 : VW - pad * 2, pgh = wide ? VH * .76 : VH - pgy - VH * .05;
+  g.translate(VW / 2, VH / 2); g.rotate(-.015); g.translate(-VW / 2, -VH / 2);
+  // başlık
+  g.fillStyle = ARA_C.txt; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.font = araF(fs * 1.6, 300); g.globalAlpha = .92; g.fillText(araFit(M.title || 'Arama', araF(fs * 1.6, 300), bw), bx + fs * .3, by - fs * 1.1); g.globalAlpha = 1;
+  // açılan sayfa (önce: öneriler üstüne açılır)
+  if (done){ const ts = done.tEnd + .25; araPage(done, ls, dj, pgx, pgy, pgw, pgh, wide ? fs * 1.25 : fs * 1.05, T, clamp((T - ts) / .4, 0, 1), ts); }
+  else { g.fillStyle = 'rgba(255,255,255,.03)'; g.beginPath(); g.roundRect(pgx, pgy, pgw, pgh, fs * .7); g.fill(); g.fillStyle = ARA_C.sub; g.font = araF(fs * .8, 400); g.textAlign = 'center'; g.fillText('Bir satır ara, sayfası burada açılsın', pgx + pgw / 2, pgy + pgh / 2); g.textAlign = 'left'; }
+  // kutu + öneriler
+  const typed = typing ? araTyped(l, T) : done ? done.text : '', open = typing && typed.length > 0, sugN = wide ? 5 : 3, ih = bh * .78, dropH = open ? ih * sugN + bh * .25 : 0;
+  g.save(); g.shadowColor = chorus ? 'rgba(138,180,255,.55)' : 'rgba(0,0,0,.5)'; g.shadowBlur = bh * .5; g.fillStyle = ARA_C.box; g.beginPath(); g.roundRect(bx, by, bw, bh + dropH, open ? [bh / 2, bh / 2, bh * .35, bh * .35] : bh / 2); g.fill(); g.restore();
   g.strokeStyle = chorus ? 'rgba(138,180,255,.6)' : ARA_C.line; g.lineWidth = 1.5; g.beginPath(); g.roundRect(bx, by, bw, bh + dropH, open ? [bh / 2, bh / 2, bh * .35, bh * .35] : bh / 2); g.stroke();
-  araIcon(bx + bh * .55, by + bh / 2, bh * .22, 'ara', ARA_C.sub);
-  // yazılan metin ve imleç
-  const typed = typing ? araTyped(l, T) : results ? l.text : '';
-  g.font = araF(fs, 400); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = ARA_C.txt;
-  let shown = typed, tx = bx + bh * 1.05, maxT = bw - bh * 2.1; while (shown.length > 1 && g.measureText(shown).width > maxT) shown = shown.slice(1);
-  if (shown !== typed) shown = '…' + shown.slice(1);
-  if (!typed){ g.fillStyle = ARA_C.sub; g.fillText(prev ? 'Bir sonraki satırı ara' : 'Şarkıda ara', tx, by + bh / 2); }
-  else g.fillText(shown, tx, by + bh / 2);
-  if (typing && Math.floor(T * 2.4) % 2 === 0){ const cx = tx + g.measureText(shown).width + 2; g.fillStyle = ARA_C.acc; g.fillRect(cx, by + bh * .26, Math.max(2, u * .18), bh * .48); }
-  // sağda temizle ve mikrofon
-  if (typed){ g.strokeStyle = ARA_C.sub; g.lineWidth = 2; const cx = bx + bw - bh * 1.15, cy = by + bh / 2, r = bh * .14; g.beginPath(); g.moveTo(cx - r, cy - r); g.lineTo(cx + r, cy + r); g.moveTo(cx + r, cy - r); g.lineTo(cx - r, cy + r); g.stroke(); }
-  g.fillStyle = ARA_C.acc; { const cx = bx + bw - bh * .55, cy = by + bh / 2, r = bh * .16; g.beginPath(); g.roundRect(cx - r * .45, cy - r, r * .9, r * 1.35, r * .45); g.fill(); g.strokeStyle = ARA_C.acc; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, r * .75, .3, Math.PI - .3); g.moveTo(cx, cy + r * .75); g.lineTo(cx, cy + r * 1.1); g.stroke(); }
-  // öneriler
+  araIcon(bx + bh * .55, by + bh / 2, bh * .2, 'ara', ARA_C.sub);
+  g.font = araF(fs, 400); g.textAlign = 'left'; g.textBaseline = 'middle'; const tx = bx + bh * 1.05, maxT = bw - bh * 2.1;
+  let shown = typed; while (shown.length > 1 && g.measureText(shown).width > maxT) shown = shown.slice(1); if (shown !== typed) shown = '…' + shown.slice(1);
+  if (!typed){ g.fillStyle = ARA_C.sub; g.fillText('Şarkıda ara', tx, by + bh / 2); } else { g.fillStyle = typing ? ARA_C.txt : ARA_C.sub; g.fillText(shown, tx, by + bh / 2); }
+  if (typing && Math.floor(T * 2.4) % 2 === 0){ const cx = tx + g.measureText(shown).width + 2; g.fillStyle = ARA_C.acc; g.fillRect(cx, by + bh * .26, Math.max(2, fs * .07), bh * .48); }
+  g.fillStyle = ARA_C.acc; { const cx = bx + bw - bh * .55, cy = by + bh / 2, r = bh * .15; g.beginPath(); g.roundRect(cx - r * .45, cy - r, r * .9, r * 1.35, r * .45); g.fill(); g.strokeStyle = ARA_C.acc; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, r * .75, .3, Math.PI - .3); g.moveTo(cx, cy + r * .75); g.lineTo(cx, cy + r * 1.1); g.stroke(); }
   if (open){
     g.strokeStyle = ARA_C.line; g.lineWidth = 1; g.beginPath(); g.moveTo(bx + bh * .4, by + bh); g.lineTo(bx + bw - bh * .4, by + bh); g.stroke();
-    const sug = [{t: l.text, k: 'ara'}];
-    if (nxt) sug.push({t: nxt.text, k: 'ara'}); const n2 = ls[i + 2]; if (n2) sug.push({t: n2.text, k: 'ara'});
-    for (let j = i - 1; j >= 0 && sug.length < sugN; j--) sug.push({t: ls[j].text, k: 'gecmis'});
-    sug.slice(0, sugN).forEach((s, j) => { const yy = by + bh + bh * .15 + ih * (j + .5);
+    const sug = [{t: l.text, k: 'ara'}]; for (let j = i + 1; j < ls.length && sug.length < sugN - 1; j++) if (!sug.some(s2 => s2.t === ls[j].text)) sug.push({t: ls[j].text, k: 'ara'});
+    for (let j = i - 1; j >= 0 && sug.length < sugN; j--) if (!sug.some(s2 => s2.t === ls[j].text)) sug.push({t: ls[j].text, k: 'gecmis'});
+    sug.forEach((s2, j) => { const yy = by + bh + bh * .12 + ih * (j + .5);
       if (j === 0){ g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(bx, yy - ih / 2, bw, ih); }
-      araIcon(bx + bh * .55, yy, bh * .18, s.k, ARA_C.sub);
-      const fsS = fs * .92, full = araFit(s.t, araF(fsS, 400), bw - bh * 1.6), low = typed.toLocaleLowerCase('tr');
-      const pre = full.toLocaleLowerCase('tr').startsWith(low) ? full.slice(0, typed.length) : '', rest = full.slice(pre.length);
-      g.font = araF(fsS, s.k === 'gecmis' ? 400 : 400); g.fillStyle = s.k === 'gecmis' ? '#c58af9' : ARA_C.txt; g.fillText(pre, tx, yy);
-      const pw = g.measureText(pre).width; g.font = araF(fsS, pre ? 700 : 400); g.fillStyle = s.k === 'gecmis' ? '#c58af9' : pre ? ARA_C.bold : ARA_C.txt; g.fillText(rest, tx + pw, yy); });
+      araIcon(bx + bh * .55, yy, bh * .16, s2.k, ARA_C.sub);
+      const fsS = fs * .9, full = araFit(s2.t, araF(fsS, 400), bw - bh * 1.6), low = typed.toLocaleLowerCase('tr');
+      const pre = full.toLocaleLowerCase('tr').startsWith(low) ? full.slice(0, typed.length) : '', rest = full.slice(pre.length), col = s2.k === 'gecmis' ? '#c58af9' : ARA_C.txt;
+      g.font = araF(fsS, 400); g.fillStyle = col; g.fillText(pre, tx, yy); const pw2 = g.measureText(pre).width; g.font = araF(fsS, pre ? 700 : 400); g.fillStyle = pre && s2.k !== 'gecmis' ? ARA_C.bold : col; g.fillText(rest, tx + pw2, yy); });
   }
-  // sonuçlar
-  if (results){
-    const q = clamp((T - l.tEnd - .25) / .35, 0, 1), e = 1 - Math.pow(1 - q, 3), ry = by + bh * 1.9 + (1 - e) * bh * .6;
-    g.globalAlpha = e; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
-    g.fillStyle = ARA_C.sub; g.font = araF(fs * .62, 400); g.fillText('Yaklaşık ' + l.n.toLocaleString('tr-TR') + ' sonuç (' + l.sec + ' saniye)', bx + bh * .3, ry);
-    let yy = ry + fs * 1.4;
-    if (chorus){ g.font = araF(fs * .95, 400); g.fillStyle = ARA_C.sub; g.fillText('Bunu mu demek istediniz: ', bx + bh * .3, yy); const w0 = g.measureText('Bunu mu demek istediniz: ').width; g.font = 'italic ' + araF(fs * .95, 700); g.fillStyle = ARA_C.acc; g.fillText(araFit(l.text, 'italic ' + araF(fs * .95, 700), bw - w0 - bh), bx + bh * .3 + w0, yy); yy += fs * 1.7; }
-    // sonuç kartı
-    const site = (M.title || 'sarki').toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 24);
-    g.fillStyle = '#303134'; g.beginPath(); g.arc(bx + bh * .3 + fs * .55, yy - fs * .25, fs * .55, 0, 6.283); g.fill(); g.fillStyle = ARA_C.acc; g.font = araF(fs * .55, 700); g.textAlign = 'center'; g.fillText((M.artist || '♪').trim()[0] || '♪', bx + bh * .3 + fs * .55, yy - fs * .05); g.textAlign = 'left';
-    g.fillStyle = ARA_C.txt; g.font = araF(fs * .7, 500); g.fillText(M.artist || 'Sözler', bx + bh * .3 + fs * 1.45, yy - fs * .4);
-    g.fillStyle = ARA_C.url; g.font = araF(fs * .6, 400); g.fillText('sözler › ' + site + ' › ' + (i + 1) + '. dize', bx + bh * .3 + fs * 1.45, yy + fs * .25);
-    yy += fs * 1.75; g.fillStyle = ARA_C.acc; g.font = araF(fs * 1.35, 400); g.fillText(araFit(l.text, araF(fs * 1.35, 400), bw - bh * .6), bx + bh * .3, yy);
-    // alt çizgi: başlık yazılırken çizilir
-    const tw = Math.min(bw - bh * .6, g.measureText(l.text).width); g.fillRect(bx + bh * .3, yy + fs * .2, tw * e, Math.max(1, fs * .05));
-    yy += fs * 1.25; g.font = araF(fs * .8, 400); g.fillStyle = ARA_C.sub;
-    const snip = (prev ? prev.text + ' … ' : '') + l.text; const words = snip.split(' '), low = new Set(l.words.map(w => w.toLocaleLowerCase('tr')));
-    let x0 = bx + bh * .3, rowN = 0; for (const w of words){ g.font = araF(fs * .8, low.has(w.toLocaleLowerCase('tr')) ? 700 : 400); g.fillStyle = low.has(w.toLocaleLowerCase('tr')) ? ARA_C.url : ARA_C.sub; const ww = g.measureText(w + ' ').width;
-      if (x0 + ww > bx + bw){ x0 = bx + bh * .3; yy += fs * 1.15; if (++rowN > 1) break; } g.fillText(w, x0, yy); x0 += ww; }
-    // ikinci sonuç (soluk)
-    if (nxt){ yy += fs * 2.2; g.globalAlpha = e * .45; g.fillStyle = ARA_C.acc; g.font = araF(fs * 1.1, 400); g.fillText(araFit(nxt.text, araF(fs * 1.1, 400), bw - bh * .6), bx + bh * .3, yy); }
-    g.globalAlpha = 1;
-  }
+  // nakaratta "bunu mu demek istediniz"
+  if (chorus && !open && wide){ g.textBaseline = 'alphabetic'; g.font = araF(fs * .85, 400); g.fillStyle = ARA_C.sub; const a = 'Bunu mu demek istediniz: '; g.fillText(a, bx + fs * .3, by + bh + fs * 1.7); g.font = 'italic ' + araF(fs * .85, 700); g.fillStyle = ARA_C.acc; g.fillText(araFit(l.text, 'italic ' + araF(fs * .85, 700), bw - g.measureText(a).width), bx + fs * .3 + (g.font = araF(fs * .85, 400), g.measureText(a).width), by + bh + fs * 1.7); }
   g.restore();
   const vg = g.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * .35, VW / 2, VH / 2, Math.hypot(VW, VH) * .62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.5)'); g.fillStyle = vg; g.fillRect(0, 0, VW, VH);
 }
