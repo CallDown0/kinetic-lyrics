@@ -5647,7 +5647,7 @@ function drawArama(T, P, VW, VH, li){
   // logo: şarkının adı; ana sayfada büyük ortada, sonuçta küçük solda
   { const lf = fs * (3.4 - 2.2 * m), lx = (VW / 2) * (1 - m) + (wide ? VW * .075 : VW * .05) * m, ly = (homeY - fs * 2.2) * (1 - m) + (resY + bh / 2) * m;
     g.font = araF(lf, 500); g.textBaseline = 'middle'; g.textAlign = m < .5 ? 'center' : 'left';
-    const tt = araFit((S.aramaLogo || 'Arama'), araF(lf, 500), wide && m > .5 ? fs * 9.8 : homeW); const tw = g.measureText(tt).width, x0 = m < .5 ? lx - tw / 2 : lx;
+    const tt = araFit((S.aramaLogo || 'Coocle'), araF(lf, 500), wide && m > .5 ? fs * 9.8 : homeW); const tw = g.measureText(tt).width, x0 = m < .5 ? lx - tw / 2 : lx;
     if (!wide && m > .5){} else { // arama motoru logosu gibi: harf harf mavi, kırmızı, sarı, mavi, yeşil, kırmızı
       const LC = ['#4285f4', '#ea4335', '#fbbc05', '#4285f4', '#34a853', '#ea4335']; g.textAlign = 'left'; let xx = x0, n = 0;
       for (const ch of tt){ if (ch !== ' '){ g.fillStyle = LC[n % LC.length]; n++; } g.fillText(ch, xx, ly); xx += g.measureText(ch).width; } } }
@@ -7421,7 +7421,7 @@ window.wallpaperPropertyListener = {
   setPaused(p){ if (p){ RZ.paused = true; diag('ps', {}); } else resume('wp'); },
   applyUserProperties(p){
     let lay = false;
-    if (p.aramalogo) S.aramaLogo = String(p.aramalogo.value || '').trim().slice(0, 24);   // Arama teması: logoda yazacak kelime (boşsa "Arama")
+    if (p.aramalogo) S.aramaLogo = String(p.aramalogo.value || '').trim().slice(0, 24);   // Arama teması: logoda yazacak kelime (boşsa "Coocle")
     if (p.tema){ S.theme = ['gece', 'kobalt', 'orman', 'neon', 'asit'].includes(p.tema.value) ? 'oto' : p.tema.value; lay = true; }   // kaldırılan temalar kayıtlıysa Otomatik
     // özel tema: üç renk ve yazı tipi (tema "Özel" seçiliyken görünür etkisi olur)
     for (const [k, f] of [['ozelzemin', 'bg'], ['ozelyazi', 'fg'], ['ozelvurgu', 'ac']]) if (p[k]){ const h = weHex(p[k].value); if (h){ THEMES.ozel[f] = [h]; lay = true; lastBg = ''; } }
